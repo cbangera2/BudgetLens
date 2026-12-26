@@ -2,6 +2,7 @@ import { useMemo, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Disclosure } from "@/components/ui/disclosure"
 import type {
   WealthAccountSnapshot,
   WealthBreakdownSnapshot,
@@ -32,6 +33,8 @@ import {
 } from "@/features/net-worth/calculations"
 import { withBase } from "@/features/transactions/links"
 import { maskMoney } from "@/lib/money"
+
+import { WealthHistoryTable } from "./wealth-history-table"
 
 const STALE_AFTER_DAYS = 45
 const EMPTY_BREAKDOWN: readonly WealthBreakdownSnapshot[] = []
@@ -407,15 +410,6 @@ export function NetWorthDashboard({
                 )}
               </div>
 
-              <GoalPanel
-                snapshots={filtered}
-                today={today}
-                {...(locale === undefined ? {} : { locale })}
-                goal={goal}
-                onSave={(next) => saveGoal(next)}
-                onClear={clearGoal}
-              />
-
               <EditableChartRenderer
                 key={goal ? "wealth-history-with-goal" : "wealth-history"}
                 storageKey={WEALTH_HISTORY_CHART_STORAGE_KEY}
@@ -477,14 +471,8 @@ export function NetWorthDashboard({
                 initialSettings={breakdownChartSettings}
               />
 
-              <Card>
-                <CardHeader>
-                  <CardTitle>Latest segment breakdown</CardTitle>
-                  <CardDescription>
-                    Current imported totals by asset and debt segment.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="overflow-x-auto">
+              <Disclosure title="Latest segment breakdown">
+                <div className="overflow-x-auto">
                   <table className="w-full border-collapse text-sm">
                     <thead>
                       <tr className="border-b text-left">
@@ -512,8 +500,8 @@ export function NetWorthDashboard({
                       ))}
                     </tbody>
                   </table>
-                </CardContent>
-              </Card>
+                </div>
+              </Disclosure>
             </>
           ) : null}
 
@@ -528,14 +516,8 @@ export function NetWorthDashboard({
                 metrics={accountMetrics}
                 initialSettings={accountChartSettings}
               />
-              <Card>
-                <CardHeader>
-                  <CardTitle>Latest account sources</CardTitle>
-                  <CardDescription>
-                    Detailed sources Credit Karma exposes for cash, investments, and property.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="overflow-x-auto">
+              <Disclosure title="Latest account sources">
+                <div className="overflow-x-auto">
                   <table className="w-full border-collapse text-sm">
                     <thead>
                       <tr className="border-b text-left">
@@ -549,7 +531,9 @@ export function NetWorthDashboard({
                       {latestAccounts.map((snapshot) => (
                         <tr key={snapshot.id} className="border-b last:border-0">
                           <td className="p-3 capitalize">{snapshot.accountType}</td>
-                          <td data-private-name className="p-3">{snapshot.sourceLabel}</td>
+                          <td data-private-name className="p-3">
+                            {snapshot.sourceLabel}
+                          </td>
                           <td className="p-3 text-right tabular-nums">
                             {currency(snapshot.valueMinor, locale)}
                           </td>
@@ -560,51 +544,42 @@ export function NetWorthDashboard({
                       ))}
                     </tbody>
                   </table>
-                </CardContent>
-              </Card>
+                </div>
+              </Disclosure>
             </>
           ) : null}
 
           {filtered.length > 0 ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>Accessible wealth history</CardTitle>
-                <CardDescription>All observations in the selected range.</CardDescription>
-              </CardHeader>
-              <CardContent className="overflow-x-auto">
-                <table className="w-full border-collapse text-sm">
-                  <caption className="sr-only">
-                    Net worth and investment values by observation date
-                  </caption>
-                  <thead>
-                    <tr className="border-b text-left">
-                      <th className="p-3 font-medium">Date</th>
-                      <th className="p-3 text-right font-medium">Net worth</th>
-                      <th className="p-3 text-right font-medium">Investments</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {chartPoints.map((point) => (
-                      <tr key={point.date} className="border-b last:border-0">
-                        <th scope="row" className="p-3 text-left font-normal">
-                          {localeDate(point.date, locale)}
-                        </th>
-                        <td className="p-3 text-right tabular-nums">
-                          {point.netWorth === undefined
-                            ? "—"
-                            : currency(point.netWorth * 100, locale)}
-                        </td>
-                        <td className="p-3 text-right tabular-nums">
-                          {point.investment === undefined
-                            ? "—"
-                            : currency(point.investment * 100, locale)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </CardContent>
-            </Card>
+            <>
+              <Disclosure title="Accessible wealth history">
+                <WealthHistoryTable
+                  points={chartPoints}
+                  formatDate={(date) => localeDate(date, locale)}
+                  formatValue={(value) => currency(value * 100, locale)}
+                />
+              </Disclosure>
+              {goal ? (
+                <GoalPanel
+                  snapshots={filtered}
+                  today={today}
+                  {...(locale === undefined ? {} : { locale })}
+                  goal={goal}
+                  onSave={(next) => saveGoal(next)}
+                  onClear={clearGoal}
+                />
+              ) : (
+                <Disclosure title="Set a net-worth goal">
+                  <GoalPanel
+                    snapshots={filtered}
+                    today={today}
+                    {...(locale === undefined ? {} : { locale })}
+                    goal={goal}
+                    onSave={(next) => saveGoal(next)}
+                    onClear={clearGoal}
+                  />
+                </Disclosure>
+              )}
+            </>
           ) : null}
         </>
       )}
