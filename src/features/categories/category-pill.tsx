@@ -34,7 +34,7 @@ export function CategoryPill({
   const name = categoryName(category)
   const choices = [
     ...new Set([...options, AUTO_CATEGORY, P2P_CATEGORY, TRANSIT_CATEGORY, category ?? ""]),
-  ].filter(Boolean)
+  ].filter((choice) => choice && choice !== UNCATEGORIZED)
   const color = colorFor(category)
   return (
     <span
@@ -53,7 +53,7 @@ export function CategoryPill({
       <select
         aria-label={label}
         className="absolute inset-0 cursor-pointer opacity-0"
-        value={category ?? NONE_VALUE}
+        value={category && category !== UNCATEGORIZED ? category : NONE_VALUE}
         onClick={(event) => event.stopPropagation()}
         onChange={(event) => {
           const value = event.target.value
