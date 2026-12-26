@@ -40,7 +40,7 @@ export function SyncCard({
     try {
       if (!(await extensionPresent())) {
         throw new Error(
-          "The Credit Karma extension did not answer. Install or reload it in Chrome, then reload this page.",
+          "The exporter extension did not answer. In Chrome, open chrome://extensions, turn on Developer mode, then Load unpacked (or reload it if it is listed). Reload this page afterwards.",
         )
       }
       onFile(await fetchSyncFile(range))
@@ -59,8 +59,8 @@ export function SyncCard({
           {latest
             ? `Your data ends ${latest}. The dates start a week earlier to catch late charges.`
             : "Fetch your transactions and balances without exporting a file."}{" "}
-          Needs desktop Chrome, the exporter extension and a Credit Karma sign-in. You review the
-          preview before anything is saved.
+          Needs desktop Chrome and the exporter extension. You review the preview before anything is
+          saved.
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3">
@@ -89,6 +89,12 @@ export function SyncCard({
             {busy ? "Syncing…" : "Sync"}
           </Button>
         </div>
+        {busy ? (
+          <output className="text-sm text-muted-foreground">
+            If Credit Karma has signed you out, its tab opens. Sign in there and the sync finishes
+            on its own.
+          </output>
+        ) : null}
         {error ? (
           <p role="alert" className="text-sm text-destructive">
             {error}

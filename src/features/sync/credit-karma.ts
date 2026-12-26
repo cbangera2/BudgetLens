@@ -65,7 +65,7 @@ export async function extensionPresent(): Promise<boolean> {
 
 /** A BudgetLens bundle for the dates, as a file ready for the import preview. */
 export async function fetchSyncFile({ from, to }: SyncRange): Promise<File> {
-  const answer = await ask({ type: "sync", startDate: from, endDate: to }, 5 * 60_000)
+  const answer = await ask({ type: "sync", startDate: from, endDate: to }, 10 * 60_000)
   if (!answer) throw new Error("The extension did not answer. Reload this page and try again.")
   if (!answer.ok || !answer.bundle) throw new Error(answer.error || "The sync did not return data.")
   return new File([JSON.stringify(answer.bundle)], `budgetlens_${from}_to_${to}.json`, {
