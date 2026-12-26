@@ -32,6 +32,21 @@ import {
   type BiometricsStatus,
 } from "@/lib/native"
 
+const COLOR_THEMES = [
+  {
+    value: "neutral",
+    label: "Neutral",
+    description: "Plain greys with muted chart colours.",
+    swatches: ["#171717", "#a993dc", "#93b896", "#e091a5"],
+  },
+  {
+    value: "classic",
+    label: "Classic",
+    description: "The original blue-tinted look with a green accent.",
+    swatches: ["#171a24", "#2fbf85", "#818cf8", "#fbbf24"],
+  },
+] as const
+
 const themes = [
   { value: "light", label: "Light", icon: Sun },
   { value: "dark", label: "Dark", icon: Moon },
@@ -53,7 +68,7 @@ function describeRestorePreview(preview: BackupPreview): string {
 }
 
 export function SettingsPage() {
-  const { theme, setTheme } = useTheme()
+  const { theme, setTheme, colorTheme, setColorTheme } = useTheme()
   const [confirmation, setConfirmation] = useState("")
   const [isNativeShell] = useState(() => isNative())
   const [lockMode, setLockMode] = useState<AppLockMode>(() => readAppLockMode(window.localStorage))
@@ -207,6 +222,35 @@ export function SettingsPage() {
               <span className="font-medium">{label}</span>
             </button>
           ))}
+          <fieldset className="grid gap-3 border-t pt-4 sm:col-span-3 sm:grid-cols-2">
+            <legend className="sr-only">Colour theme</legend>
+            {COLOR_THEMES.map(({ value, label, description, swatches }) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={colorTheme === value}
+                onClick={() => setColorTheme(value)}
+                className={cn(
+                  "grid gap-1 rounded-xl border p-4 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
+                  colorTheme === value && "border-primary bg-accent",
+                )}
+              >
+                <span className="flex items-center justify-between gap-2 font-medium">
+                  {label}
+                  <span className="flex gap-1" aria-hidden="true">
+                    {swatches.map((color) => (
+                      <span
+                        key={color}
+                        className="size-4 rounded-full border"
+                        style={{ background: color }}
+                      />
+                    ))}
+                  </span>
+                </span>
+                <span className="text-xs text-muted-foreground">{description}</span>
+              </button>
+            ))}
+          </fieldset>
         </CardContent>
       </Card>
       <CategorySettings />

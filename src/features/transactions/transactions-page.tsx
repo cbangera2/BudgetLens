@@ -77,7 +77,7 @@ const pageSize = 50
 /** Income is the only coloured amount; neutral money movement is muted. */
 function amountTone(transaction: Transaction): string {
   const kind = cashFlowKind(transaction)
-  if (kind === "income") return "text-primary"
+  if (kind === "income") return "text-positive"
   return kind === "expense" ? "" : "text-muted-foreground"
 }
 const EXTRA_COLUMNS_KEY = "budgetlens.transactions.extra-columns.v1"

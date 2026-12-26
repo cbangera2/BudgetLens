@@ -249,7 +249,7 @@ function MetricsModule({ transactions }: { transactions: readonly Transaction[] 
           label="Income"
           value={formatMoney(metrics.incomeMinor)}
           detail="Selected activity"
-          valueClassName="text-primary"
+          valueClassName="text-positive"
         />
         <MetricCard
           label="Expenses"

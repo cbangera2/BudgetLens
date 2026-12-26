@@ -125,6 +125,9 @@ const palettes: Record<ChartPalette, readonly string[]> = {
   rainbow: ["#db3d56", "#df8125", "#d6ae20", "#35a060", "#327cc3", "#805bc2"],
 }
 
+/** The stored default label grey follows the theme; custom colours are kept. */
+const labelFill = (color: string) => (color === "#475569" ? "var(--muted-foreground)" : color)
+
 const clampDimension = (value: number, minimum: number, maximum: number) =>
   Math.min(maximum, Math.max(minimum, value))
 
@@ -352,7 +355,7 @@ function CartesianChartBody({
               {settings.labelDisplay !== "none" && (
                 <LabelList
                   position={horizontalBars ? "right" : "top"}
-                  fill={settings.labelColor}
+                  fill={labelFill(settings.labelColor)}
                   formatter={(value: unknown) =>
                     formatLabel(
                       Number(value ?? 0),
@@ -418,7 +421,7 @@ function CartesianChartBody({
               {settings.labelDisplay !== "none" && (
                 <LabelList
                   position="top"
-                  fill={settings.labelColor}
+                  fill={labelFill(settings.labelColor)}
                   formatter={(value: unknown) =>
                     formatLabel(
                       Number(value ?? 0),
@@ -460,7 +463,7 @@ function CartesianChartBody({
             {settings.labelDisplay !== "none" && (
               <LabelList
                 position="top"
-                fill={settings.labelColor}
+                fill={labelFill(settings.labelColor)}
                 formatter={(value: unknown) =>
                   formatLabel(
                     Number(value ?? 0),
@@ -554,7 +557,7 @@ function PieChartBody({
                   pieLabel(
                     props,
                     settings.labelDisplay,
-                    settings.labelColor,
+                    labelFill(settings.labelColor),
                     settings.pieLabelPosition === "none" ? "outside" : settings.pieLabelPosition,
                   )
           }
