@@ -7,6 +7,7 @@ import { Dialog, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select } from "@/components/ui/select"
+import { StackedBar } from "@/components/ui/stacked-bar"
 import type { TripStatus } from "@/domain/models"
 import { useCategoryStyles } from "@/features/categories/store"
 import { formatMoney } from "@/features/dashboard/format"
@@ -53,24 +54,16 @@ export function CoverageNote({ coverage }: { coverage: Coverage }) {
 /** One stacked bar of a trip's spending by category, in the category colours. */
 export function CategoryBar({ categories }: { categories: TripSummary["categories"] }) {
   const { colorFor } = useCategoryStyles()
-  const total = categories.reduce((sum, entry) => sum + entry.amountMinor, 0)
-  if (!total) return <div className="h-2 rounded-full bg-muted" />
   return (
-    <div className="flex h-2 overflow-hidden rounded-full bg-muted">
-      <span className="sr-only">
-        {categories.map((entry) => `${entry.name} ${formatMoney(entry.amountMinor)}`).join(", ")}
-      </span>
-      {categories.map((entry) => (
-        <span
-          key={entry.name}
-          title={`${entry.name} ${formatMoney(entry.amountMinor)}`}
-          style={{
-            width: `${(entry.amountMinor / total) * 100}%`,
-            backgroundColor: colorFor(entry.name),
-          }}
-        />
-      ))}
-    </div>
+    <StackedBar
+      segments={categories.map((entry) => ({
+        key: entry.name,
+        label: entry.name,
+        value: entry.amountMinor,
+        valueLabel: formatMoney(entry.amountMinor),
+        color: colorFor(entry.name),
+      }))}
+    />
   )
 }
 

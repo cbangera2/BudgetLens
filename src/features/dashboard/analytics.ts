@@ -88,11 +88,18 @@ export interface SpendingPatterns {
   days: number
   /** Total spent by weekday, Sunday first. */
   weekdays: number[]
+  /** The biggest categories, then `Other` if more were folded into it. */
+  categories: string[]
+  /** Per weekday, the spend of each of `categories`. */
+  weekdayParts: number[][]
 }
+
+const sum = (values: readonly number[]) => values.reduce((all, value) => all + value, 0)
 
 export function spendingPatterns(
   rows: readonly Transaction[],
   range: { startDate: string; endDate: string },
+  limit = 5,
 ): SpendingPatterns | null {
   if (rows.length === 0) return null
   const dates = rows.map((row) => row.date).toSorted()
@@ -104,6 +111,7 @@ export function spendingPatterns(
   const spendDays = new Set<string>()
   const weekdays = [0, 0, 0, 0, 0, 0, 0]
   let total = 0
+  const byCategory = new Map<string, number[]>()
   for (const row of rows) {
     const amount = spendingAmountMinor(row)
     if (amount === 0) continue
@@ -112,6 +120,10 @@ export function spendingPatterns(
     spendDays.add(row.date)
     const weekday = new Date(time(row.date)).getUTCDay()
     weekdays[weekday] = (weekdays[weekday] ?? 0) + amount
+    const category = row.category?.trim() || "Uncategorized"
+    const parts = byCategory.get(category) ?? [0, 0, 0, 0, 0, 0, 0]
+    parts[weekday] = (parts[weekday] ?? 0) + amount
+    byCategory.set(category, parts)
   }
   if (amounts.length === 0) return null
   const days = Math.max(1, Math.round((time(to) - time(from)) / DAY_MS) + 1)
@@ -119,7 +131,23 @@ export function spendingPatterns(
   const middle = Math.floor(sorted.length / 2)
   const medianMinor =
     sorted.length % 2 ? sorted[middle]! : Math.round((sorted[middle - 1]! + sorted[middle]!) / 2)
+  const ranked = [...byCategory]
+    .filter(([category]) => category !== "Other")
+    .toSorted((left, right) => sum(right[1]) - sum(left[1]))
+    .slice(0, limit)
+    .map(([category]) => category)
+  const rest = [...byCategory.keys()].filter((category) => !ranked.includes(category))
+  const categories = rest.length > 0 ? [...ranked, "Other"] : ranked
+  const weekdayParts = weekdays.map((_, day) =>
+    categories.map((category) =>
+      sum(
+        (category === "Other" ? rest : [category]).map((name) => byCategory.get(name)?.[day] ?? 0),
+      ),
+    ),
+  )
   return {
+    categories,
+    weekdayParts,
     purchases: amounts.length,
     perDayMinor: Math.round(total / days),
     perMonthMinor: Math.round((total / days) * 30.4375),

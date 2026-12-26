@@ -10,12 +10,14 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart"
 import { SectionCard } from "@/components/ui/section-card"
+import { ColorLegend, type BarSegment } from "@/components/ui/stacked-bar"
 import { StatTile } from "@/components/ui/stat-tile"
 import type { Transaction } from "@/domain/models"
 import { spendingAmountMinor } from "@/domain/spending"
 import { loadBillOverrides } from "@/features/bill-calendar/overrides"
 import { CategoryName } from "@/features/categories/category-icon"
-import { detectSubscriptions } from "@/features/subscriptions/detect"
+import { useCategoryStyles } from "@/features/categories/store"
+import { detectSubscriptions, normalizeMerchant } from "@/features/subscriptions/detect"
 import type { TransactionViewFilters } from "@/features/transactions/filtering"
 import { listTrips } from "@/features/trips/store"
 import { summarizeTrips } from "@/features/trips/summary"
@@ -28,8 +30,20 @@ import { TransactionRows } from "./transaction-rows"
 type Range = { startDate: string; endDate: string }
 type Scope = Partial<TransactionViewFilters>
 
+/** The category most of a merchant's spending is filed under. */
+function mainCategory(rows: readonly Transaction[], matches: (row: Transaction) => boolean) {
+  const totals = new Map<string, number>()
+  for (const row of rows) {
+    const amount = spendingAmountMinor(row)
+    if (amount === 0 || !matches(row)) continue
+    const category = row.category?.trim() || "Uncategorized"
+    totals.set(category, (totals.get(category) ?? 0) + amount)
+  }
+  return [...totals].toSorted((left, right) => right[1] - left[1])[0]?.[0] ?? "Uncategorized"
+}
+
 const paceConfig = {
-  current: { label: "This period", color: "var(--chart-expense)" },
+  current: { label: "This period", color: "var(--primary)" },
   previous: { label: "Previous", color: "var(--muted-foreground)" },
 } satisfies ChartConfig
 
@@ -61,7 +75,7 @@ export function SpendingPaceModule({
     >
       <p className="mb-2 flex gap-4 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5">
-          <span className="h-0.5 w-4 bg-(--chart-expense)" aria-hidden="true" /> This period
+          <span className="h-0.5 w-4 bg-primary" aria-hidden="true" /> This period
         </span>
         <span className="flex items-center gap-1.5">
           <span className="w-4 border-t-2 border-dashed border-muted-foreground" /> Previous
@@ -164,6 +178,7 @@ export function TopMerchantsModule({
   scope: Scope
 }) {
   // Transfers and investments leave the account but are not spending.
+  const { colorFor } = useCategoryStyles()
   const merchants = topMerchants(
     transactions.filter((row) => spendingAmountMinor(row) > 0),
     "spent",
@@ -172,6 +187,7 @@ export function TopMerchantsModule({
   return (
     <SectionCard
       title="Top merchants"
+      description="Coloured by category."
       empty={merchants.length === 0 && "No spending in this period."}
     >
       <BarList
@@ -187,7 +203,8 @@ export function TopMerchantsModule({
               {item.merchant}
             </Link>
           ),
-          detail: `${item.count}×`,
+          detail: `${mainCategory(transactions, (row) => row.description === item.merchant)} · ${item.count}×`,
+          color: colorFor(mainCategory(transactions, (row) => row.description === item.merchant)),
           value: item.amountMinor,
           valueLabel: formatMoney(item.amountMinor),
         }))}
@@ -225,6 +242,24 @@ export function SpendingPatternsModule({
   range: Range
 }) {
   const patterns = spendingPatterns(transactions, range)
+  const { colorFor } = useCategoryStyles()
+  const colorOf = (category: string) =>
+    category === "Other" ? "var(--muted-foreground)" : colorFor(category)
+  const parts = (day: number): BarSegment[] =>
+    (patterns?.categories ?? []).flatMap((category, index) => {
+      const value = patterns?.weekdayParts[day]?.[index] ?? 0
+      return value > 0
+        ? [
+            {
+              key: category,
+              label: `${category}, ${WEEKDAYS[day]}`,
+              value,
+              valueLabel: formatMoney(value),
+              color: colorOf(category),
+            },
+          ]
+        : []
+    })
   return (
     <SectionCard title="Spending habits" empty={!patterns && "No spending in this period."}>
       {patterns && (
@@ -246,6 +281,13 @@ export function SpendingPatternsModule({
               label: WEEKDAYS[index],
               value,
               valueLabel: formatMoney(value),
+              segments: parts(index),
+            }))}
+          />
+          <ColorLegend
+            items={patterns.categories.map((category) => ({
+              label: category,
+              color: colorOf(category),
             }))}
           />
         </div>
@@ -261,6 +303,7 @@ export function RecurringModule({
   transactions: readonly Transaction[]
   latestDate: string
 }) {
+  const { colorFor } = useCategoryStyles()
   const overrides = loadBillOverrides()
   const active = detectSubscriptions(transactions.filter((row) => spendingAmountMinor(row) > 0))
     .subscriptions.filter((item) => {
@@ -286,6 +329,9 @@ export function RecurringModule({
           key: item.key,
           label: <span data-private-name>{item.displayName}</span>,
           detail: item.cadence,
+          color: colorFor(
+            mainCategory(transactions, (row) => normalizeMerchant(row.description) === item.key),
+          ),
           value: item.monthlyBurnMinor,
           valueLabel: formatMoney(item.monthlyBurnMinor),
         }))}
@@ -305,6 +351,7 @@ export function TripsModule({
   range: Range
 }) {
   const trips = useLiveQuery(() => listTrips(), [])
+  const { colorFor } = useCategoryStyles()
   const shown = summarizeTrips(transactions, trips ?? [])
     .filter(
       (item) =>
@@ -340,6 +387,13 @@ export function TripsModule({
           detail: item.trip.startDate.slice(0, 7),
           value: item.totalMinor,
           valueLabel: formatMoney(item.totalMinor),
+          segments: item.categories.map((entry) => ({
+            key: entry.name,
+            label: `${entry.name}, ${item.trip.name}`,
+            value: entry.amountMinor,
+            valueLabel: formatMoney(entry.amountMinor),
+            color: colorFor(entry.name),
+          })),
         }))}
       />
       <Link to="/trips" className="mt-3 inline-block text-sm underline underline-offset-4">

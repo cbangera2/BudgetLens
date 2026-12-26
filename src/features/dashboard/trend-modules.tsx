@@ -34,7 +34,7 @@ const LEVELS = [0, 25, 45, 70, 100]
 const shade = (level: CalendarDay["level"]) =>
   level === 0
     ? "var(--muted)"
-    : `color-mix(in oklab, var(--chart-expense) ${LEVELS[level]}%, var(--card))`
+    : `color-mix(in oklab, var(--primary) ${LEVELS[level]}%, var(--card))`
 
 export function SpendingCalendarModule({
   transactions,
