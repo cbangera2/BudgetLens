@@ -52,6 +52,7 @@ import { MetricsStrip } from "./metrics-strip"
 import { PeriodSwitcher } from "./period-switcher"
 import { SpendingBreakdown } from "./spending-breakdown"
 import { TransactionRows } from "./transaction-rows"
+import { CategoryMonthsModule, SpendingCalendarModule } from "./trend-modules"
 
 function today(): string {
   const date = new Date()
@@ -576,6 +577,16 @@ export function DashboardPage({
   const compared = { allDates: withoutDates, range: filters, latestDate }
 
   const modules: Record<DashboardModuleId, React.ReactNode> = {
+    categoryMonths: <CategoryMonthsModule {...compared} />,
+    calendar: (
+      <SpendingCalendarModule
+        transactions={withoutDates}
+        end={
+          filters.endDate && filters.endDate < latestDate ? filters.endDate : latestDate || today()
+        }
+        scope={scope}
+      />
+    ),
     spendingPace: <SpendingPaceModule {...compared} />,
     categoryChanges: <CategoryChangesModule {...compared} />,
     topMerchants: <TopMerchantsModule transactions={visibleTransactions} scope={scope} />,

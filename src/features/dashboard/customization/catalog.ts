@@ -17,6 +17,8 @@ export const DASHBOARD_MODULE_IDS = [
   "cashflow",
   "monthlyTrends",
   "categories",
+  "categoryMonths",
+  "calendar",
   "spendingPace",
   "categoryChanges",
   "topMerchants",
@@ -237,6 +239,24 @@ export const DASHBOARD_MODULE_CATALOG: readonly DashboardModuleDefinition[] = [
     defaultSpan: "half",
     icon: PiggyBank,
     searchTerms: ["travel", "vacation"],
+  },
+  {
+    id: "categoryMonths",
+    title: "Spending by month",
+    description: "Which categories are growing, stacked by month.",
+    category: "Analyze",
+    defaultSpan: "full",
+    icon: ChartColumnBig,
+    searchTerms: ["stacked", "trend", "category"],
+  },
+  {
+    id: "calendar",
+    title: "Daily spending",
+    description: "A year of days, shaded by how much was spent.",
+    category: "Analyze",
+    defaultSpan: "full",
+    icon: ChartColumnBig,
+    searchTerms: ["heatmap", "calendar", "daily"],
   },
 ] as const
 

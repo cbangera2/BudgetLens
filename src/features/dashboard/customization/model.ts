@@ -105,6 +105,11 @@ export function normalizeDashboardCustomization(value: unknown): DashboardCustom
     order.splice(order.indexOf("safeToSpend"), 1)
     order.splice(order.indexOf("metrics") + 1, 0, "safeToSpend")
   }
+  for (const id of ["calendar", "categoryMonths"] as const) {
+    if (ordered.includes(id) || removed.includes(id) || !order.includes("categories")) continue
+    order.splice(order.indexOf(id), 1)
+    order.splice(order.indexOf("categories") + 1, 0, id)
+  }
   const hidden = uniqueModuleIds(candidate.hidden).filter(
     (id) => !removed.includes(id) && order.includes(id),
   )
