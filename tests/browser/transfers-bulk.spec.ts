@@ -20,7 +20,7 @@ test("bulk approves two selected suggested transfers", async ({ page }) => {
   await expect(transfers.getByRole("heading", { name: "Transfers", exact: true })).toBeVisible()
   await expect(transfers.getByText("0 of 2 selected")).toBeVisible()
 
-  const approveAll = transfers.getByRole("button", { name: "Approve all 0" })
+  const approveAll = transfers.getByRole("button", { name: "Approve selected (0)" })
   await expect(approveAll).toBeDisabled()
 
   await transfers
@@ -34,7 +34,7 @@ test("bulk approves two selected suggested transfers", async ({ page }) => {
     })
     .check()
 
-  const approveBoth = transfers.getByRole("button", { name: "Approve all 2" })
+  const approveBoth = transfers.getByRole("button", { name: "Approve selected (2)" })
   await expect(approveBoth).toBeEnabled()
   await approveBoth.click()
 

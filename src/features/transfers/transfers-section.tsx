@@ -25,10 +25,12 @@ export function pairSelectionKey(pair: TransferPair): string {
   return `${pair.expenseId}::${pair.incomeId}`
 }
 
+const SUGGESTION_PREVIEW = 5
+
 /**
  * Dismiss-all scoping, mirroring the approve-all selection model: when any
  * suggested pair is checked only the checked subset is targeted, otherwise
- * every visible suggestion is targeted.
+ * every suggestion is targeted.
  */
 export function resolveDismissTargets(
   suggested: readonly TransferPair[],
@@ -89,6 +91,25 @@ export function TransfersSection({
       ),
     [pairs, confirmedIds, dismissedIds],
   )
+  const [showAll, setShowAll] = useState(false)
+  // Likely matches first so the short list is the useful one.
+  const ranked = useMemo(
+    () =>
+      suggested.toSorted(
+        (left, right) => Number(right.confidence === "high") - Number(left.confidence === "high"),
+      ),
+    [suggested],
+  )
+  const shown = showAll ? ranked : ranked.slice(0, SUGGESTION_PREVIEW)
+  const highKeys = useMemo(
+    () => ranked.filter((pair) => pair.confidence === "high").map(pairSelectionKey),
+    [ranked],
+  )
+  const dismissedPairs = useMemo(
+    () =>
+      pairs.filter((pair) => dismissedIds.has(pair.expenseId) && dismissedIds.has(pair.incomeId)),
+    [pairs, dismissedIds],
+  )
   const confirmed = useMemo(
     () =>
       pairs.filter((pair) => confirmedIds.has(pair.expenseId) && confirmedIds.has(pair.incomeId)),
@@ -115,7 +136,8 @@ export function TransfersSection({
 
   const selectedSuggested = suggested.filter((pair) => selectedKeys.has(pairSelectionKey(pair)))
   const selectedCount = selectedSuggested.length
-  const allSelected = suggested.length > 0 && selectedCount === suggested.length
+  // "Select all" never picks low-confidence matches; those are checked one by one.
+  const allSelected = highKeys.length > 0 && highKeys.every((key) => selectedKeys.has(key))
   const someSelected = selectedCount > 0 && !allSelected
 
   useEffect(() => {
@@ -124,7 +146,7 @@ export function TransfersSection({
 
   const toggleSelectAll = () => {
     if (allSelected) setSelectedKeys(new Set())
-    else setSelectedKeys(new Set(suggestedKeyList))
+    else setSelectedKeys(new Set(highKeys))
   }
 
   const togglePairSelected = (key: string, checked: boolean) => {
@@ -201,7 +223,7 @@ export function TransfersSection({
         <CardContent>
           <div className="grid gap-4">
             <p className="text-sm" aria-live="polite">
-              Spending excluding transfers:{" "}
+              All-time spending excluding transfers:{" "}
               <span className="font-semibold tabular-nums">
                 {formatMoney(totals.spendingMinor)}
               </span>{" "}
@@ -230,9 +252,10 @@ export function TransfersSection({
                           className="size-4 accent-primary"
                           checked={allSelected}
                           onChange={toggleSelectAll}
-                          aria-label="Select all suggested transfers"
+                          disabled={highKeys.length === 0}
+                          aria-label="Select all likely transfers"
                         />
-                        Select all
+                        Select all likely
                       </label>
                       <Button
                         size="sm"
@@ -240,7 +263,7 @@ export function TransfersSection({
                         disabled={selectedCount === 0}
                         onClick={approveSelected}
                       >
-                        Approve all {selectedCount}
+                        Approve selected ({selectedCount})
                       </Button>
                       <Button
                         size="sm"
@@ -252,7 +275,7 @@ export function TransfersSection({
                       </Button>
                     </div>
                     <ul className="divide-y rounded-xl border">
-                      {suggested.map((pair) => {
+                      {shown.map((pair) => {
                         const { title, detail } = pairLabel(pair, byId)
                         const key = pairSelectionKey(pair)
                         return (
@@ -270,6 +293,11 @@ export function TransfersSection({
                               />
                               <span>
                                 <span className="block font-medium">{title}</span>
+                                {pair.confidence === "low" && (
+                                  <Badge variant="outline" className="mr-2">
+                                    Check this one
+                                  </Badge>
+                                )}
                                 <span className="text-xs text-muted-foreground">{detail}</span>
                               </span>
                             </span>
@@ -295,6 +323,16 @@ export function TransfersSection({
                         )
                       })}
                     </ul>
+                    {ranked.length > SUGGESTION_PREVIEW && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="justify-self-start"
+                        onClick={() => setShowAll((value) => !value)}
+                      >
+                        {showAll ? "Show fewer" : `Show all ${ranked.length}`}
+                      </Button>
+                    )}
                   </div>
                 )}
                 {confirmed.length > 0 && (
@@ -330,6 +368,40 @@ export function TransfersSection({
                       })}
                     </ul>
                   </div>
+                )}
+                {dismissedPairs.length > 0 && (
+                  <details className="text-sm">
+                    <summary className="cursor-pointer text-muted-foreground">
+                      Dismissed ({dismissedPairs.length})
+                    </summary>
+                    <ul className="mt-2 divide-y rounded-xl border">
+                      {dismissedPairs.map((pair) => {
+                        const { title, detail } = pairLabel(pair, byId)
+                        return (
+                          <li
+                            key={`dismissed-${pair.expenseId}-${pair.incomeId}`}
+                            className="flex flex-wrap items-center justify-between gap-3 p-3"
+                          >
+                            <span>
+                              <span className="block font-medium">{title}</span>
+                              <span className="text-xs text-muted-foreground">{detail}</span>
+                            </span>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              aria-label={`Restore transfer ${title}`}
+                              onClick={() => {
+                                clearFlag(pair.expenseId)
+                                clearFlag(pair.incomeId)
+                              }}
+                            >
+                              Restore
+                            </Button>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </details>
                 )}
                 {suggested.length === 0 && confirmed.length === 0 && (
                   <p className="text-sm text-muted-foreground">

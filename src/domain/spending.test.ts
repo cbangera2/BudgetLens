@@ -1,6 +1,11 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it } from "vitest"
 
-import { cashFlowKind, incomeAmountMinor, spendingAmountMinor } from "./spending"
+import {
+  cashFlowKind,
+  incomeAmountMinor,
+  setConfirmedTransfers,
+  spendingAmountMinor,
+} from "./spending"
 
 const row = (category: string | null, amountMinor: number, transactionType = "debit") => ({
   category,
@@ -31,5 +36,19 @@ describe("cash flow classification", () => {
     expect(spendingAmountMinor(row(null, 300))).toBe(300)
     expect(incomeAmountMinor(row("Income", 4000, "credit"))).toBe(4000)
     expect(spendingAmountMinor(row("Income", 4000, "credit"))).toBe(0)
+  })
+})
+
+describe("user-confirmed transfers", () => {
+  afterEach(() => setConfirmedTransfers(new Set()))
+
+  it("drops confirmed rows from spending and income everywhere", () => {
+    const out = { id: "out", ...row(null, -500) }
+    const incoming = { id: "in", ...row(null, 500, "credit") }
+    expect(spendingAmountMinor(out)).toBe(500)
+    setConfirmedTransfers(new Set(["out", "in"]))
+    expect(cashFlowKind(out)).toBe("transfer")
+    expect(spendingAmountMinor(out)).toBe(0)
+    expect(incomeAmountMinor(incoming)).toBe(0)
   })
 })

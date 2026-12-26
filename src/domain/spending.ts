@@ -8,7 +8,19 @@ import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
  */
 export type CashFlowKind = "income" | "expense" | "invested" | "transfer"
 
-type CashFlowInput = Pick<Transaction, "amountMinor" | "transactionType" | "category">
+type CashFlowInput = Pick<Transaction, "amountMinor" | "transactionType" | "category"> & {
+  id?: string
+}
+
+let confirmedTransferIds: ReadonlySet<string> = new Set()
+
+/**
+ * Rows the user confirmed as transfers on Review. The transfers store keeps this
+ * current, so every total agrees without each caller having to filter.
+ */
+export function setConfirmedTransfers(ids: ReadonlySet<string>): void {
+  confirmedTransferIds = ids
+}
 
 const TRANSFER_CATEGORIES = new Set([
   "transfer",
@@ -19,6 +31,7 @@ const TRANSFER_CATEGORIES = new Set([
 const INVESTMENT_CATEGORIES = new Set(["investment", "investments"])
 
 export function cashFlowKind(transaction: CashFlowInput): CashFlowKind {
+  if (transaction.id && confirmedTransferIds.has(transaction.id)) return "transfer"
   const category = transaction.category?.trim().toLocaleLowerCase() ?? ""
   if (TRANSFER_CATEGORIES.has(category)) return "transfer"
   if (INVESTMENT_CATEGORIES.has(category)) return "invested"

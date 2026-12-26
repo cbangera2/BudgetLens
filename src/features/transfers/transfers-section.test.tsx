@@ -125,14 +125,14 @@ describe("transfers section", () => {
       <TransfersSection transactions={withoutIncome} flagActions={stubActions(["out", "in"])} />,
     )
     expect(screen.getByText(/No transfers detected yet/)).toBeVisible()
-    expect(screen.getByText(/292\.50/)).toBeVisible()
+    expect(screen.getByText(/42\.50/)).toBeVisible()
     expect(screen.getByText(/excluded 0 transfer rows/)).toBeVisible()
   })
 
   it("disables approve-all with an empty selection", () => {
     render(<TransfersSection transactions={bulkRows} flagActions={stubActions()} />)
     expect(screen.getByText("0 of 2 selected")).toBeVisible()
-    const approveAll = screen.getByRole("button", { name: "Approve all 0" })
+    const approveAll = screen.getByRole("button", { name: "Approve selected (0)" })
     expect(approveAll).toBeDisabled()
     expect(
       screen.getByRole("checkbox", {
@@ -149,11 +149,11 @@ describe("transfers section", () => {
   it("toggles select-all and select-none", async () => {
     const user = userEvent.setup()
     render(<TransfersSection transactions={bulkRows} flagActions={stubActions()} />)
-    const selectAll = screen.getByRole("checkbox", { name: "Select all suggested transfers" })
+    const selectAll = screen.getByRole("checkbox", { name: "Select all likely transfers" })
 
     await user.click(selectAll)
     expect(screen.getByText("2 of 2 selected")).toBeVisible()
-    expect(screen.getByRole("button", { name: "Approve all 2" })).toBeEnabled()
+    expect(screen.getByRole("button", { name: "Approve selected (2)" })).toBeEnabled()
     expect(
       screen.getByRole("checkbox", {
         name: "Select transfer Synthetic transfer out A and Synthetic transfer in A",
@@ -167,7 +167,7 @@ describe("transfers section", () => {
 
     await user.click(selectAll)
     expect(screen.getByText("0 of 2 selected")).toBeVisible()
-    expect(screen.getByRole("button", { name: "Approve all 0" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Approve selected (0)" })).toBeDisabled()
   })
 
   it("approves each selected pair through the per-pair confirm path exactly once", async () => {
@@ -185,7 +185,7 @@ describe("transfers section", () => {
         name: "Select transfer Synthetic transfer out B and Synthetic transfer in B",
       }),
     )
-    await user.click(screen.getByRole("button", { name: "Approve all 2" }))
+    await user.click(screen.getByRole("button", { name: "Approve selected (2)" }))
 
     expect(actions.confirmPair).toHaveBeenCalledTimes(2)
     expect(actions.confirmPair).toHaveBeenCalledWith("out-a", "in-a")
@@ -203,7 +203,7 @@ describe("transfers section", () => {
         name: "Select transfer Synthetic transfer out B and Synthetic transfer in B",
       }),
     )
-    await user.click(screen.getByRole("button", { name: "Approve all 1" }))
+    await user.click(screen.getByRole("button", { name: "Approve selected (1)" }))
 
     expect(actions.confirmPair).toHaveBeenCalledTimes(1)
     expect(actions.confirmPair).toHaveBeenCalledWith("out-b", "in-b")
@@ -303,7 +303,7 @@ describe("transfers section", () => {
     }
     render(<Harness />)
 
-    await user.click(screen.getByRole("checkbox", { name: "Select all suggested transfers" }))
+    await user.click(screen.getByRole("checkbox", { name: "Select all likely transfers" }))
     await user.click(screen.getByRole("button", { name: "Dismiss all 2" }))
     await user.click(screen.getByRole("button", { name: "Dismiss" }))
 
