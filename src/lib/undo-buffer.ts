@@ -106,6 +106,7 @@ export async function restoreUndo(
         endDate: entry.group.endDate,
         budgetMinor: entry.group.budgetMinor,
         archived: entry.group.archived,
+        trip: entry.group.trip,
       })
       const members = await Promise.all(entry.memberIds.map((id) => repos.transactions.get(id)))
       const reattach = members

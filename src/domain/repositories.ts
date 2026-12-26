@@ -64,6 +64,7 @@ export interface TransactionGroupInput {
   endDate?: IsoDate | null
   budgetMinor?: number | null
   archived?: boolean
+  trip?: TransactionGroup["trip"]
 }
 
 export interface TransactionGroupRepository {

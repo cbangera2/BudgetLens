@@ -278,6 +278,7 @@ export function createRepositories(db: BudgetLensDatabase): BudgetLensRepositori
           endDate: input.endDate ?? existing?.endDate ?? null,
           budgetMinor: input.budgetMinor ?? existing?.budgetMinor ?? null,
           archived: input.archived ?? existing?.archived ?? false,
+          ...((input.trip ?? existing?.trip) ? { trip: input.trip ?? existing?.trip } : {}),
           createdAt: existing?.createdAt ?? timestamp,
           updatedAt: timestamp,
         }
