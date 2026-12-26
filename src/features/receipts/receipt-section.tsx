@@ -10,6 +10,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { looksLikeImage } from "@/features/receipts/image-signature"
 import {
   addReceiptForTransaction,
   installReceiptCascade,
@@ -86,6 +87,7 @@ export function ReceiptSection({ transactionId }: { transactionId: string }) {
     setBusy(true)
     setError("")
     try {
+      if (!(await looksLikeImage(file))) throw new Error("Not an image.")
       await addReceiptForTransaction(transactionId, file)
       refresh()
     } catch {

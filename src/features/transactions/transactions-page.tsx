@@ -39,6 +39,7 @@ import {
   isSupersededSplitParent,
   onlyActiveTransactions,
 } from "@/features/splits/splits"
+import { onAddTransactionRequest } from "@/features/transactions/add-request"
 import { detectTransferPairs, transferPairIds } from "@/features/transfers/detection"
 import { useTransferFlags } from "@/features/transfers/store"
 import { TransferBadge } from "@/features/transfers/transfers-section"
@@ -168,6 +169,7 @@ export function TransactionsPageContent() {
   const [page, setPage] = useState(1)
   const [editing, setEditing] = useState<Transaction | "new" | null>(null)
   const [splitting, setSplitting] = useState<Transaction | null>(null)
+  useEffect(() => onAddTransactionRequest(() => setEditing("new")), [])
   const [deleting, setDeleting] = useState<Transaction | null>(null)
   const [bulkDeleting, setBulkDeleting] = useState(false)
   const [pendingBulk, setPendingBulk] = useState<PendingBulkChange | null>(null)

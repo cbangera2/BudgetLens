@@ -140,7 +140,7 @@ export function MobileTabs({
             open
             aria-modal="true"
             aria-label="More destinations"
-            className="absolute inset-x-0 bottom-0 max-h-[70svh] overflow-y-auto rounded-t-3xl border-t bg-card pb-[env(safe-area-inset-bottom)] text-card-foreground shadow-2xl"
+            className="absolute inset-x-0 bottom-0 m-0 max-h-[70svh] w-full max-w-none overflow-y-auto rounded-t-3xl border-t bg-card pb-[env(safe-area-inset-bottom)] text-card-foreground shadow-2xl"
           >
             <span
               aria-hidden="true"

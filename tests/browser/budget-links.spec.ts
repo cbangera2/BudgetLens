@@ -21,7 +21,7 @@ test("budget progress links to backing transactions for the current period", asy
   await expect(page.getByRole("heading", { name: "Budgets" })).toBeVisible()
 
   // Pin the reporting period to September 2026 so the monthly prefix is deterministic.
-  await page.getByLabel("Date").fill("2026-09-15")
+  await page.getByLabel("Month").fill("2026-09")
 
   await page.getByRole("button", { name: "Add goal" }).click()
   await page.getByLabel("Category", { exact: true }).fill("Groceries")
@@ -41,12 +41,11 @@ test("budget progress links to backing transactions for the current period", asy
 
   // Filtered to the budget's category + current period via existing params.
   await expect(page).toHaveURL(/\/transactions\?.*category=Groceries/)
-  await expect(page).toHaveURL(/q=2026-09/)
+  await expect(page).toHaveURL(/from=2026-09-01.*to=2026-09-30/)
   await expect(page.getByRole("heading", { name: "Transactions" })).toBeVisible()
 
   // Exactly the counted rows: the two September Groceries expenses.
-  // Notes carry the period prefix so the existing `q` search filters to the
-  // period (search covers notes); out-of-period and other-category rows hide.
+  // The link filters by date range, so out-of-period rows hide.
   await expect(page.getByRole("rowheader", { name: "Budgetlink Sep Groceries One" })).toBeVisible()
   await expect(page.getByRole("rowheader", { name: "Budgetlink Sep Groceries Two" })).toBeVisible()
   await expect(page.getByRole("rowheader", { name: "Budgetlink Aug Groceries Out" })).toBeHidden()

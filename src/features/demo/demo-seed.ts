@@ -4,6 +4,7 @@ import { database } from "@/db/database"
 import { ImportService } from "@/features/imports/import-service"
 import { readOnboardingChoice } from "@/features/onboarding/onboarding-storage"
 
+import { bringDemoUpToDate } from "./demo-dates"
 import { writeDemoManifest } from "./demo-manifest"
 import {
   DEFAULT_DEMO_TEMPLATE_ID,
@@ -44,8 +45,13 @@ export async function seedDemoDataIfEmpty(
   const template = getDemoTemplate(resolveTemplateId(templateId ?? null))
 
   const importService = new ImportService(db)
-  const preview = await importService.preview(template.bundleJson, template.sourceName)
-  if (preview.importableCount === 0) return false
+  const bundled = await importService.preview(template.bundleJson, template.sourceName)
+  if (bundled.importableCount === 0) return false
+  const local = new Date()
+  const today = new Date(local.getTime() - local.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 10)
+  const { preview, shift } = bringDemoUpToDate(bundled, today)
   await importService.commit(preview)
 
   const now = new Date().toISOString()
@@ -59,7 +65,11 @@ export async function seedDemoDataIfEmpty(
 
   const groupSeeds = template.groups.map((group) => {
     const id = crypto.randomUUID()
-    return { id, name: group.name, row: { ...group, id, createdAt: now, updatedAt: now } }
+    const dates = {
+      startDate: group.startDate && shift(group.startDate),
+      endDate: group.endDate && shift(group.endDate),
+    }
+    return { id, name: group.name, row: { ...group, ...dates, id, createdAt: now, updatedAt: now } }
   })
   await db.transactionGroups.bulkPut(groupSeeds.map((seed) => seed.row))
   const groupIds = new Map(groupSeeds.map((seed) => [seed.name, seed.id]))

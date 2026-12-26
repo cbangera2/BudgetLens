@@ -151,7 +151,9 @@ export function createRepositories(db: BudgetLensDatabase): BudgetLensRepositori
         const updated: Transaction = {
           ...existing,
           ...draft,
-          fingerprint: await transactionFingerprint(draft),
+          // The imported identity survives edits and splits, so the same export
+          // can be imported again without adding the original a second time.
+          fingerprint: existing.fingerprint,
           updatedAt: new Date().toISOString(),
         }
         // Counting one side of a reimbursement again breaks the pair.
@@ -272,11 +274,14 @@ export function createRepositories(db: BudgetLensDatabase): BudgetLensRepositori
         const group: TransactionGroup = {
           id: existing?.id ?? identifier(),
           name: input.name,
-          description: input.description ?? existing?.description ?? null,
+          description:
+            "description" in input ? (input.description ?? null) : (existing?.description ?? null),
           color: input.color ?? existing?.color ?? "violet",
-          startDate: input.startDate ?? existing?.startDate ?? null,
-          endDate: input.endDate ?? existing?.endDate ?? null,
-          budgetMinor: input.budgetMinor ?? existing?.budgetMinor ?? null,
+          startDate:
+            "startDate" in input ? (input.startDate ?? null) : (existing?.startDate ?? null),
+          endDate: "endDate" in input ? (input.endDate ?? null) : (existing?.endDate ?? null),
+          budgetMinor:
+            "budgetMinor" in input ? (input.budgetMinor ?? null) : (existing?.budgetMinor ?? null),
           archived: input.archived ?? existing?.archived ?? false,
           createdAt: existing?.createdAt ?? timestamp,
           updatedAt: timestamp,

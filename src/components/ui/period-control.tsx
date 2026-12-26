@@ -9,12 +9,17 @@ export function PeriodControl({
   onStep,
   onReset,
   resetLabel,
+  month,
+  onMonth,
 }: {
   label: string
   unit: "month" | "year"
   onStep: (direction: -1 | 1) => void
   onReset?: (() => void) | undefined
   resetLabel?: string
+  /** Lets a month be typed or picked directly instead of only stepped to. */
+  month?: string
+  onMonth?: (month: string) => void
 }) {
   return (
     <div className="flex items-center gap-1">
@@ -28,7 +33,19 @@ export function PeriodControl({
       >
         <ChevronLeft className="size-4" aria-hidden="true" />
       </Button>
-      <output className="min-w-28 text-center text-sm font-medium tabular-nums">{label}</output>
+      {month && onMonth ? (
+        <input
+          type="month"
+          aria-label="Month"
+          value={month}
+          onChange={(event) => {
+            if (event.target.value) onMonth(event.target.value)
+          }}
+          className="h-8 w-40 rounded-md border border-input bg-background px-2 text-sm pointer-coarse:h-11"
+        />
+      ) : (
+        <output className="min-w-28 text-center text-sm font-medium tabular-nums">{label}</output>
+      )}
       <Button
         type="button"
         variant="ghost"

@@ -65,9 +65,15 @@ export async function clearAllData(repositories: BudgetLensRepositories) {
 
 const nullableString = z.string().nullable()
 
+/** A real `YYYY-MM-DD` day; anything else would break every dated view. */
+const calendarDate = z.string().refine((value) => {
+  const time = Date.parse(`${value}T00:00:00Z`)
+  return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value
+}, "Dates must be YYYY-MM-DD calendar dates.")
+
 const backupTransactionSchema = z.object({
   id: z.string().min(1),
-  date: z.string().min(1),
+  date: calendarDate,
   description: z.string(),
   amountMinor: z.number().int(),
   category: nullableString,
@@ -91,7 +97,7 @@ const backupTransactionSchema = z.object({
 const backupWealthSchema = z.object({
   id: z.string().min(1),
   series: z.enum(["netWorth", "investment"]),
-  date: z.string().min(1),
+  date: calendarDate,
   valueMinor: z.number().int(),
   importBatchId: z.string().min(1),
   fingerprint: z.string().min(1),
@@ -100,7 +106,7 @@ const backupWealthSchema = z.object({
 
 const backupWealthBreakdownSchema = z.object({
   id: z.string().min(1),
-  date: z.string().min(1),
+  date: calendarDate,
   section: z.enum(["assets", "debts"]),
   segment: z.enum(["cash", "investments", "property", "creditCards", "loans"]),
   valueMinor: z.number().int(),
@@ -112,7 +118,7 @@ const backupWealthBreakdownSchema = z.object({
 
 const backupWealthAccountSchema = z.object({
   id: z.string().min(1),
-  date: z.string().min(1),
+  date: calendarDate,
   accountType: z.enum(["cash", "investments", "property"]),
   sourceLabel: z.string().min(1),
   valueMinor: z.number().int(),
@@ -155,8 +161,8 @@ const backupTransactionGroupSchema = z.object({
   name: z.string().min(1),
   description: nullableString,
   color: z.enum(["violet", "blue", "emerald", "amber", "rose", "cyan", "orange", "pink"]),
-  startDate: nullableString,
-  endDate: nullableString,
+  startDate: calendarDate.nullable(),
+  endDate: calendarDate.nullable(),
   budgetMinor: z.number().int().nullable(),
   archived: z.boolean(),
   createdAt: z.string().min(1),

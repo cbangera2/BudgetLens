@@ -24,6 +24,8 @@ export interface DialogProps {
   size?: keyof typeof SIZES
   /** A confirmation that interrupts; described by its DialogDescription. */
   alert?: boolean
+  /** Names the dialog when its content has no heading to wrap. */
+  label?: string
   className?: string
 }
 
@@ -31,7 +33,14 @@ export interface DialogProps {
  * The one modal: focus trap, Escape, outside press, scroll lock and focus
  * return. Render it while open.
  */
-export function Dialog({ onClose, children, size = "md", alert = false, className }: DialogProps) {
+export function Dialog({
+  onClose,
+  children,
+  size = "md",
+  alert = false,
+  label,
+  className,
+}: DialogProps) {
   // Opened from state rather than a trigger, so remember where focus was.
   const [opener] = useState(() =>
     document.activeElement instanceof HTMLElement ? document.activeElement : null,
@@ -60,6 +69,9 @@ export function Dialog({ onClose, children, size = "md", alert = false, classNam
             className,
           )}
         >
+          {label ? (
+            <DialogPrimitive.Title className="sr-only">{label}</DialogPrimitive.Title>
+          ) : null}
           {children}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

@@ -13,7 +13,7 @@ import type {
   WealthBreakdownSnapshotDraft,
   WealthSnapshot,
 } from "@/domain/models"
-import { DEFAULT_SHARE_COUNT } from "@/domain/models"
+import { DEFAULT_SHARE_COUNT, SPLIT_PARENT_LABEL } from "@/domain/models"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 import { readCategoryStyles, writeCategoryStyles } from "@/features/categories/store"
 import { clearDemoManifest, readDemoManifest } from "@/features/demo/demo-manifest"
@@ -39,6 +39,7 @@ import {
   loadTransactionRulesFromDefaultStorage,
   type TransactionRule,
 } from "@/features/rules/model"
+import { isSplitChild, splitChildParentId } from "@/features/splits/splits"
 
 function resolveTransactionRules(explicit?: readonly TransactionRule[]): TransactionRule[] {
   if (explicit) return [...explicit]
@@ -89,16 +90,38 @@ function countFingerprints(fingerprints: readonly string[]): Map<string, number>
 }
 
 /**
+ * Every identity one stored row answers to: the one it was imported with, its
+ * current values (for rows stored by older versions), and its values without
+ * split markers (for rows split before the imported identity was kept). Split
+ * parts stand for their original, which is matched instead.
+ */
+async function storedKeys(row: Transaction): Promise<string[]> {
+  if (isSplitChild(row)) return []
+  const current = await transactionFingerprint(row)
+  const unsplit = row.labels.includes(SPLIT_PARENT_LABEL)
+    ? await transactionFingerprint({
+        ...row,
+        labels: row.labels.filter((label) => label !== SPLIT_PARENT_LABEL),
+      })
+    : current
+  return [...new Set([row.fingerprint, current, unsplit])]
+}
+
+/**
  * Duplicates are matched by count against what is already stored. Identical rows
  * inside one file are real repeat purchases (two fares, two coffees), so a file
  * with two of a row and a database with one imports exactly one more.
  */
-function createDuplicateMatcher(stored: ReadonlyMap<string, number>) {
-  const remaining = new Map(stored)
+function createDuplicateMatcher(stored: readonly (readonly string[])[]) {
+  const rowsByKey = new Map<string, number[]>()
+  stored.forEach((keys, row) => {
+    for (const key of keys) rowsByKey.set(key, [...(rowsByKey.get(key) ?? []), row])
+  })
+  const matched = new Set<number>()
   return (fingerprint: string): boolean => {
-    const count = remaining.get(fingerprint) ?? 0
-    if (count === 0) return false
-    remaining.set(fingerprint, count - 1)
+    const row = rowsByKey.get(fingerprint)?.find((candidate) => !matched.has(candidate))
+    if (row === undefined) return false
+    matched.add(row)
     return true
   }
 }
@@ -160,6 +183,16 @@ export class ImportService {
     ).length
     const effectiveDuplicatePolicy: DuplicatePolicy =
       parsed.kind === "transactions" || parsed.kind === "bundle" ? duplicatePolicy : "skip"
+    if (
+      parsed.issues.length === 0 &&
+      parsed.transactions.length +
+        parsed.wealth.length +
+        parsed.wealthBreakdown.length +
+        parsed.wealthAccounts.length ===
+        0
+    ) {
+      throw new Error("The file has no rows to import.")
+    }
     const duplicateFile =
       (await this.db.imports.where("sourceHash").equals(parsed.sourceHash).count()) > 0
     let duplicateCount = 0
@@ -168,9 +201,7 @@ export class ImportService {
 
     if (parsed.kind === "bundle") {
       const isStored = createDuplicateMatcher(
-        countFingerprints(
-          await Promise.all((await this.db.transactions.toArray()).map(transactionFingerprint)),
-        ),
+        await Promise.all((await this.db.transactions.toArray()).map(storedKeys)),
       )
       const transactionFingerprints = await Promise.all(
         ruleTransactions.map(transactionFingerprint),
@@ -249,9 +280,7 @@ export class ImportService {
       }
     } else if (parsed.kind === "transactions") {
       const isStored = createDuplicateMatcher(
-        countFingerprints(
-          await Promise.all((await this.db.transactions.toArray()).map(transactionFingerprint)),
-        ),
+        await Promise.all((await this.db.transactions.toArray()).map(storedKeys)),
       )
       const fingerprints = await Promise.all(ruleTransactions.map(transactionFingerprint))
       for (const fingerprint of fingerprints) {
@@ -365,8 +394,8 @@ export class ImportService {
     const previews: ImportPreview[] = []
     const failures: ImportCollectionPreview["failures"] = []
     // Grows with each file so overlapping exports in one selection count once.
-    const knownTransactions = countFingerprints(
-      await Promise.all((await this.db.transactions.toArray()).map(transactionFingerprint)),
+    const known: string[][] = await Promise.all(
+      (await this.db.transactions.toArray()).map(storedKeys),
     )
     const knownWealth = new Map(
       (await this.db.wealth.toArray()).map((row) => [`${row.series}\0${row.date}`, row.valueMinor]),
@@ -407,19 +436,18 @@ export class ImportService {
         const transactionFingerprints = await Promise.all(
           preview.transactions.map(transactionFingerprint),
         )
-        const isKnown = createDuplicateMatcher(knownTransactions)
+        const isKnown = createDuplicateMatcher(known)
+        const added: string[][] = []
         for (const fingerprint of transactionFingerprints) {
           if (isKnown(fingerprint)) {
             duplicateCount += 1
             if (preview.duplicatePolicy === "include") importableCount += 1
-          } else importableCount += 1
+          } else {
+            importableCount += 1
+            added.push([fingerprint])
+          }
         }
-        for (const [fingerprint, count] of countFingerprints(transactionFingerprints)) {
-          knownTransactions.set(
-            fingerprint,
-            Math.max(count, knownTransactions.get(fingerprint) ?? 0),
-          )
-        }
+        known.push(...added)
 
         for (const draft of preview.wealth) {
           const key = `${draft.series}\0${draft.date}`
@@ -593,9 +621,7 @@ export class ImportService {
           // Web Crypto promises are not IndexedDB requests, so explicitly keep the
           // Dexie transaction alive while normalizing fingerprints for legacy rows.
           const isStored = createDuplicateMatcher(
-            countFingerprints(
-              await Dexie.waitFor(Promise.all(storedTransactions.map(transactionFingerprint))),
-            ),
+            await Dexie.waitFor(Promise.all(storedTransactions.map(storedKeys))),
           )
           const rows: Transaction[] = []
           for (const { draft, fingerprint } of transactionCandidates) {
@@ -756,6 +782,11 @@ export class ImportService {
         if (!batch) throw new Error("Import not found.")
 
         const transactionRows = this.db.transactions.where("importBatchId").equals(batchId)
+        const removedIds = new Set(await transactionRows.primaryKeys())
+        const splitParts = this.db.transactions.filter(
+          (row) => row.importBatchId !== batchId && removedIds.has(splitChildParentId(row) ?? ""),
+        )
+        const splitPartCount = await splitParts.count()
         const wealthRows = this.db.wealth.where("importBatchId").equals(batchId)
         const breakdownRows = this.db.wealthBreakdown.where("importBatchId").equals(batchId)
         const accountRows = this.db.wealthAccounts.where("importBatchId").equals(batchId)
@@ -771,6 +802,7 @@ export class ImportService {
           accountRows.count(),
         ])
 
+        await splitParts.delete()
         await transactionRows.delete()
         await wealthRows.delete()
         await breakdownRows.delete()
@@ -779,7 +811,7 @@ export class ImportService {
 
         return {
           batch,
-          deletedTransactionCount,
+          deletedTransactionCount: deletedTransactionCount + splitPartCount,
           deletedWealthCount,
           deletedWealthBreakdownCount,
           deletedWealthAccountCount,

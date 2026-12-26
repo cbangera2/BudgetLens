@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-router"
 
 import { AppShell } from "@/app/app-shell"
+import { NotFoundPage } from "@/app/not-found"
 import { SETTINGS_SECTION_IDS, type SettingsSection } from "@/features/settings/sections"
 import { isNativeCapacitorSync } from "@/lib/isNative"
 import { isTauriSync } from "@/lib/isTauri"
@@ -97,7 +98,12 @@ const rawBase = import.meta.env.BASE_URL
 const basepath = embedded ? "/" : rawBase.replace(/\/$/, "") || "/"
 const history = embedded ? createHashHistory() : createBrowserHistory()
 
-export const router = createRouter({ routeTree, basepath, history })
+export const router = createRouter({
+  routeTree,
+  basepath,
+  history,
+  defaultNotFoundComponent: NotFoundPage,
+})
 
 declare module "@tanstack/react-router" {
   interface Register {

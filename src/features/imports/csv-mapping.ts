@@ -49,6 +49,8 @@ export const CSV_COLUMN_ALIASES: Record<CsvMappableField, readonly string[]> = {
     "credit amount",
     "money in",
     "money out",
+    "debit",
+    "credit",
   ],
   description: [
     "description",
@@ -166,4 +168,40 @@ export function validateCsvMapping(mapping: CsvColumnMapping): string | null {
     seen.set(normalized, meta.key)
   }
   return null
+}
+
+const MONEY_OUT_HEADERS = new Set([
+  "debit",
+  "debit amount",
+  "withdrawal",
+  "withdrawals",
+  "money out",
+  "paid out",
+])
+const MONEY_IN_HEADERS = new Set([
+  "credit",
+  "credit amount",
+  "deposit",
+  "deposits",
+  "money in",
+  "paid in",
+])
+
+/**
+ * The money-out and money-in columns behind the chosen amount column, or null
+ * when that column is an ordinary signed amount.
+ */
+export function directionalColumns(
+  amountColumn: string,
+  headers: readonly string[],
+): { out: string | null; in: string | null } | null {
+  const chosen = normalizeCsvHeader(amountColumn)
+  const isOut = MONEY_OUT_HEADERS.has(chosen)
+  if (!isOut && !MONEY_IN_HEADERS.has(chosen)) return null
+  const find = (names: ReadonlySet<string>) =>
+    headers.find((header) => names.has(normalizeCsvHeader(header))) ?? null
+  return {
+    out: isOut ? amountColumn : find(MONEY_OUT_HEADERS),
+    in: isOut ? find(MONEY_IN_HEADERS) : amountColumn,
+  }
 }

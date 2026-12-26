@@ -641,12 +641,13 @@ export function ImportPage() {
               role="alert"
               className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive"
             >
-              <p className="font-medium">Those files cannot be imported together</p>
+              <p className="font-medium">That import did not work</p>
               <p className="mt-1">{importError}</p>
             </div>
           ) : null}
           <output aria-live="polite" className="block text-sm">
-            {status || (busy ? "Reading and validating the file…" : "")}
+            {(importError && status.startsWith("Reading") ? "" : status) ||
+              (busy ? "Reading and validating the file…" : "")}
           </output>
           {lastImportedBatches.some((batch) => isTransactionCapableKind(batch.kind)) ? (
             <div className="flex flex-wrap gap-2">
