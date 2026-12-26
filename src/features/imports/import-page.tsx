@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { repositories } from "@/db/repositories"
@@ -1235,52 +1236,47 @@ export function ImportPage() {
       </Card>
 
       {deletingBatch ? (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-foreground/35 p-4 backdrop-blur-[2px]"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !busy) setDeletingBatch(null)
+        <Dialog
+          size="sm"
+          alert
+          onClose={() => {
+            if (!busy) setDeletingBatch(null)
           }}
         >
-          <dialog
-            open
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="delete-import-title"
-            aria-describedby="delete-import-description"
-            className="relative m-0 w-full max-w-md rounded-2xl border bg-background p-0 text-foreground shadow-2xl"
-          >
-            <Card className="border-0 shadow-none">
-              <CardHeader>
-                <CardTitle id="delete-import-title">Remove this import?</CardTitle>
-                <CardDescription id="delete-import-description">
+          <Card className="border-0 shadow-none">
+            <CardHeader>
+              <DialogTitle asChild>
+                <CardTitle>Remove this import?</CardTitle>
+              </DialogTitle>
+              <DialogDescription asChild>
+                <CardDescription>
                   This permanently removes every stored row still associated with
                   {` ${deletingBatch.sourceName}`} and its history entry. Rows from other imports
                   are not removed, even when their contents are identical.
                 </CardDescription>
-              </CardHeader>
-              <CardContent className="flex justify-end gap-2">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  autoFocus
-                  disabled={busy}
-                  onClick={() => setDeletingBatch(null)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  disabled={busy}
-                  onClick={() => void deleteImportBatch()}
-                >
-                  Remove import
-                </Button>
-              </CardContent>
-            </Card>
-          </dialog>
-        </div>
+              </DialogDescription>
+            </CardHeader>
+            <CardContent className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                autoFocus
+                disabled={busy}
+                onClick={() => setDeletingBatch(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={busy}
+                onClick={() => void deleteImportBatch()}
+              >
+                Remove import
+              </Button>
+            </CardContent>
+          </Card>
+        </Dialog>
       ) : null}
     </div>
   )

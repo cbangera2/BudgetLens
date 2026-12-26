@@ -109,7 +109,8 @@ export function CategoryFocusView({
               {merchants.map((item) => (
                 <li key={item.merchant} className="flex justify-between gap-4 py-2 text-sm">
                   <span className="min-w-0 truncate">
-                    <Link data-private-name
+                    <Link
+                      data-private-name
                       to="/transactions"
                       search={{ category, merchant: item.merchant }}
                       className="font-medium underline-offset-4 hover:underline"

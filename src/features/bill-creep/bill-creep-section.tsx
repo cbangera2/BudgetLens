@@ -30,7 +30,9 @@ function CreepRow({ creep, onDismiss }: { creep: BillCreep; onDismiss: (key: str
   return (
     <li key={creep.key} className="flex items-center justify-between gap-4 py-3 text-sm">
       <span>
-        <span data-private-name className="block font-medium">{creep.displayName}</span>
+        <span data-private-name className="block font-medium">
+          {creep.displayName}
+        </span>
         <span className="text-xs text-muted-foreground">
           {formatMoney(creep.baselineMinor)} → {formatMoney(creep.latestMinor)} · +{creep.deltaPct}%
           (+{formatMoney(creep.deltaMinor)}) · since {creep.firstSeenDate}
@@ -114,7 +116,9 @@ export function BillCreepSection({
               <ul className="mt-2 grid gap-1">
                 {dismissedCreeps.map((creep) => (
                   <li key={creep.key} className="flex items-center justify-between gap-2 text-sm">
-                    <span data-private-name className="min-w-0 flex-1 truncate">{creep.displayName}</span>
+                    <span data-private-name className="min-w-0 flex-1 truncate">
+                      {creep.displayName}
+                    </span>
                     <Button
                       type="button"
                       size="sm"

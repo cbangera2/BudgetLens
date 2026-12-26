@@ -4,6 +4,7 @@ import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import type { Transaction } from "@/domain/models"
 import { maskMoney } from "@/lib/money"
 import { UNDO_TTL_MS } from "@/lib/undo-buffer"
@@ -417,45 +418,34 @@ export function TransfersSection({
         </CardContent>
       </Card>
       {dismissConfirmOpen && dismissCount > 0 && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-foreground/35 p-4 backdrop-blur-[2px]"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setDismissConfirmOpen(false)
-          }}
-        >
-          <dialog
-            open
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="dismiss-all-title"
-            aria-describedby="dismiss-all-description"
-            className="relative m-0 w-full max-w-md rounded-2xl border bg-background p-0 text-foreground shadow-2xl"
-          >
-            <Card className="border-0 shadow-none">
-              <CardHeader>
-                <CardTitle id="dismiss-all-title">
+        <Dialog size="sm" alert onClose={() => setDismissConfirmOpen(false)}>
+          <Card className="border-0 shadow-none">
+            <CardHeader>
+              <DialogTitle asChild>
+                <CardTitle>
                   Dismiss {dismissCount} suggested {dismissCount === 1 ? "transfer" : "transfers"}?
                 </CardTitle>
-                <CardDescription id="dismiss-all-description">
+              </DialogTitle>
+              <DialogDescription asChild>
+                <CardDescription>
                   {selectedCount > 0
                     ? "Only the checked suggestions will be hidden."
                     : "Every visible suggestion will be hidden."}{" "}
                   Dismissed transfers stay dismissed in this browser, but you can undo for a few
                   seconds after dismissing.
                 </CardDescription>
-              </CardHeader>
-              <CardContent className="flex justify-end gap-2">
-                <Button variant="ghost" autoFocus onClick={() => setDismissConfirmOpen(false)}>
-                  Cancel
-                </Button>
-                <Button variant="destructive" onClick={confirmDismissAll}>
-                  Dismiss
-                </Button>
-              </CardContent>
-            </Card>
-          </dialog>
-        </div>
+              </DialogDescription>
+            </CardHeader>
+            <CardContent className="flex justify-end gap-2">
+              <Button variant="ghost" autoFocus onClick={() => setDismissConfirmOpen(false)}>
+                Cancel
+              </Button>
+              <Button variant="destructive" onClick={confirmDismissAll}>
+                Dismiss
+              </Button>
+            </CardContent>
+          </Card>
+        </Dialog>
       )}
     </section>
   )

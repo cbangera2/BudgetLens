@@ -1,4 +1,9 @@
-import { SPLIT_PARENT_LABEL, type BudgetGoal, type IsoDate, type Transaction } from "@/domain/models"
+import {
+  SPLIT_PARENT_LABEL,
+  type BudgetGoal,
+  type IsoDate,
+  type Transaction,
+} from "@/domain/models"
 import { countsInTotals } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 import { normalizeMerchant, type SubscriptionSummary } from "@/features/subscriptions/detect"

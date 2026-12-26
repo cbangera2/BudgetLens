@@ -177,7 +177,8 @@ function RecentWidget({ transactions }: { transactions: readonly Transaction[] }
             {recent.map((transaction) => (
               <li className="flex justify-between gap-4 py-3 text-sm" key={transaction.id}>
                 <span>
-                  <Link data-private-name
+                  <Link
+                    data-private-name
                     to="/transactions/$transactionId"
                     params={{ transactionId: transaction.id }}
                     className="block font-medium underline-offset-4 hover:underline"

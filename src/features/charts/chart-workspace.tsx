@@ -22,6 +22,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { DatePicker } from "@/components/ui/date-picker"
+import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import type { Transaction, WealthSnapshot } from "@/domain/models"
@@ -414,68 +415,55 @@ function ChartEditorDialog({
   onClose: () => void
 }) {
   return (
-    <div
-      className="fixed inset-0 z-50 grid place-items-center bg-foreground/35 p-4 backdrop-blur-[2px]"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose()
-      }}
-    >
-      <dialog
-        open
-        aria-modal="true"
-        aria-labelledby={`${chart.id}-editor-title`}
-        className="relative m-0 max-h-[calc(100vh-2rem)] w-full max-w-5xl overflow-y-auto rounded-2xl border bg-background p-0 text-foreground shadow-2xl"
-      >
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b bg-background/95 px-6 py-5 backdrop-blur">
-          <div>
-            <h2 id={`${chart.id}-editor-title`} className="text-xl font-semibold">
-              Edit {chart.title}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Changes are saved automatically in this browser.
-            </p>
-          </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label="Close chart editor"
-            onClick={onClose}
-          >
-            <X className="size-4" />
+    <Dialog size="lg" onClose={() => onClose()}>
+      <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b bg-background/95 px-6 py-5 backdrop-blur">
+        <div>
+          <DialogTitle asChild>
+            <h2 className="text-xl font-semibold">Edit {chart.title}</h2>
+          </DialogTitle>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Changes are saved automatically in this browser.
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label="Close chart editor"
+          onClick={onClose}
+        >
+          <X className="size-4" />
+        </Button>
+      </div>
+      <div className="grid gap-4 p-4 sm:p-6">
+        <Card>
+          <CardContent className="grid gap-2 pt-6">
+            <Label htmlFor={`${chart.id}-title`}>Chart title</Label>
+            <Input
+              id={`${chart.id}-title`}
+              autoFocus
+              value={chart.title}
+              onChange={(event) => onChange({ title: event.target.value })}
+            />
+          </CardContent>
+        </Card>
+        <ChartSettingsEditor
+          value={presentationFor(chart)}
+          metrics={metrics}
+          onChange={(next) => onChange(chartChanges(chart, next))}
+        />
+        <FilterEditor
+          chart={chart}
+          transactions={transactions}
+          onChange={(next) => onChange({ filters: next.filters })}
+        />
+        <div className="flex justify-end">
+          <Button type="button" onClick={onClose}>
+            Done
           </Button>
         </div>
-        <div className="grid gap-4 p-4 sm:p-6">
-          <Card>
-            <CardContent className="grid gap-2 pt-6">
-              <Label htmlFor={`${chart.id}-title`}>Chart title</Label>
-              <Input
-                id={`${chart.id}-title`}
-                autoFocus
-                value={chart.title}
-                onChange={(event) => onChange({ title: event.target.value })}
-              />
-            </CardContent>
-          </Card>
-          <ChartSettingsEditor
-            value={presentationFor(chart)}
-            metrics={metrics}
-            onChange={(next) => onChange(chartChanges(chart, next))}
-          />
-          <FilterEditor
-            chart={chart}
-            transactions={transactions}
-            onChange={(next) => onChange({ filters: next.filters })}
-          />
-          <div className="flex justify-end">
-            <Button type="button" onClick={onClose}>
-              Done
-            </Button>
-          </div>
-        </div>
-      </dialog>
-    </div>
+      </div>
+    </Dialog>
   )
 }
 
@@ -627,46 +615,35 @@ export function ChartWorkspace({
       )}
 
       {deletingChart && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-foreground/35 p-4 backdrop-blur-[2px]"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setDeletingId(null)
-          }}
-        >
-          <dialog
-            open
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="delete-chart-title"
-            aria-describedby="delete-chart-description"
-            className="relative m-0 w-full max-w-md rounded-2xl border bg-background p-0 text-foreground shadow-2xl"
-          >
-            <Card className="border-0 shadow-none">
-              <CardHeader>
-                <CardTitle id="delete-chart-title">Delete chart?</CardTitle>
-                <CardDescription id="delete-chart-description">
+        <Dialog size="sm" alert onClose={() => setDeletingId(null)}>
+          <Card className="border-0 shadow-none">
+            <CardHeader>
+              <DialogTitle asChild>
+                <CardTitle>Delete chart?</CardTitle>
+              </DialogTitle>
+              <DialogDescription asChild>
+                <CardDescription>
                   This permanently removes {deletingChart.title} and its saved settings from this
                   browser.
                 </CardDescription>
-              </CardHeader>
-              <CardContent className="flex justify-end gap-2">
-                <Button variant="ghost" autoFocus onClick={() => setDeletingId(null)}>
-                  Cancel
-                </Button>
-                <Button
-                  variant="destructive"
-                  onClick={() => {
-                    setConfiguration((current) => removeChart(current, deletingChart.id))
-                    setDeletingId(null)
-                  }}
-                >
-                  Delete
-                </Button>
-              </CardContent>
-            </Card>
-          </dialog>
-        </div>
+              </DialogDescription>
+            </CardHeader>
+            <CardContent className="flex justify-end gap-2">
+              <Button variant="ghost" autoFocus onClick={() => setDeletingId(null)}>
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={() => {
+                  setConfiguration((current) => removeChart(current, deletingChart.id))
+                  setDeletingId(null)
+                }}
+              >
+                Delete
+              </Button>
+            </CardContent>
+          </Card>
+        </Dialog>
       )}
     </div>
   )

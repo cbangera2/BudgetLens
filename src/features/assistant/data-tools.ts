@@ -1,12 +1,12 @@
 import type { BudgetLensRepositories } from "@/domain/repositories"
 import { countsInTotals, spendingAmountMinor } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
-import { onlyActiveTransactions } from "@/features/splits/splits"
 import type { BudgetLensChartSpec } from "@/features/assistant/chart-block"
 import { parseBudgetLensChartSpec } from "@/features/assistant/chart-block"
 import type { ChatFunctionTool } from "@/features/assistant/provider"
 import { formatMinor } from "@/features/assistant/provider"
 import type { ChartConfigurationInput, ChartFilters } from "@/features/charts/model"
+import { onlyActiveTransactions } from "@/features/splits/splits"
 
 export const MAX_TOOL_ROWS = 50
 const MAX_DESCRIPTION_LENGTH = 60
@@ -462,11 +462,11 @@ export async function executeAssistantTool(
       const sortBy = asString(record.sortBy)
       const rows = onlyActiveTransactions(
         await repositories.transactions.list({
-        ...(search ? { search } : {}),
-        ...(categories ? { categories } : {}),
-        ...(startDate ? { startDate } : {}),
-        ...(endDate ? { endDate } : {}),
-      }),
+          ...(search ? { search } : {}),
+          ...(categories ? { categories } : {}),
+          ...(startDate ? { startDate } : {}),
+          ...(endDate ? { endDate } : {}),
+        }),
       )
       const ordered =
         sortBy === "amountDesc"
@@ -527,9 +527,9 @@ export async function executeAssistantTool(
       const limit = asLimit(record.limit)
       const matches = onlyActiveTransactions(
         await repositories.transactions.list({
-        ...(search ? { search } : {}),
-        ...(fromCategory ? { categories: [fromCategory] } : {}),
-      }),
+          ...(search ? { search } : {}),
+          ...(fromCategory ? { categories: [fromCategory] } : {}),
+        }),
       )
       const totalCount = matches.length
       const affectedIds = matches

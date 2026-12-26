@@ -18,6 +18,7 @@ import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Select } from "@/components/ui/select"
 import { repositories } from "@/db/repositories"
 import type { Transaction, TransactionDraft } from "@/domain/models"
@@ -514,137 +515,112 @@ export function TransactionsPageContent() {
       </div>
 
       {editing && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-foreground/35 p-4 backdrop-blur-[2px]"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setEditing(null)
-          }}
-        >
-          <dialog
-            open
-            aria-modal="true"
-            aria-labelledby="transaction-form-title"
-            className="relative m-0 max-h-[calc(100vh-2rem)] w-full max-w-3xl overflow-y-auto rounded-2xl border bg-background p-0 text-foreground shadow-2xl"
-          >
-            <Card className="border-0 shadow-none">
-              <CardHeader className="pr-16">
-                <CardTitle id="transaction-form-title">
+        <Dialog size="md" onClose={() => setEditing(null)}>
+          <Card className="border-0 shadow-none">
+            <CardHeader className="pr-16">
+              <DialogTitle asChild>
+                <CardTitle>
                   {editing === "new" ? "Add transaction" : `Edit ${editing.description}`}
                 </CardTitle>
-                <CardDescription>
-                  Expenses use negative amounts; income and refunds use positive amounts.
-                </CardDescription>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="absolute top-4 right-4"
-                  aria-label="Close transaction form"
-                  onClick={() => setEditing(null)}
-                >
-                  <X className="size-4" />
-                </Button>
-              </CardHeader>
-              <CardContent>
-                {editing !== "new" &&
-                  !isSupersededSplitParent(editing) &&
-                  !isSplitChild(editing) &&
-                  !splitParentIds.has(editing.id) && (
-                    <div className="mb-4 flex justify-end">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          setSplitting(editing)
-                          setEditing(null)
-                        }}
-                      >
-                        Split…
-                      </Button>
-                    </div>
-                  )}
-                <TransactionForm
-                  key={editing === "new" ? "new" : editing.id}
-                  {...(editing === "new" ? {} : { transaction: editing })}
-                  groups={groups}
-                  fieldOptions={{
-                    category: unique(activeTransactions, "category"),
-                    transactionType: unique(activeTransactions, "transactionType"),
-                    accountName: unique(activeTransactions, "accountName"),
-                    accountType: unique(activeTransactions, "accountType"),
-                    provider: unique(activeTransactions, "provider"),
-                  }}
-                  onSubmit={save}
-                  onCancel={() => setEditing(null)}
-                />
-              </CardContent>
-            </Card>
-          </dialog>
-        </div>
+              </DialogTitle>
+              <CardDescription>
+                Expenses use negative amounts; income and refunds use positive amounts.
+              </CardDescription>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="absolute top-4 right-4"
+                aria-label="Close transaction form"
+                onClick={() => setEditing(null)}
+              >
+                <X className="size-4" />
+              </Button>
+            </CardHeader>
+            <CardContent>
+              {editing !== "new" &&
+                !isSupersededSplitParent(editing) &&
+                !isSplitChild(editing) &&
+                !splitParentIds.has(editing.id) && (
+                  <div className="mb-4 flex justify-end">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setSplitting(editing)
+                        setEditing(null)
+                      }}
+                    >
+                      Split…
+                    </Button>
+                  </div>
+                )}
+              <TransactionForm
+                key={editing === "new" ? "new" : editing.id}
+                {...(editing === "new" ? {} : { transaction: editing })}
+                groups={groups}
+                fieldOptions={{
+                  category: unique(activeTransactions, "category"),
+                  transactionType: unique(activeTransactions, "transactionType"),
+                  accountName: unique(activeTransactions, "accountName"),
+                  accountType: unique(activeTransactions, "accountType"),
+                  provider: unique(activeTransactions, "provider"),
+                }}
+                onSubmit={save}
+                onCancel={() => setEditing(null)}
+              />
+            </CardContent>
+          </Card>
+        </Dialog>
       )}
       {splitting && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-foreground/35 p-4 backdrop-blur-[2px]"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setSplitting(null)
-          }}
-        >
-          <dialog
-            open
-            aria-modal="true"
-            aria-labelledby="split-form-title"
-            className="relative m-0 max-h-[calc(100vh-2rem)] w-full max-w-3xl overflow-y-auto rounded-2xl border bg-background p-0 text-foreground shadow-2xl"
-          >
-            <Card className="border-0 shadow-none">
-              <CardHeader className="pr-16">
-                <CardTitle id="split-form-title">Split {splitting.description}</CardTitle>
-                <CardDescription>
-                  One part per category; amounts must total{" "}
-                  {formatMoney(
-                    normalizeTransactionAmountMinor(
-                      splitting.amountMinor,
-                      splitting.transactionType,
-                    ),
-                  )}
-                  .
-                </CardDescription>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="absolute top-4 right-4"
-                  aria-label="Close split form"
-                  onClick={() => setSplitting(null)}
-                >
-                  <X className="size-4" />
-                </Button>
-              </CardHeader>
-              <CardContent>
-                <SplitDialog
-                  parent={splitting}
-                  existingCategories={categoryOptions}
-                  onClose={() => setSplitting(null)}
-                  onSplit={async (parts) => {
-                    const splitId = splitting.id
-                    await splitTransaction(repositories, splitId, parts)
-                    // The parent leaves the visible list; drop it from the
-                    // selection so a later bulk delete cannot orphan children.
-                    setSelected((current) => {
-                      if (!current.has(splitId)) return current
-                      const next = new Set(current)
-                      next.delete(splitId)
-                      return next
-                    })
-                    setSplitting(null)
-                  }}
-                />
-              </CardContent>
-            </Card>
-          </dialog>
-        </div>
+        <Dialog size="md" onClose={() => setSplitting(null)}>
+          <Card className="border-0 shadow-none">
+            <CardHeader className="pr-16">
+              <DialogTitle asChild>
+                <CardTitle>Split {splitting.description}</CardTitle>
+              </DialogTitle>
+              <CardDescription>
+                One part per category; amounts must total{" "}
+                {formatMoney(
+                  normalizeTransactionAmountMinor(splitting.amountMinor, splitting.transactionType),
+                )}
+                .
+              </CardDescription>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="absolute top-4 right-4"
+                aria-label="Close split form"
+                onClick={() => setSplitting(null)}
+              >
+                <X className="size-4" />
+              </Button>
+            </CardHeader>
+            <CardContent>
+              <SplitDialog
+                parent={splitting}
+                existingCategories={categoryOptions}
+                onClose={() => setSplitting(null)}
+                onSplit={async (parts) => {
+                  const splitId = splitting.id
+                  await splitTransaction(repositories, splitId, parts)
+                  // The parent leaves the visible list; drop it from the
+                  // selection so a later bulk delete cannot orphan children.
+                  setSelected((current) => {
+                    if (!current.has(splitId)) return current
+                    const next = new Set(current)
+                    next.delete(splitId)
+                    return next
+                  })
+                  setSplitting(null)
+                }}
+              />
+            </CardContent>
+          </Card>
+        </Dialog>
       )}
 
       <Card>
@@ -1032,7 +1008,8 @@ export function TransactionsPageContent() {
                             )}
                           </td>
                           <th scope="row" className="w-full max-w-0 p-1 font-medium sm:p-2 md:px-3">
-                            <Link data-private-name
+                            <Link
+                              data-private-name
                               to="/transactions/$transactionId"
                               params={{ transactionId: transaction.id }}
                               className="block truncate underline-offset-4 hover:underline"
@@ -1044,7 +1021,10 @@ export function TransactionsPageContent() {
                               <CategoryPill {...pill} />
                             </span>
                             {transaction.accountName && !tableView.compact && (
-                              <span data-private-name className="block truncate text-[11px] font-normal text-muted-foreground lg:hidden">
+                              <span
+                                data-private-name
+                                className="block truncate text-[11px] font-normal text-muted-foreground lg:hidden"
+                              >
                                 {transaction.accountName}
                               </span>
                             )}
@@ -1118,7 +1098,8 @@ export function TransactionsPageContent() {
                           {shows("account") && (
                             <td className="hidden px-3 py-2 lg:table-cell">
                               {transaction.accountName ? (
-                                <button data-private-name
+                                <button
+                                  data-private-name
                                   type="button"
                                   className="block max-w-44 truncate text-left text-muted-foreground underline-offset-4 hover:underline"
                                   title={[transaction.accountName, transaction.accountType]
@@ -1255,129 +1236,96 @@ export function TransactionsPageContent() {
       </Card>
 
       {deleting && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-foreground/35 p-4 backdrop-blur-[2px]"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setDeleting(null)
-          }}
-        >
-          <dialog
-            open
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="delete-title"
-            aria-describedby="delete-description"
-            className="relative m-0 w-full max-w-md rounded-2xl border bg-background p-0 text-foreground shadow-2xl"
-          >
-            <Card className="border-0 shadow-none">
-              <CardHeader>
-                <CardTitle id="delete-title">Delete transaction?</CardTitle>
-                <CardDescription id="delete-description">
+        <Dialog size="sm" alert onClose={() => setDeleting(null)}>
+          <Card className="border-0 shadow-none">
+            <CardHeader>
+              <DialogTitle asChild>
+                <CardTitle>Delete transaction?</CardTitle>
+              </DialogTitle>
+              <DialogDescription asChild>
+                <CardDescription>
                   This removes {deleting.description} from this browser. You can undo for a few
                   seconds.
                 </CardDescription>
-              </CardHeader>
-              <CardContent className="flex justify-end gap-2">
-                <Button variant="ghost" autoFocus onClick={() => setDeleting(null)}>
-                  Cancel
-                </Button>
-                <Button
-                  variant="destructive"
-                  onClick={() => {
-                    const snapshot = deleting
-                    void (async () => {
-                      try {
-                        await repositories.transactions.removeMany([snapshot.id])
-                      } catch {
-                        toastDeleteFailed("Transaction")
-                        return
-                      }
-                      setDeleting(null)
-                      finishRemoval([snapshot])
-                    })()
-                  }}
-                >
-                  Delete
-                </Button>
-              </CardContent>
-            </Card>
-          </dialog>
-        </div>
+              </DialogDescription>
+            </CardHeader>
+            <CardContent className="flex justify-end gap-2">
+              <Button variant="ghost" autoFocus onClick={() => setDeleting(null)}>
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={() => {
+                  const snapshot = deleting
+                  void (async () => {
+                    try {
+                      await repositories.transactions.removeMany([snapshot.id])
+                    } catch {
+                      toastDeleteFailed("Transaction")
+                      return
+                    }
+                    setDeleting(null)
+                    finishRemoval([snapshot])
+                  })()
+                }}
+              >
+                Delete
+              </Button>
+            </CardContent>
+          </Card>
+        </Dialog>
       )}
       {pendingBulk && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-foreground/35 p-4 backdrop-blur-[2px]"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setPendingBulk(null)
-          }}
-        >
-          <dialog
-            open
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="bulk-change-title"
-            aria-describedby="bulk-change-description"
-            className="relative m-0 w-full max-w-md rounded-2xl border bg-background p-0 text-foreground shadow-2xl"
-          >
-            <Card className="border-0 shadow-none">
-              <CardHeader>
-                <CardTitle id="bulk-change-title">
+        <Dialog size="sm" alert onClose={() => setPendingBulk(null)}>
+          <Card className="border-0 shadow-none">
+            <CardHeader>
+              <DialogTitle asChild>
+                <CardTitle>
                   Update {selected.size} transaction{selected.size === 1 ? "" : "s"}?
                 </CardTitle>
-                <CardDescription id="bulk-change-description">
+              </DialogTitle>
+              <DialogDescription asChild>
+                <CardDescription>
                   This will {pendingBulk.label} on every selected row.
                 </CardDescription>
-              </CardHeader>
-              <CardContent className="flex justify-end gap-2">
-                <Button variant="ghost" autoFocus onClick={() => setPendingBulk(null)}>
-                  Cancel
-                </Button>
-                <Button onClick={() => void bulkApply(pendingBulk)}>Apply</Button>
-              </CardContent>
-            </Card>
-          </dialog>
-        </div>
+              </DialogDescription>
+            </CardHeader>
+            <CardContent className="flex justify-end gap-2">
+              <Button variant="ghost" autoFocus onClick={() => setPendingBulk(null)}>
+                Cancel
+              </Button>
+              <Button onClick={() => void bulkApply(pendingBulk)}>Apply</Button>
+            </CardContent>
+          </Card>
+        </Dialog>
       )}
       {bulkDeleting && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-foreground/35 p-4 backdrop-blur-[2px]"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setBulkDeleting(false)
-          }}
-        >
-          <dialog
-            open
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="bulk-delete-title"
-            aria-describedby="bulk-delete-description"
-            className="relative m-0 w-full max-w-md rounded-2xl border bg-background p-0 text-foreground shadow-2xl"
-          >
-            <Card className="border-0 shadow-none">
-              <CardHeader>
-                <CardTitle id="bulk-delete-title">
+        <Dialog size="sm" alert onClose={() => setBulkDeleting(false)}>
+          <Card className="border-0 shadow-none">
+            <CardHeader>
+              <DialogTitle asChild>
+                <CardTitle>
                   Delete {selected.size} transaction{selected.size === 1 ? "" : "s"}?
                 </CardTitle>
-                <CardDescription id="bulk-delete-description">
+              </DialogTitle>
+              <DialogDescription asChild>
+                <CardDescription>
                   This removes {selected.size} selected transaction
                   {selected.size === 1 ? "" : "s"} from this browser. You can undo for a few
                   seconds.
                 </CardDescription>
-              </CardHeader>
-              <CardContent className="flex justify-end gap-2">
-                <Button variant="ghost" autoFocus onClick={() => setBulkDeleting(false)}>
-                  Cancel
-                </Button>
-                <Button variant="destructive" onClick={() => void bulkRemove()}>
-                  Delete
-                </Button>
-              </CardContent>
-            </Card>
-          </dialog>
-        </div>
+              </DialogDescription>
+            </CardHeader>
+            <CardContent className="flex justify-end gap-2">
+              <Button variant="ghost" autoFocus onClick={() => setBulkDeleting(false)}>
+                Cancel
+              </Button>
+              <Button variant="destructive" onClick={() => void bulkRemove()}>
+                Delete
+              </Button>
+            </CardContent>
+          </Card>
+        </Dialog>
       )}
     </div>
   )

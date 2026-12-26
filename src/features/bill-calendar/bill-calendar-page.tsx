@@ -154,7 +154,9 @@ function BillChip({
       }`}
     >
       <span className="flex items-center gap-1">
-        <span data-private-name className="block min-w-0 flex-1 truncate font-medium">{occurrence.displayName}</span>
+        <span data-private-name className="block min-w-0 flex-1 truncate font-medium">
+          {occurrence.displayName}
+        </span>
         <button
           type="button"
           aria-label={`Edit ${occurrence.displayName} bill`}
@@ -423,7 +425,9 @@ export function BillCalendarPageContent({
                       key={subscription.key}
                       className="flex items-center justify-between gap-2 text-sm"
                     >
-                      <span data-private-name className="min-w-0 flex-1 truncate">{subscription.displayName}</span>
+                      <span data-private-name className="min-w-0 flex-1 truncate">
+                        {subscription.displayName}
+                      </span>
                       <Button
                         type="button"
                         size="sm"
