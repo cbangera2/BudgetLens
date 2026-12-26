@@ -8,12 +8,10 @@ import {
   Import,
   PiggyBank,
   ReceiptText,
-  Search,
 } from "lucide-react"
 
 export const DASHBOARD_MODULE_IDS = [
   "metrics",
-  "filters",
   "customCharts",
   "categories",
   "totals",
@@ -48,15 +46,6 @@ export const DASHBOARD_MODULE_CATALOG: readonly DashboardModuleDefinition[] = [
     defaultSpan: "full",
     icon: Activity,
     searchTerms: ["summary", "income", "expenses", "savings"],
-  },
-  {
-    id: "filters",
-    title: "Filters and search",
-    description: "Search and narrow the data shown by dashboard modules.",
-    category: "Manage",
-    defaultSpan: "full",
-    icon: Search,
-    searchTerms: ["date", "account", "category", "query"],
   },
   {
     id: "customCharts",

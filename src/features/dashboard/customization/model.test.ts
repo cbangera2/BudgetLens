@@ -24,10 +24,10 @@ describe("dashboard customization model", () => {
   })
 
   it("moves and drag-reorders modules without losing state", () => {
-    const moved = moveDashboardModule(defaultDashboardCustomization, "filters", -1)
-    expect(moved.order.slice(0, 2)).toEqual(["filters", "metrics"])
+    const moved = moveDashboardModule(defaultDashboardCustomization, "customCharts", -1)
+    expect(moved.order.slice(0, 2)).toEqual(["customCharts", "metrics"])
 
-    const reordered = reorderDashboardModules(moved, "netWorth", "filters")
+    const reordered = reorderDashboardModules(moved, "netWorth", "customCharts")
     expect(reordered.order[0]).toBe("netWorth")
     expect(reordered.order).toHaveLength(defaultDashboardCustomization.order.length)
   })

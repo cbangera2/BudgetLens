@@ -8,8 +8,7 @@ export function OverviewPage() {
   return (
     <div className="grid gap-6">
       <StaleDataNudge />
-      <SafeToSpendSection />
-      <DashboardPage />
+      <DashboardPage lead={<SafeToSpendSection />} />
       <CashflowForecastSection />
       <InsightsSection />
     </div>

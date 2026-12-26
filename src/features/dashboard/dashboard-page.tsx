@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label"
 import { Select } from "@/components/ui/select"
 import { repositories } from "@/db/repositories"
 import type { BudgetGoal, Transaction, WealthSnapshot } from "@/domain/models"
+import { cashFlowKind } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 import { ChartWorkspace } from "@/features/charts/chart-workspace"
 import {
@@ -28,6 +29,7 @@ import {
   calculateMetrics,
   calculateMonthlyCashFlow,
 } from "./calculations"
+import { CategoryFocusView } from "./category-focus-view"
 import { formatMoney, formatMonth } from "./format"
 
 function today(): string {
@@ -207,17 +209,22 @@ const financialChartMetrics = [
 function MetricsModule({ transactions }: { transactions: readonly Transaction[] }) {
   const metrics = calculateMetrics(transactions)
   const categories = calculateCategorySpending(transactions)
+  // Transfers and investments are not spending, so they stay out of the mean.
+  const counted = transactions.filter((transaction) => {
+    const kind = cashFlowKind(transaction)
+    return kind === "income" || kind === "expense"
+  })
   const average =
-    transactions.length === 0
+    counted.length === 0
       ? 0
-      : transactions.reduce(
+      : counted.reduce(
           (sum, transaction) =>
             sum +
             Math.abs(
               normalizeTransactionAmountMinor(transaction.amountMinor, transaction.transactionType),
             ),
           0,
-        ) / transactions.length
+        ) / counted.length
   const uniqueMerchants = new Set(transactions.map((transaction) => transaction.description)).size
   return (
     <section aria-label="Financial summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -229,16 +236,19 @@ function MetricsModule({ transactions }: { transactions: readonly Transaction[] 
       <MetricCard
         label="Expenses"
         value={formatMoney(metrics.expenseMinor)}
-        detail="Selected activity"
+        detail="Excludes transfers and investments"
       />
       <MetricCard
         label="Savings"
         value={formatMoney(metrics.savingsMinor)}
-        detail={
+        detail={[
           metrics.savingsRate === null
             ? "No income in this period"
-            : `${Math.round(metrics.savingsRate * 100)}% savings rate`
-        }
+            : `${Math.round(metrics.savingsRate * 100)}% savings rate`,
+          metrics.investedMinor !== 0 && `${formatMoney(metrics.investedMinor)} invested`,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       />
       <MetricCard
         label="Transactions"
@@ -563,7 +573,27 @@ export function DashboardFilterPanel({
   )
 }
 
-export function DashboardPage() {
+const periodDate = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+})
+
+/** The dates being shown: the chosen bounds, else the span of the data. */
+function periodLabel(transactions: readonly Transaction[], filters: DashboardFilters): string {
+  const dates = transactions.map((transaction) => transaction.date).toSorted()
+  const from = filters.startDate || dates[0]
+  const to = filters.endDate || dates.at(-1)
+  if (!from || !to) return "No activity in this period"
+  const format = (date: string) => {
+    const time = Date.parse(`${date}T00:00:00Z`)
+    return Number.isNaN(time) ? date : periodDate.format(time)
+  }
+  return `${format(from)} – ${format(to)}`
+}
+
+export function DashboardPage({ lead }: { lead?: React.ReactNode }) {
   const data = useLiveQuery(
     async () =>
       Promise.all([
@@ -580,9 +610,6 @@ export function DashboardPage() {
 
   const modules: Record<DashboardModuleId, React.ReactNode> = {
     metrics: <MetricsModule transactions={visibleTransactions} />,
-    filters: (
-      <DashboardFilterPanel transactions={transactions} filters={filters} onChange={setFilters} />
-    ),
     customCharts: <ChartWorkspace transactions={visibleTransactions} wealth={wealth} />,
     categories: <CategoryChartWidget transactions={visibleTransactions} />,
     totals: <TotalMetricsWidget transactions={visibleTransactions} />,
@@ -595,14 +622,39 @@ export function DashboardPage() {
   }
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-4">
       <div>
         <h1 className="text-3xl font-semibold tracking-tight">Overview</h1>
-        <p className="mt-1 text-muted-foreground">
+        <p className="mt-1 hidden text-muted-foreground sm:block">
           Your financial picture, without sending financial data to a server.
         </p>
+        <p className="mt-1 text-sm font-medium">{periodLabel(visibleTransactions, filters)}</p>
       </div>
-      <DashboardCustomizer renderModule={({ id }) => modules[id]} />
+      <div className="min-w-0 lg:sticky lg:top-16 lg:z-30">
+        <DashboardFilterPanel transactions={transactions} filters={filters} onChange={setFilters} />
+      </div>
+      {filters.category ? (
+        <>
+          <CategoryFocusView
+            category={filters.category}
+            matched={visibleTransactions}
+            inPeriod={filterDashboardTransactions(transactions, { ...filters, category: "" })}
+            allDates={filterDashboardTransactions(transactions, {
+              ...filters,
+              startDate: "",
+              endDate: "",
+            })}
+            startDate={filters.startDate}
+            endDate={filters.endDate}
+          />
+          <RecentWidget transactions={visibleTransactions} />
+        </>
+      ) : (
+        <>
+          {lead}
+          <DashboardCustomizer renderModule={({ id }) => modules[id]} />
+        </>
+      )}
     </div>
   )
 }
