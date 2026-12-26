@@ -59,6 +59,21 @@ describe("bug hunt regressions", () => {
     expect(many.importableCount).toBe(1)
   })
 
+  it("does not add a charge again because it was filed differently", async () => {
+    const header = "Date,Description,Amount,Category"
+    const fare = "2026-04-01,Metro,-3.00"
+    await service.commit(
+      await service.preview(`${header}\n${fare},Work\n${fare},Transport`, "mine.csv"),
+    )
+
+    // A fresh export names one category for both, and has a third ride.
+    const fresh = `${header}\n${fare},Transport\n${fare},Transport\n${fare},Transport`
+    const preview = await service.preview(fresh, "fresh.csv")
+    expect(preview).toMatchObject({ duplicateCount: 2, importableCount: 1 })
+    await service.commit(preview)
+    expect(await db.transactions.count()).toBe(3)
+  })
+
   it("removes split parts together with their import", async () => {
     const repositories = createRepositories(db)
     const { receipt, warehouse } = await importOriginal()

@@ -39,6 +39,9 @@ vi.mock("@/db/repositories", () => ({
   repositories: { imports: { list: mocks.list } },
 }))
 
+// Has its own tests; it reads stored transactions, which this suite does not provide.
+vi.mock("@/features/sync/sync-card", () => ({ SyncCard: () => null }))
+
 vi.mock("@/features/imports/import-service", () => ({
   importService: {
     preview: mocks.preview,

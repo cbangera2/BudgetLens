@@ -82,10 +82,28 @@ function transactionFingerprint(draft: TransactionDraft): Promise<string> {
 }
 
 /**
+ * The same charge whatever it is filed under: recategorising, tagging or adding
+ * a note must not turn a fresh export of it into a second transaction.
+ */
+async function looseKey(draft: TransactionDraft): Promise<string> {
+  const amountMinor = normalizeTransactionAmountMinor(draft.amountMinor, draft.transactionType)
+  return `~${await digest(
+    JSON.stringify([draft.date, draft.description, amountMinor, draft.accountName]),
+  )}`
+}
+
+/** What an incoming row is matched by: its exact identity, then its loose one. */
+type IncomingKeys = readonly [exact: string, loose: string]
+
+async function incomingKeys(draft: TransactionDraft): Promise<IncomingKeys> {
+  return [await transactionFingerprint(draft), await looseKey(draft)]
+}
+
+/**
  * Every identity one stored row answers to: the one it was imported with, its
- * current values (for rows stored by older versions), and its values without
- * split markers (for rows split before the imported identity was kept). Split
- * parts stand for their original, which is matched instead.
+ * current values (for rows stored by older versions), its values without split
+ * markers (for rows split before the imported identity was kept), and the loose
+ * one. Split parts stand for their original, which is matched instead.
  */
 async function storedKeys(row: Transaction): Promise<string[]> {
   if (isSplitChild(row)) return []
@@ -96,26 +114,35 @@ async function storedKeys(row: Transaction): Promise<string[]> {
         labels: row.labels.filter((label) => label !== SPLIT_PARENT_LABEL),
       })
     : current
-  return [...new Set([row.fingerprint, current, unsplit])]
+  return [...new Set([row.fingerprint, current, unsplit, await looseKey(row)])]
 }
 
 /**
- * Duplicates are matched by count against what is already stored. Identical rows
- * inside one file are real repeat purchases (two fares, two coffees), so a file
- * with two of a row and a database with one imports exactly one more.
+ * Says which incoming rows are already stored. Rows are matched by count:
+ * identical rows inside one file are real repeat purchases (two fares, two
+ * coffees), so a file with two of a row and a database with one imports exactly
+ * one more. All exact matches are taken before any loose one.
  */
-function createDuplicateMatcher(stored: readonly (readonly string[])[]) {
+function findDuplicates(
+  stored: readonly (readonly string[])[],
+  incoming: readonly IncomingKeys[],
+): boolean[] {
   const rowsByKey = new Map<string, number[]>()
   stored.forEach((keys, row) => {
     for (const key of keys) rowsByKey.set(key, [...(rowsByKey.get(key) ?? []), row])
   })
   const matched = new Set<number>()
-  return (fingerprint: string): boolean => {
-    const row = rowsByKey.get(fingerprint)?.find((candidate) => !matched.has(candidate))
-    if (row === undefined) return false
-    matched.add(row)
-    return true
+  const duplicate = incoming.map(() => false)
+  for (const kind of [0, 1] as const) {
+    incoming.forEach((keys, index) => {
+      if (duplicate[index]) return
+      const row = rowsByKey.get(keys[kind])?.find((candidate) => !matched.has(candidate))
+      if (row === undefined) return
+      matched.add(row)
+      duplicate[index] = true
+    })
   }
+  return duplicate
 }
 
 function wealthFingerprint(series: string, date: string, valueMinor: number): Promise<string> {
@@ -192,14 +219,12 @@ export class ImportService {
     let importableCount = 0
 
     if (parsed.kind === "bundle") {
-      const isStored = createDuplicateMatcher(
+      const duplicates = findDuplicates(
         await Promise.all((await this.db.transactions.toArray()).map(storedKeys)),
+        await Promise.all(ruleTransactions.map(incomingKeys)),
       )
-      const transactionFingerprints = await Promise.all(
-        ruleTransactions.map(transactionFingerprint),
-      )
-      for (const fingerprint of transactionFingerprints) {
-        if (isStored(fingerprint)) {
+      for (const duplicate of duplicates) {
+        if (duplicate) {
           duplicateCount += 1
           if (effectiveDuplicatePolicy === "include") importableCount += 1
         } else importableCount += 1
@@ -271,12 +296,12 @@ export class ImportService {
         }
       }
     } else if (parsed.kind === "transactions") {
-      const isStored = createDuplicateMatcher(
+      const duplicates = findDuplicates(
         await Promise.all((await this.db.transactions.toArray()).map(storedKeys)),
+        await Promise.all(ruleTransactions.map(incomingKeys)),
       )
-      const fingerprints = await Promise.all(ruleTransactions.map(transactionFingerprint))
-      for (const fingerprint of fingerprints) {
-        if (isStored(fingerprint)) {
+      for (const duplicate of duplicates) {
+        if (duplicate) {
           duplicateCount += 1
           if (effectiveDuplicatePolicy === "include") importableCount += 1
         } else importableCount += 1
@@ -425,20 +450,17 @@ export class ImportService {
         let importableCount = 0
 
         // oxlint-disable-next-line no-await-in-loop -- Preserve deterministic cross-file ordering.
-        const transactionFingerprints = await Promise.all(
-          preview.transactions.map(transactionFingerprint),
-        )
-        const isKnown = createDuplicateMatcher(known)
+        const keys = await Promise.all(preview.transactions.map(incomingKeys))
         const added: string[][] = []
-        for (const fingerprint of transactionFingerprints) {
-          if (isKnown(fingerprint)) {
+        findDuplicates(known, keys).forEach((duplicate, index) => {
+          if (duplicate) {
             duplicateCount += 1
             if (preview.duplicatePolicy === "include") importableCount += 1
           } else {
             importableCount += 1
-            added.push([fingerprint])
+            added.push([...keys[index]!])
           }
-        }
+        })
         known.push(...added)
 
         for (const draft of preview.wealth) {
@@ -612,12 +634,22 @@ export class ImportService {
           const storedTransactions = await this.db.transactions.toArray()
           // Web Crypto promises are not IndexedDB requests, so explicitly keep the
           // Dexie transaction alive while normalizing fingerprints for legacy rows.
-          const isStored = createDuplicateMatcher(
+          const duplicates = findDuplicates(
             await Dexie.waitFor(Promise.all(storedTransactions.map(storedKeys))),
+            await Dexie.waitFor(
+              Promise.all(
+                transactionCandidates.map(
+                  async ({ draft, fingerprint }): Promise<IncomingKeys> => [
+                    fingerprint,
+                    await looseKey(draft),
+                  ],
+                ),
+              ),
+            ),
           )
           const rows: Transaction[] = []
-          for (const { draft, fingerprint } of transactionCandidates) {
-            if (preview.duplicatePolicy === "skip" && isStored(fingerprint)) {
+          for (const [index, { draft, fingerprint }] of transactionCandidates.entries()) {
+            if (preview.duplicatePolicy === "skip" && duplicates[index]) {
               duplicateCount += 1
               continue
             }
