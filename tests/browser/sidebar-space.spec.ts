@@ -52,8 +52,8 @@ test("desktop reclaims sidebar space without breaking collapse or focus", async 
 
   const expandedWidth = await mainContentWidth(page)
   expect(expandedWidth).toBeGreaterThan(BASELINE_EXPANDED_MAIN_WIDTH)
-  // Locks the full reclaim (max-width 1408 + 176px sidebar + 24px gap).
-  expect(expandedWidth).toBeGreaterThanOrEqual(1150)
+  // The shell stops at 80rem so wide screens keep readable line lengths.
+  expect(expandedWidth).toBeGreaterThanOrEqual(1000)
 
   // Sidebar itself narrowed (was 208px on baseline).
   const navBox = await page.getByRole("navigation", { name: "Primary" }).boundingBox()

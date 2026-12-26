@@ -52,7 +52,7 @@ test("import choice routes to the imports page and remembers the decision", asyn
   await page.getByRole("button", { name: "Import my files" }).click()
 
   await expect(page).toHaveURL(/\/imports/)
-  await expect(page.getByRole("heading", { name: "Import Credit Karma data" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Imports", exact: true })).toBeVisible()
   await expect(page.getByTestId("demo-banner")).toHaveCount(0)
 
   await page.reload()

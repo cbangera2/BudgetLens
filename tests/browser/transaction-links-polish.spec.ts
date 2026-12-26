@@ -52,7 +52,10 @@ test("links merchant and category facets to a pre-filtered transactions view", a
   await page.goto("/")
   await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible()
 
-  const recent = page.getByText("Latest activity by date.").locator("..").locator("..")
+  const recent = page
+    .getByRole("heading", { name: "Recent transactions" })
+    .locator("..")
+    .locator("..")
   await expect(recent.getByRole("link", { name: "Example Market, North" })).toBeVisible()
 
   await recent.getByRole("link", { name: "Groceries" }).click()

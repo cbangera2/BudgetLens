@@ -97,6 +97,7 @@ test("imports and visualizes net worth and investment history", async ({ page })
   await expect(page.getByRole("heading", { name: "$12,700.00" })).toBeVisible()
   await expect(page.getByRole("heading", { name: "$6,725.50" })).toBeVisible()
   await expect(page.locator(".recharts-area-curve")).toHaveCount(2)
+  await page.getByText("Accessible wealth history").click()
   await expect(
     page.getByRole("table", { name: "Net worth and investment values by observation date" }),
   ).toBeVisible()
@@ -113,6 +114,7 @@ test("imports a complete BudgetLens bundle in one step", async ({ page }) => {
   await page.getByRole("link", { name: "Net worth" }).click()
   await expect(page.getByText("Latest assets")).toBeVisible()
   await expect(page.getByRole("heading", { name: "$1,000.00" })).toBeVisible()
+  await page.getByText("Latest account sources").click()
   await expect(page.getByRole("cell", { name: "Example Checking", exact: true })).toBeVisible()
 
   await page.getByRole("link", { name: "Transactions", exact: true }).click()
@@ -130,6 +132,7 @@ test("imports and visualizes net worth breakdown and account snapshots", async (
   await expect(page.getByRole("heading", { name: "$2,800.00" })).toBeVisible()
   await expect(page.getByRole("heading", { name: "Net worth breakdown history" })).toBeVisible()
   await expect(page.getByRole("heading", { name: "Latest account balances" })).toBeVisible()
+  await page.getByText("Latest account sources").click()
   await expect(page.getByRole("cell", { name: "Synthetic Checking", exact: true })).toBeVisible()
   await expect(page.getByRole("cell", { name: "Example Property", exact: true })).toBeVisible()
 })
@@ -137,11 +140,12 @@ test("imports and visualizes net worth breakdown and account snapshots", async (
 test("keeps primary navigation usable at narrow widths", async ({ page }) => {
   await page.goto("/")
   await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible()
+  const more = page.getByRole("button", { name: "More" })
+  if (await more.isVisible()) await more.click()
   await page.getByRole("link", { name: "Settings" }).click()
-  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible()
-  await expect(
-    page.getByText("Financial records stay in this browser's IndexedDB storage."),
-  ).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible()
+  await page.goto("/settings?section=about")
+  await expect(page.getByRole("link", { name: "Report an issue" })).toBeVisible()
 })
 
 test("shows dashboard content before customization controls", async ({ page }) => {
@@ -149,13 +153,15 @@ test("shows dashboard content before customization controls", async ({ page }) =
 
   await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible()
   await expect(page.getByLabel("Financial summary")).toBeVisible()
-  await expect(page.getByRole("button", { name: "Add or hide modules" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Page actions" })).toBeVisible()
   await expect(page.getByRole("heading", { name: "Dashboard modules" })).toHaveCount(0)
 
-  await page.getByRole("button", { name: "Add or hide modules" }).click()
+  await page.getByRole("button", { name: "Page actions" }).click()
+  await page.getByRole("menuitem", { name: "Add or hide modules" }).click()
   await expect(page.getByRole("dialog", { name: "Dashboard modules" })).toBeVisible()
   await page.getByRole("button", { name: "Close dashboard modules" }).click()
-  await page.getByRole("button", { name: "Rearrange" }).click()
+  await page.getByRole("button", { name: "Page actions" }).click()
+  await page.getByRole("menuitem", { name: "Rearrange" }).click()
   await expect(page.getByText("Rearranging dashboard")).toBeVisible()
   await page.getByRole("button", { name: "Done" }).click()
 

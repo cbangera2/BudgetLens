@@ -29,7 +29,9 @@ test("saved mapping profiles pre-apply to same-shape files and stay manageable",
 
   await page.getByRole("button", { name: "Confirm import" }).click()
   await expect(page.getByText("Imported 2 transactions rows.")).toBeVisible()
+  await page.goto("/settings?section=profiles")
   await expect(page.getByText("Odd bank profile")).toBeVisible()
+  await page.goto("/imports")
 
   // A same-shape file gets the saved mapping pre-applied with attribution.
   await page.getByLabel("CSV or JSON files").setInputFiles(fixture("bank-odd-headers-second.csv"))
@@ -63,6 +65,7 @@ test("saved mapping profiles pre-apply to same-shape files and stay manageable",
   await expect(page.getByText("Imported 2 transactions rows.")).toBeVisible()
 
   // Profiles can be renamed and deleted; deleting keeps imported data.
+  await page.goto("/settings?section=profiles")
   await page.getByRole("button", { name: "Rename Odd bank profile" }).click()
   await page.getByLabel("Profile name").fill("Odd bank renamed")
   await page.getByRole("button", { name: "Save" }).click()
@@ -72,6 +75,7 @@ test("saved mapping profiles pre-apply to same-shape files and stay manageable",
   await expect(page.getByText("Odd bank renamed")).toBeHidden()
   await expect(page.getByText("No saved profiles yet.")).toBeVisible()
 
+  await page.goto("/imports")
   const history = page.getByRole("table", { name: "Completed imports" })
   await expect(history.getByText("bank-odd-headers.csv")).toBeVisible()
   await expect(history.getByText("bank-odd-headers-second.csv")).toBeVisible()

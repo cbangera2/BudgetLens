@@ -7,7 +7,7 @@ const directory = path.dirname(fileURLToPath(import.meta.url))
 const fixture = (name: string) => path.resolve(directory, "../fixtures", name)
 
 test("transaction rules apply at import with per-row override", async ({ page }) => {
-  await page.goto("/imports")
+  await page.goto("/settings?section=rules")
   await expect(page.getByRole("heading", { name: "Transaction rules" })).toBeVisible()
 
   await page.getByRole("button", { name: "Add rule" }).click()
@@ -21,6 +21,7 @@ test("transaction rules apply at import with per-row override", async ({ page })
     .click()
   await expect(page.getByText('merchant contains "coffee" → Dining')).toBeVisible()
 
+  await page.goto("/imports")
   await page.getByLabel("CSV or JSON files").setInputFiles(fixture("transaction-rules.csv"))
   await expect(page.getByRole("heading", { name: "Import preview" })).toBeVisible()
   await expect(page.getByText("1 row matched a transaction rule")).toBeVisible()
@@ -45,7 +46,7 @@ test("transaction rules apply at import with per-row override", async ({ page })
 })
 
 test("transaction rules support reorder with first-match-wins precedence", async ({ page }) => {
-  await page.goto("/imports")
+  await page.goto("/settings?section=rules")
 
   async function addRule(merchant: string, category: string) {
     await page.getByRole("button", { name: "Add rule" }).click()
@@ -61,13 +62,15 @@ test("transaction rules support reorder with first-match-wins precedence", async
   await addRule("synthetic", "General")
   await addRule("coffee", "Dining")
 
+  await page.goto("/imports")
   await page.getByLabel("CSV or JSON files").setInputFiles(fixture("transaction-rules.csv"))
   await expect(page.getByRole("heading", { name: "Import preview" })).toBeVisible()
   // First rule wins while it is ordered first.
   await expect(page.getByLabel("Category for row 1 Synthetic Coffee House")).toHaveValue("General")
 
+  await page.goto("/settings?section=rules")
   await page.getByRole("button", { name: "Move Dining rule up" }).click()
-  await page.getByLabel("CSV or JSON files").setInputFiles([])
+  await page.goto("/imports")
   await page.getByLabel("CSV or JSON files").setInputFiles(fixture("transaction-rules.csv"))
   await expect(page.getByLabel("Category for row 1 Synthetic Coffee House")).toHaveValue("Dining")
 })

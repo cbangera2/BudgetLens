@@ -15,18 +15,18 @@ test("opens with the shortcut and navigates with type, arrows, enter", async ({ 
 
   await openPalette(page)
   await page.keyboard.type("go to")
-  const review = page.getByRole("option", { name: /Go to Review/ })
-  const groups = page.getByRole("option", { name: /Go to Groups/ })
-  await expect(review).toBeVisible()
-  await expect(review).toHaveAttribute("aria-selected", "true")
-  // Rank order for "go to" leads with Review; one arrow step down lands
-  // on Groups (second), Enter navigates there.
+  const tax = page.getByRole("option", { name: /Go to Tax/ })
+  const groups = page.getByRole("option", { name: /Go to Bills/ })
+  await expect(tax).toBeVisible()
+  await expect(tax).toHaveAttribute("aria-selected", "true")
+  // Equal matches rank shortest title first, so one arrow step down lands
+  // on Bills; Enter navigates there.
   await page.keyboard.press("ArrowDown")
   await expect(groups).toHaveAttribute("aria-selected", "true")
   await page.keyboard.press("Enter")
 
-  await expect(page).toHaveURL(/\/groups/)
-  await expect(page.getByRole("heading", { name: "Groups" })).toBeVisible()
+  await expect(page).toHaveURL(/\/bills/)
+  await expect(page.getByRole("heading", { name: "Bills", exact: true })).toBeVisible()
   await expect(page.getByRole("dialog", { name: "Command palette" })).toHaveCount(0)
 })
 

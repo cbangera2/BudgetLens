@@ -21,7 +21,7 @@ test("budget templates generate mapped goals once and skip on reapply", async ({
   await expect(page.getByRole("heading", { name: "Budgets" })).toBeVisible()
 
   // Pin the reporting period so the monthly prefix is deterministic.
-  await page.getByLabel("Month").fill("2026-09")
+  await page.getByLabel("Month", { exact: true }).fill("2026-09")
   await page.getByRole("button", { name: "Start from a template" }).click()
 
   // Prefill monthly income from the detected three-month average ($3,000).
@@ -50,6 +50,7 @@ test("budget templates generate mapped goals once and skip on reapply", async ({
   // Reapply: everything is skipped, nothing is duplicated.
   await page.getByRole("button", { name: "Page actions" }).click()
   await page.getByRole("menuitem", { name: "Start from a template" }).click()
+  await page.getByRole("button", { name: /Use average/ }).click()
   await page.getByRole("button", { name: /Apply template/ }).click()
   await expect(page.getByText(/Created 0 goals\./)).toBeVisible()
   await expect(page.getByText(/Skipped 4/)).toBeVisible()

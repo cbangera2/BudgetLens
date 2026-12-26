@@ -22,6 +22,7 @@ test("sets a net-worth goal and shows the target line with pace projection", asy
   await page.getByRole("link", { name: "Net worth" }).click()
   await expect(page.getByRole("heading", { name: "Net worth" })).toBeVisible()
   await page.getByRole("button", { name: "All" }).click()
+  await page.getByText("Set a net-worth goal").click()
   await expect(page.getByRole("heading", { name: "Net-worth goal" })).toBeVisible()
   await expect(page.locator(".recharts-area-curve")).toHaveCount(2)
 

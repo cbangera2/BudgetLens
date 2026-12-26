@@ -46,7 +46,7 @@ test("tab bar navigates tabs and More-sheet destinations", async ({ page }) => {
   test.skip(!isMobileLayout(page), "mobile layout only")
   await startBeyondOnboarding(page, "/")
 
-  await page.getByRole("link", { name: "Transactions" }).click()
+  await page.getByRole("link", { name: "Transactions", exact: true }).click()
   await expect(page.getByRole("heading", { name: "Transactions" })).toBeVisible()
 
   await page.getByRole("link", { name: "Budgets" }).click()

@@ -21,7 +21,7 @@ test("budget progress links to backing transactions for the current period", asy
   await expect(page.getByRole("heading", { name: "Budgets" })).toBeVisible()
 
   // Pin the reporting period to September 2026 so the monthly prefix is deterministic.
-  await page.getByLabel("Month").fill("2026-09")
+  await page.getByLabel("Month", { exact: true }).fill("2026-09")
 
   await page.getByRole("button", { name: "Add goal" }).click()
   await page.getByLabel("Category", { exact: true }).fill("Groceries")
