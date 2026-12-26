@@ -459,7 +459,7 @@ export function NetWorthDashboard({
               />
 
               <Disclosure title="Latest segment breakdown">
-                <div className="overflow-x-auto">
+                <div className="relative overflow-x-auto">
                   <table className="w-full border-collapse text-sm">
                     <thead>
                       <tr className="border-b text-left">
@@ -504,7 +504,7 @@ export function NetWorthDashboard({
                 initialSettings={accountChartSettings}
               />
               <Disclosure title="Latest account sources">
-                <div className="overflow-x-auto">
+                <div className="relative overflow-x-auto">
                   <table className="w-full border-collapse text-sm">
                     <thead>
                       <tr className="border-b text-left">

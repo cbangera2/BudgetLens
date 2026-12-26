@@ -3,7 +3,7 @@ import { maskMoney } from "@/lib/money"
 export function formatMoney(amountMinor: number): string {
   return maskMoney(
     new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(
-      amountMinor / 100,
+      (amountMinor || 0) / 100,
     ),
   )
 }
@@ -15,7 +15,7 @@ export function formatMoneyRounded(amountMinor: number): string {
       style: "currency",
       currency: "USD",
       maximumFractionDigits: 0,
-    }).format(amountMinor / 100),
+    }).format((amountMinor || 0) / 100),
   )
 }
 

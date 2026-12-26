@@ -722,7 +722,7 @@ export function ImportPage() {
                 </dd>
               </div>
             </dl>
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <caption className="sr-only">Selected file preview results</caption>
                 <thead>
@@ -1047,7 +1047,7 @@ export function ImportPage() {
                     confirming.
                   </p>
                 )}
-                <div className="overflow-x-auto">
+                <div className="relative overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <caption className="sr-only">Transaction preview with rule categories</caption>
                     <thead>
@@ -1178,7 +1178,7 @@ export function ImportPage() {
         </CardHeader>
         <CardContent>
           {history.length ? (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <caption className="sr-only">Completed imports</caption>
                 <thead>

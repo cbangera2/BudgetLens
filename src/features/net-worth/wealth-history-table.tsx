@@ -45,7 +45,7 @@ export function WealthHistoryTable({
       >
         Show daily
       </Button>
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">Net worth and investment values by observation date</caption>
           <thead>

@@ -851,7 +851,7 @@ export function TransactionsPageContent() {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table
                 className={cn(
                   "w-full text-left text-sm",

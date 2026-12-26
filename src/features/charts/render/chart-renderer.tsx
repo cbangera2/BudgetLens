@@ -213,7 +213,7 @@ function AccessibleDataTable({
       <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
         View chart data as a table
       </summary>
-      <div className="overflow-x-auto border-t">
+      <div className="relative overflow-x-auto border-t">
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">Data shown in {title}</caption>
           <thead>
@@ -669,7 +669,7 @@ export function CustomChartRenderer({
         {!hasChartData ? (
           <EmptyChart message={noMetricMessage} />
         ) : (
-          <div className="max-w-full overflow-x-auto pb-1">
+          <div className="relative max-w-full overflow-x-auto pb-1">
             <figure
               aria-labelledby={`${generatedId}-title`}
               style={{

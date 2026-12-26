@@ -232,7 +232,7 @@ export function TripsPageContent() {
                 className="block rounded-2xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 <Card className="transition-shadow hover:shadow-md">
-                  <CardContent className="grid gap-2 p-4">
+                  <CardContent className="grid grid-cols-[minmax(0,1fr)] gap-2 p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <h2 className="truncate font-semibold">{row.trip.name}</h2>
@@ -240,7 +240,7 @@ export function TripsPageContent() {
                           {dateRange(row.trip)} · {plural(row.nights, "night")}
                         </p>
                       </div>
-                      <div className="text-right tabular-nums">
+                      <div className="shrink-0 text-right whitespace-nowrap tabular-nums">
                         <p className="font-semibold">{formatMoney(row.totalMinor)}</p>
                         <p className="text-xs text-muted-foreground">
                           {formatMoney(row.perDayMinor)} / day

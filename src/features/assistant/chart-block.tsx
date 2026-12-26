@@ -126,7 +126,7 @@ function ChartDataTable({ spec }: { spec: BudgetLensChartSpec }) {
       <summary className="cursor-pointer px-4 py-2 text-sm font-medium">
         View chart data as a table
       </summary>
-      <div className="overflow-x-auto border-t">
+      <div className="relative overflow-x-auto border-t">
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">Data shown in {spec.title}</caption>
           <thead>

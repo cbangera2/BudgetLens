@@ -370,7 +370,7 @@ export function BillCalendarPageContent({
                 No bills expected between {start} and {end}.
               </p>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="relative overflow-x-auto">
                 <table className="w-full min-w-[42rem] table-fixed border-collapse">
                   <caption className="sr-only">Bills for {monthLabel(clampedMonth)}</caption>
                   <thead>

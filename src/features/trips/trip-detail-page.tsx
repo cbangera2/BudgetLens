@@ -65,7 +65,7 @@ function DailyChart({ summary }: { summary: TripSummary }) {
   ]
   const max = Math.max(1, ...bars.map((bar) => bar.value))
   return (
-    <ol aria-label="Spending by day" className="flex h-44 items-end gap-1 overflow-x-auto">
+    <ol aria-label="Spending by day" className="relative flex h-44 items-end gap-1 overflow-x-auto">
       {bars.map((bar) => (
         <li
           key={bar.label}
@@ -254,7 +254,7 @@ export function TripDetailPageContent({ tripId }: { tripId: string }) {
 
   return (
     <PageLayout>
-      <div className="grid gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
         {back}
         <PageHeader
           title={trip.name}

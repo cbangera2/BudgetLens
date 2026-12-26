@@ -201,21 +201,21 @@ export function GroupDetailPageContent({ groupId }: { groupId: string }) {
       : null
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <Button variant="ghost" className="mb-2 -ml-2" asChild>
             <Link to="/groups">
               <ArrowLeft className="size-4" aria-hidden="true" /> Groups
             </Link>
           </Button>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
+          <h1 className="flex min-w-0 items-center gap-2 text-2xl font-semibold tracking-tight break-words">
             <span
               aria-hidden="true"
-              className="inline-block size-4 rounded-full"
+              className="inline-block size-4 shrink-0 rounded-full"
               style={{ backgroundColor: groupColorHex(group.color) }}
             />
-            {group.name}
+            <span className="min-w-0">{group.name}</span>
           </h1>
           {(group.startDate || group.endDate || group.description) && (
             <p className="mt-1 text-muted-foreground">
@@ -463,7 +463,7 @@ export function GroupDetailPageContent({ groupId }: { groupId: string }) {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full text-left text-sm md:min-w-2xl">
                 <thead className="border-b text-xs text-muted-foreground">
                   <tr>
