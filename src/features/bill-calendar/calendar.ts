@@ -1,5 +1,6 @@
 import type { IsoDate } from "@/domain/models"
 import type { SubscriptionSummary } from "@/features/subscriptions/detect"
+import { maskMoney } from "@/lib/money"
 
 import { DAY_OVERRIDE_CADENCE, type BillOverrides } from "./overrides"
 
@@ -275,7 +276,9 @@ export function countOverdue(occurrences: readonly BillOccurrence[]): number {
 }
 
 export function formatBillMoney(amountMinor: number): string {
-  return new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(
-    amountMinor / 100,
+  return maskMoney(
+    new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(
+      amountMinor / 100,
+    ),
   )
 }

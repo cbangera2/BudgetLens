@@ -25,6 +25,8 @@ describe("BudgetLens backups", () => {
         update: async () => buildTransaction(),
         updateMany: async () => undefined,
         remove: async () => undefined,
+        removeMany: async () => undefined,
+        restore: async () => undefined,
         clear: async () => undefined,
       },
       wealth: { list: async () => [buildWealthSnapshot()], clear: async () => undefined },

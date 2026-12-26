@@ -1,11 +1,9 @@
 // Sidecar map for receipt references.
 //
-// Design constraint: receipt images live OUTSIDE the Dexie finance tables (and
-// outside JSON backups) so backups stay small. Adding a Dexie column would
-// pull image bytes into every backup, so the transaction side keeps only a
-// content-hash reference here: transaction id -> ReceiptRef[]. The map itself
-// lives in localStorage (never in Dexie), which keeps finance-table schemas,
-// backup payloads, and restore semantics untouched.
+// Design constraint: receipt images live OUTSIDE the Dexie finance tables. The
+// transaction side keeps only a content-hash reference here: transaction id ->
+// ReceiptRef[]. The map itself lives in localStorage (never in Dexie), which
+// keeps finance-table schemas untouched. Backups copy both (settings/browser-data).
 
 export const RECEIPT_SIDECAR_KEY = "budgetlens.receipts.sidecar.v1"
 

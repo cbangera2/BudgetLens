@@ -48,10 +48,9 @@ test("monthly close ritual completes triage, recurring, and summary with resume"
 
   await page.goto("/review")
   await expect(page.getByRole("heading", { name: "Review", exact: true })).toBeVisible()
-  await expect(page.getByTestId("monthly-close-banner")).toBeVisible()
   await expect(page.getByTestId("monthly-close-hub")).toBeVisible()
 
-  await page.getByRole("button", { name: "Start monthly close" }).first().click()
+  await page.getByRole("button", { name: "Start close" }).click()
   await expect(page.getByTestId("monthly-close-flow")).toBeVisible()
   await expect(page.getByTestId("monthly-close-step-1")).toBeVisible()
 

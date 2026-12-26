@@ -1,5 +1,5 @@
 import type { Transaction, WealthSnapshot } from "@/domain/models"
-import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
+import { incomeAmountMinor, spendingAmountMinor } from "@/domain/spending"
 
 export interface YearReviewTopCategory {
   category: string
@@ -108,20 +108,14 @@ export function buildYearReviewStats(
   const monthlyExpenses = new Map<string, number>()
 
   for (const transaction of yearTransactions) {
-    const amountMinor = normalizeTransactionAmountMinor(
-      transaction.amountMinor,
-      transaction.transactionType,
-    )
-    if (amountMinor > 0) {
-      incomeMinor += amountMinor
-    } else if (amountMinor < 0) {
-      const absolute = Math.abs(amountMinor)
-      expenseMinor += absolute
-      const category = transaction.category?.trim() || "Uncategorized"
-      categoryTotals.set(category, (categoryTotals.get(category) ?? 0) + absolute)
-      const month = transaction.date.slice(0, 7)
-      monthlyExpenses.set(month, (monthlyExpenses.get(month) ?? 0) + absolute)
-    }
+    incomeMinor += incomeAmountMinor(transaction)
+    const spentMinor = spendingAmountMinor(transaction)
+    if (spentMinor === 0) continue
+    expenseMinor += spentMinor
+    const category = transaction.category?.trim() || "Uncategorized"
+    categoryTotals.set(category, (categoryTotals.get(category) ?? 0) + spentMinor)
+    const month = transaction.date.slice(0, 7)
+    monthlyExpenses.set(month, (monthlyExpenses.get(month) ?? 0) + spentMinor)
   }
 
   const savingsMinor = incomeMinor - expenseMinor

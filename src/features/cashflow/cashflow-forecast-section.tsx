@@ -24,6 +24,7 @@ import { Label } from "@/components/ui/label"
 import { repositories } from "@/db/repositories"
 import type { BudgetGoal, IsoDate, Transaction } from "@/domain/models"
 import { formatMoney } from "@/features/dashboard/format"
+import { onlyActiveTransactions } from "@/features/splits/splits"
 import { detectSubscriptions } from "@/features/subscriptions/detect"
 
 import {
@@ -71,7 +72,8 @@ export function CashflowForecastSection({
   )
   const [cushionError, setCushionError] = useState<string>("")
 
-  const transactions = injectedTransactions ?? live?.[0] ?? null
+  const loaded = injectedTransactions ?? live?.[0] ?? null
+  const transactions = useMemo(() => loaded && onlyActiveTransactions(loaded), [loaded])
   const goals = injectedGoals ?? live?.[1] ?? null
 
   const result = useMemo(() => {
@@ -182,7 +184,7 @@ export function CashflowForecastSection({
                 >
                   <CartesianGrid horizontal vertical={false} />
                   <XAxis dataKey="label" minTickGap={32} tickLine={false} axisLine={false} />
-                  <YAxis width="auto" tickLine={false} axisLine={false} />
+                  <YAxis className="money-axis" width="auto" tickLine={false} axisLine={false} />
                   <Tooltip
                     content={
                       <ChartTooltipContent

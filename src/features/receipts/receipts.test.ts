@@ -153,6 +153,8 @@ describe("receipt attach/list/remove pipeline", () => {
         remove: async (id: string): Promise<void> => {
           removed.push(id)
         },
+        removeMany: async (): Promise<void> => {},
+        restore: async (): Promise<void> => {},
         clear: async (): Promise<void> => {
           cleared.push("cleared")
         },

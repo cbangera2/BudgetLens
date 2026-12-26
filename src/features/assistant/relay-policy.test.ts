@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises"
+
 import { describe, expect, it } from "vitest"
 
 import {
@@ -62,6 +64,15 @@ describe("relay CORS", () => {
     })
     expect(buildCorsHeaders("https://evil.test", allowed)).toEqual({})
     expect(buildCorsHeaders(null, allowed)).toEqual({})
+  })
+})
+
+describe("relay deployment config", () => {
+  it("allows the origin the site is served from", async () => {
+    const config = await readFile("workers/assistant-relay/wrangler.json", "utf8")
+    const origins = /"ALLOWED_ORIGINS":\s*"([^"]*)"/.exec(config)?.[1]
+    const allowed = parseAllowedOrigins(origins)
+    expect(isOriginAllowed("https://budgetlens.cbangera.com", allowed)).toBe(true)
   })
 })
 

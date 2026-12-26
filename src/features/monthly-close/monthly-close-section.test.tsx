@@ -68,7 +68,7 @@ function closingFixtures() {
 }
 
 describe("MonthlyCloseSection", () => {
-  it("shows the banner and hub entry for an unclosed month with activity", async () => {
+  it("offers to start the close once, from the hub card", async () => {
     render(
       <MonthlyCloseSection
         transactions={closingFixtures()}
@@ -77,23 +77,8 @@ describe("MonthlyCloseSection", () => {
       />,
     )
 
-    expect(await screen.findByTestId("monthly-close-banner")).toBeVisible()
-    expect(screen.getByTestId("monthly-close-hub")).toBeVisible()
-    expect(screen.getByRole("button", { name: "Start monthly close" })).toBeVisible()
-  })
-
-  it("hides the banner when there is no activity but keeps the hub", async () => {
-    render(
-      <MonthlyCloseSection
-        transactions={[
-          buildTransaction({ id: "other", date: "2026-07-01", category: "Groceries" }),
-        ]}
-        storage={storageWith(undefined)}
-        now={new Date(2026, 8, 8)}
-      />,
-    )
-
     expect(await screen.findByTestId("monthly-close-hub")).toBeVisible()
+    expect(screen.getByRole("button", { name: "Start close" })).toBeVisible()
     expect(screen.queryByTestId("monthly-close-banner")).not.toBeInTheDocument()
   })
 

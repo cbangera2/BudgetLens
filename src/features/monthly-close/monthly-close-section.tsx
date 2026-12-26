@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { repositories } from "@/db/repositories"
 import type { Transaction } from "@/domain/models"
+import { onlyActiveTransactions } from "@/features/splits/splits"
 import { detectSubscriptions, normalizeMerchant } from "@/features/subscriptions/detect"
 
 import { closingMonthFor, formatMonthLabel } from "./month"
@@ -14,13 +15,11 @@ import {
   closeMonth,
   completeRecurringStep,
   completeTriageStep,
-  dismissCloseBanner,
   getMonthRecord,
   readMonthlyCloseStore,
   reopenMonth,
   setCloseStep,
   setRecurringDecision,
-  shouldShowCloseBanner,
   skipCloseMonth,
   startClose,
   unskipCloseMonth,
@@ -154,7 +153,9 @@ function TriageStep({
               className="flex flex-wrap items-center gap-2 rounded-xl border p-3"
             >
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium">{transaction.description}</span>
+                <span data-private-name className="block text-sm font-medium">
+                  {transaction.description}
+                </span>
                 <span className="block text-xs text-muted-foreground tabular-nums">
                   {transaction.date} · {formatCloseMoney(transaction.amountMinor)}
                 </span>
@@ -246,7 +247,9 @@ function RecurringStep({
           className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3"
         >
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium">{item.displayName}</span>
+            <span data-private-name className="block text-sm font-medium">
+              {item.displayName}
+            </span>
             <span className="block text-xs text-muted-foreground tabular-nums">
               {item.landed ? `Landed in ${monthLabel}` : `No charge in ${monthLabel}`} · last{" "}
               {item.lastDate} · {formatCloseMoney(item.monthlyBurnMinor)}/mo
@@ -299,7 +302,8 @@ export function MonthlyCloseSection({
   now?: Date
 } = {}) {
   const liveTransactions = useLiveQuery(
-    async () => (injectedTransactions ? null : repositories.transactions.list()),
+    async () =>
+      injectedTransactions ? null : onlyActiveTransactions(await repositories.transactions.list()),
     [injectedTransactions],
   )
   const storage = storageProp !== undefined ? storageProp : defaultStorage()
@@ -347,7 +351,6 @@ export function MonthlyCloseSection({
   }
 
   const hasActivity = monthTransactions.length > 0
-  const showBanner = shouldShowCloseBanner(shape, closingMonth, hasActivity)
 
   if (record.skippedMonth) {
     return (
@@ -408,35 +411,6 @@ export function MonthlyCloseSection({
   if (!record.started) {
     return (
       <div className="grid gap-4">
-        {showBanner ? (
-          <output
-            data-testid="monthly-close-banner"
-            aria-live="polite"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm text-card-foreground shadow-sm"
-          >
-            <p className="min-w-0 flex-1">
-              {monthLabel} has ended. Close the month in three calm steps.
-            </p>
-            <span className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => update((current) => startClose(current, closingMonth))}
-              >
-                Start monthly close
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                aria-label="Dismiss monthly close suggestion"
-                onClick={() => update((current) => dismissCloseBanner(current, closingMonth))}
-              >
-                Dismiss
-              </Button>
-            </span>
-          </output>
-        ) : null}
         <section aria-label="Monthly close" data-testid="monthly-close-hub">
           <Card>
             <CardHeader>

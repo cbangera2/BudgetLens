@@ -1,13 +1,15 @@
 import { Link } from "@tanstack/react-router"
 import { useLiveQuery } from "dexie-react-hooks"
-import { Pencil } from "lucide-react"
+import { Pencil, Trash2 } from "lucide-react"
 import { useMemo, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { PageHeader } from "@/components/ui/page-header"
 import { repositories } from "@/db/repositories"
 import type { IsoDate, Transaction } from "@/domain/models"
 import { BillCreepSection } from "@/features/bill-creep/bill-creep-section"
+import { onlyActiveTransactions } from "@/features/splits/splits"
 import { detectSubscriptions } from "@/features/subscriptions/detect"
 import { detectTransferPairs, transferPairIds } from "@/features/transfers/detection"
 import { confirmedTransferIds, readTransferFlags } from "@/features/transfers/store"
@@ -56,11 +58,13 @@ function DayCell({
   bills,
   isToday,
   onEdit,
+  onDelete,
 }: {
   date: IsoDate
   bills: readonly BillOccurrence[]
   isToday: boolean
   onEdit: (subscriptionKey: string) => void
+  onDelete: (subscriptionKey: string) => void
 }) {
   return (
     <td data-date={date} data-today={isToday ? "true" : undefined} className="p-0.5 align-top">
@@ -86,6 +90,7 @@ function DayCell({
                 key={`${occurrence.subscriptionKey}-${occurrence.date}`}
                 occurrence={occurrence}
                 onEdit={onEdit}
+                onDelete={onDelete}
               />
             ))}
           </ul>
@@ -133,9 +138,11 @@ function monthWeeks(month: MonthKey): MonthWeek[] {
 function BillChip({
   occurrence,
   onEdit,
+  onDelete,
 }: {
   occurrence: BillOccurrence
   onEdit: (subscriptionKey: string) => void
+  onDelete: (subscriptionKey: string) => void
 }) {
   const overdue = occurrence.status === "overdue"
   return (
@@ -152,20 +159,36 @@ function BillChip({
           : "border-border bg-muted/60 text-foreground"
       }`}
     >
-      <span className="flex items-center gap-1">
-        <span className="block min-w-0 flex-1 truncate font-medium">{occurrence.displayName}</span>
-        <button
-          type="button"
-          aria-label={`Edit ${occurrence.displayName} bill`}
-          onClick={() => onEdit(occurrence.subscriptionKey)}
-          className="grid size-5 shrink-0 place-items-center rounded text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <Pencil className="size-3" aria-hidden="true" />
-        </button>
+      <span data-private-name className="block truncate font-medium">
+        {occurrence.displayName}
       </span>
       <span className="mt-0.5 flex flex-wrap items-center justify-between gap-x-1 tabular-nums">
         <span>{formatBillMoney(occurrence.amountMinor)}</span>
         {overdue ? <span className="font-semibold tracking-wide uppercase">Overdue</span> : null}
+        <span className="ml-auto flex">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={`Edit ${occurrence.displayName} bill`}
+            title="Edit bill"
+            onClick={() => onEdit(occurrence.subscriptionKey)}
+            className="grid size-5 shrink-0 place-items-center rounded text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Pencil className="size-3" aria-hidden="true" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={`Delete ${occurrence.displayName} bill`}
+            title="Delete bill"
+            onClick={() => onDelete(occurrence.subscriptionKey)}
+            className="grid size-5 shrink-0 place-items-center rounded text-muted-foreground outline-none hover:bg-accent hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Trash2 className="size-3" aria-hidden="true" />
+          </Button>
+        </span>
       </span>
     </li>
   )
@@ -181,7 +204,8 @@ export function BillCalendarPageContent({
   initialMonthKey?: MonthKey | undefined
 } = {}) {
   const live = useLiveQuery(
-    async () => (injectedTransactions ? null : repositories.transactions.list()),
+    async () =>
+      injectedTransactions ? null : onlyActiveTransactions(await repositories.transactions.list()),
     [injectedTransactions],
   )
   const today = injectedToday ?? localTodayIso()
@@ -278,6 +302,14 @@ export function BillCalendarPageContent({
     closeEdit()
   }
 
+  function deleteBill(key: string) {
+    setOverrides((previous) => {
+      const next = { ...previous, [key]: { ...previous[key], dismissed: true } }
+      saveBillOverrides(next)
+      return next
+    })
+  }
+
   function restoreDismissed(key: string) {
     setOverrides((previous) => {
       const record = previous[key]
@@ -295,13 +327,7 @@ export function BillCalendarPageContent({
 
   return (
     <div className="grid min-w-0 gap-6">
-      <div className="min-w-0">
-        <h1 className="text-3xl font-semibold tracking-tight">Bills</h1>
-        <p className="mt-1 text-muted-foreground">
-          Recurring charges projected from detected merchants. Bills more than{" "}
-          {OVERDUE_TOLERANCE_DAYS} days past their expected date are marked overdue.
-        </p>
-      </div>
+      <PageHeader title="Bills" />
 
       <section aria-label="Bill calendar" className="min-w-0">
         <Card>
@@ -371,7 +397,7 @@ export function BillCalendarPageContent({
                 No bills expected between {start} and {end}.
               </p>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="relative overflow-x-auto">
                 <table className="w-full min-w-[42rem] table-fixed border-collapse">
                   <caption className="sr-only">Bills for {monthLabel(clampedMonth)}</caption>
                   <thead>
@@ -400,6 +426,7 @@ export function BillCalendarPageContent({
                               bills={byDate.get(cell.date) ?? []}
                               isToday={cell.date === today}
                               onEdit={openEdit}
+                              onDelete={deleteBill}
                             />
                           ),
                         )}
@@ -411,9 +438,9 @@ export function BillCalendarPageContent({
             )}
             {dismissedSubs.length > 0 ? (
               <div className="mt-4 rounded-lg border p-3">
-                <h3 className="text-sm font-medium">Hidden bills</h3>
+                <h3 className="text-sm font-medium">Deleted bills</h3>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Dismissed merchants stay out of the calendar until restored.
+                  Deleted bills stay off the calendar and out of its totals until restored.
                 </p>
                 <ul className="mt-2 grid gap-1">
                   {dismissedSubs.map((subscription) => (
@@ -421,7 +448,9 @@ export function BillCalendarPageContent({
                       key={subscription.key}
                       className="flex items-center justify-between gap-2 text-sm"
                     >
-                      <span className="min-w-0 flex-1 truncate">{subscription.displayName}</span>
+                      <span data-private-name className="min-w-0 flex-1 truncate">
+                        {subscription.displayName}
+                      </span>
                       <Button
                         type="button"
                         size="sm"
@@ -444,7 +473,8 @@ export function BillCalendarPageContent({
               {transferHiddenCount > 0
                 ? ` · ${transferHiddenCount} hidden as transfer${transferHiddenCount === 1 ? "" : "s"}`
                 : ""}
-              {dismissedCount > 0 ? ` · ${dismissedCount} dismissed` : ""}.
+              {dismissedCount > 0 ? ` · ${dismissedCount} deleted` : ""}. Bills more than{" "}
+              {OVERDUE_TOLERANCE_DAYS} days past their expected date are marked overdue.
             </p>
           </CardContent>
         </Card>

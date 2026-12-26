@@ -1,7 +1,8 @@
-import { Button } from "@/components/ui/button"
+import { DateRangeSelect } from "@/components/ui/date-range-select"
 import { Input } from "@/components/ui/input"
+import { matchPreset, presetRange, type DateRange } from "@/lib/date-ranges"
 
-import { DATE_PRESETS, getDatePresetRange, matchDatePreset, type DateRange } from "./date-presets"
+import { toIsoDate } from "./date-presets"
 
 interface DatePresetChipsProps {
   from: string
@@ -9,28 +10,15 @@ interface DatePresetChipsProps {
   onChange: (range: DateRange) => void
 }
 
-/** Date preset chips driving the `from`/`to` transaction filters. */
+/** The date range and bounds driving the `from`/`to` transaction filters. */
 export function DatePresetChips({ from, to, onChange }: DatePresetChipsProps) {
-  const active = matchDatePreset(from, to)
+  const today = toIsoDate(new Date())
   return (
     <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
-      <fieldset>
-        <legend className="sr-only">Date range presets</legend>
-        <div className="flex flex-wrap gap-1.5">
-          {DATE_PRESETS.map((preset) => (
-            <Button
-              key={preset.id}
-              type="button"
-              size="sm"
-              variant={active === preset.id ? "default" : "outline"}
-              aria-pressed={active === preset.id}
-              onClick={() => onChange(getDatePresetRange(preset.id))}
-            >
-              {preset.label}
-            </Button>
-          ))}
-        </div>
-      </fieldset>
+      <DateRangeSelect
+        value={matchPreset({ from, to }, today)}
+        onChange={(preset) => onChange(presetRange(preset, today))}
+      />
       <div className="grid gap-1 text-xs text-muted-foreground">
         <label htmlFor="transaction-from-date">From</label>
         <Input

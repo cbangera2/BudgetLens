@@ -1,19 +1,29 @@
 import { Link } from "@tanstack/react-router"
 import { useLiveQuery } from "dexie-react-hooks"
+import { useState } from "react"
 
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { repositories } from "@/db/repositories"
+import { onlyActiveTransactions } from "@/features/splits/splits"
+import { maskMoney } from "@/lib/money"
 
 import { detectSubscriptions } from "./detect"
 
 function formatMoney(amountMinor: number): string {
-  return new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(
-    amountMinor / 100,
+  return maskMoney(
+    new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(
+      amountMinor / 100,
+    ),
   )
 }
 
 export function SubscriptionsSection() {
-  const transactions = useLiveQuery(() => repositories.transactions.list(), [])
+  const transactions = useLiveQuery(
+    async () => onlyActiveTransactions(await repositories.transactions.list()),
+    [],
+  )
+  const [showAll, setShowAll] = useState(false)
 
   if (!transactions) return <output>Loading subscriptions…</output>
 
@@ -40,13 +50,15 @@ export function SubscriptionsSection() {
                 </span>
               </p>
               <ul className="divide-y">
-                {subscriptions.map((subscription) => (
+                {(showAll ? subscriptions : subscriptions.slice(0, 5)).map((subscription) => (
                   <li
                     key={subscription.key}
                     className="flex items-center justify-between gap-4 py-3 text-sm"
                   >
                     <span>
-                      <span className="block font-medium">{subscription.displayName}</span>
+                      <span data-private-name className="block font-medium">
+                        {subscription.displayName}
+                      </span>
                       <span className="text-xs text-muted-foreground">
                         {subscription.cadence} · {subscription.occurrences} charges · last{" "}
                         {subscription.lastDate}
@@ -59,6 +71,17 @@ export function SubscriptionsSection() {
                   </li>
                 ))}
               </ul>
+              {subscriptions.length > 5 ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="justify-self-start"
+                  onClick={() => setShowAll((value) => !value)}
+                >
+                  {showAll ? "Show fewer" : `Show all ${subscriptions.length}`}
+                </Button>
+              ) : null}
             </div>
           )}
           {/* bill-creep anchor: the creep list lives on Bills; link it from Subscriptions. */}

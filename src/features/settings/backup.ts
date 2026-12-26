@@ -3,6 +3,13 @@ import { z } from "zod"
 import type { BudgetLensDatabase } from "@/db/database"
 import type { BudgetLensRepositories } from "@/domain/repositories"
 
+import {
+  readReceiptImages,
+  readUserSettings,
+  restoreReceiptImages,
+  restoreUserSettings,
+} from "./browser-data"
+
 export const BACKUP_VERSION = 3
 
 export async function createBackup(
@@ -27,7 +34,7 @@ export async function createBackup(
     repositories.transactionGroups.list({ includeArchived: true }),
   ])
 
-  return {
+  const backup = {
     format: "budgetlens-backup",
     version: BACKUP_VERSION,
     exportedAt,
@@ -38,7 +45,10 @@ export async function createBackup(
     budgets,
     imports,
     transactionGroups,
+    settings: readUserSettings(),
   } as const
+  const receipts = await readReceiptImages()
+  return receipts.length ? { ...backup, receipts } : backup
 }
 
 export async function clearAllData(repositories: BudgetLensRepositories) {
@@ -55,9 +65,15 @@ export async function clearAllData(repositories: BudgetLensRepositories) {
 
 const nullableString = z.string().nullable()
 
+/** A real `YYYY-MM-DD` day; anything else would break every dated view. */
+const calendarDate = z.string().refine((value) => {
+  const time = Date.parse(`${value}T00:00:00Z`)
+  return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value
+}, "Dates must be YYYY-MM-DD calendar dates.")
+
 const backupTransactionSchema = z.object({
   id: z.string().min(1),
-  date: z.string().min(1),
+  date: calendarDate,
   description: z.string(),
   amountMinor: z.number().int(),
   category: nullableString,
@@ -70,6 +86,8 @@ const backupTransactionSchema = z.object({
   groupId: nullableString,
   shared: z.boolean(),
   shareCount: z.number().int(),
+  excluded: z.boolean().optional(),
+  reimbursementId: nullableString.optional(),
   importBatchId: z.string().min(1),
   fingerprint: z.string().min(1),
   createdAt: z.string().min(1),
@@ -79,7 +97,7 @@ const backupTransactionSchema = z.object({
 const backupWealthSchema = z.object({
   id: z.string().min(1),
   series: z.enum(["netWorth", "investment"]),
-  date: z.string().min(1),
+  date: calendarDate,
   valueMinor: z.number().int(),
   importBatchId: z.string().min(1),
   fingerprint: z.string().min(1),
@@ -88,7 +106,7 @@ const backupWealthSchema = z.object({
 
 const backupWealthBreakdownSchema = z.object({
   id: z.string().min(1),
-  date: z.string().min(1),
+  date: calendarDate,
   section: z.enum(["assets", "debts"]),
   segment: z.enum(["cash", "investments", "property", "creditCards", "loans"]),
   valueMinor: z.number().int(),
@@ -100,7 +118,7 @@ const backupWealthBreakdownSchema = z.object({
 
 const backupWealthAccountSchema = z.object({
   id: z.string().min(1),
-  date: z.string().min(1),
+  date: calendarDate,
   accountType: z.enum(["cash", "investments", "property"]),
   sourceLabel: z.string().min(1),
   valueMinor: z.number().int(),
@@ -143,10 +161,18 @@ const backupTransactionGroupSchema = z.object({
   name: z.string().min(1),
   description: nullableString,
   color: z.enum(["violet", "blue", "emerald", "amber", "rose", "cyan", "orange", "pink"]),
-  startDate: nullableString,
-  endDate: nullableString,
+  startDate: calendarDate.nullable(),
+  endDate: calendarDate.nullable(),
   budgetMinor: z.number().int().nullable(),
   archived: z.boolean(),
+  trip: z
+    .object({
+      destinations: z.array(z.string()),
+      notes: z.string(),
+      status: z.enum(["taken", "planned"]),
+      removedIds: z.array(z.string()),
+    })
+    .optional(),
   createdAt: z.string().min(1),
   updatedAt: z.string().min(1),
 })
@@ -162,6 +188,11 @@ const backupFileSchema = z.object({
   budgets: z.array(backupBudgetSchema),
   imports: z.array(backupImportBatchSchema),
   transactionGroups: z.array(backupTransactionGroupSchema),
+  // Optional so backups written before these were included still restore.
+  settings: z.record(z.string(), z.string()).optional(),
+  receipts: z
+    .array(z.object({ hash: z.string().min(1), type: z.string(), base64: z.string() }))
+    .optional(),
 })
 
 export interface RestoreReceipt {
@@ -264,6 +295,9 @@ export async function restoreBackup(
       ])
     },
   )
+
+  if (data.settings) restoreUserSettings(data.settings)
+  if (data.receipts) await restoreReceiptImages(data.receipts)
 
   return {
     transactions: data.transactions.length,

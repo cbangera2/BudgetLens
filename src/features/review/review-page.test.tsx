@@ -62,7 +62,10 @@ describe("ReviewQueueCards", () => {
       "href",
       "#review-subscriptions",
     )
-    expect(screen.getByRole("link", { name: "Manage rules" })).toHaveAttribute("href", "/imports")
+    expect(screen.getByRole("link", { name: "Manage rules" })).toHaveAttribute(
+      "href",
+      "/settings?section=rules",
+    )
     expect(screen.getByRole("link", { name: "Triage uncategorized" })).toHaveAttribute(
       "href",
       "/transactions",

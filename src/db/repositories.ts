@@ -86,8 +86,8 @@ function normalizeGroupFields(
 }
 
 /**
- * Merge partial changes onto an existing transaction. Group/shared fields use
- * `in` checks so they can be explicitly cleared back to their empty values.
+ * Merge partial changes onto an existing transaction. Nullable fields use `in`
+ * checks so an explicit null clears them; `??` would silently keep the old value.
  */
 function mergeTransactionChanges(
   existing: Transaction,
@@ -97,13 +97,16 @@ function mergeTransactionChanges(
     date: changes.date ?? existing.date,
     description: changes.description ?? existing.description,
     amountMinor: changes.amountMinor ?? existing.amountMinor,
-    category: changes.category ?? existing.category,
-    transactionType: changes.transactionType ?? existing.transactionType,
-    accountName: changes.accountName ?? existing.accountName,
-    accountType: changes.accountType ?? existing.accountType,
-    provider: changes.provider ?? existing.provider,
+    category: "category" in changes ? (changes.category ?? null) : existing.category,
+    transactionType:
+      "transactionType" in changes ? (changes.transactionType ?? null) : existing.transactionType,
+    accountName: "accountName" in changes ? (changes.accountName ?? null) : existing.accountName,
+    accountType: "accountType" in changes ? (changes.accountType ?? null) : existing.accountType,
+    provider: "provider" in changes ? (changes.provider ?? null) : existing.provider,
     labels: changes.labels ?? existing.labels,
-    notes: changes.notes ?? existing.notes,
+    notes: "notes" in changes ? (changes.notes ?? null) : existing.notes,
+    ...("excluded" in changes ? { excluded: Boolean(changes.excluded) } : {}),
+    ...("reimbursementId" in changes ? { reimbursementId: changes.reimbursementId ?? null } : {}),
     ...normalizeGroupFields({
       groupId: "groupId" in changes ? (changes.groupId ?? null) : existing.groupId,
       shared: "shared" in changes ? (changes.shared ?? false) : existing.shared,
@@ -148,8 +151,18 @@ export function createRepositories(db: BudgetLensDatabase): BudgetLensRepositori
         const updated: Transaction = {
           ...existing,
           ...draft,
-          fingerprint: await transactionFingerprint(draft),
+          // The imported identity survives edits and splits, so the same export
+          // can be imported again without adding the original a second time.
+          fingerprint: existing.fingerprint,
           updatedAt: new Date().toISOString(),
+        }
+        // Counting one side of a reimbursement again breaks the pair.
+        const link = existing.reimbursementId
+        if (changes.excluded === false && link) {
+          updated.reimbursementId = null
+          await db.transactions
+            .filter((row) => row.reimbursementId === link && row.id !== id)
+            .modify({ excluded: false, reimbursementId: null, updatedAt: updated.updatedAt })
         }
         await db.transactions.put(updated)
         return updated
@@ -163,6 +176,13 @@ export function createRepositories(db: BudgetLensDatabase): BudgetLensRepositori
       },
       async remove(id) {
         await db.transactions.delete(id)
+      },
+      async removeMany(ids) {
+        await db.transactions.bulkDelete([...ids])
+      },
+      async restore(rows) {
+        // Undo keeps the original ids so receipts, flags and import links survive.
+        await db.transactions.bulkPut([...rows])
       },
       async clear() {
         await db.transactions.clear()
@@ -252,14 +272,19 @@ export function createRepositories(db: BudgetLensDatabase): BudgetLensRepositori
         const timestamp = new Date().toISOString()
         const existing = input.id ? await db.transactionGroups.get(input.id) : undefined
         const group: TransactionGroup = {
-          id: existing?.id ?? identifier(),
+          // A trip keeps its id through delete and undo, so re-importing still matches it.
+          id: existing?.id ?? (input.trip ? input.id : undefined) ?? identifier(),
           name: input.name,
-          description: input.description ?? existing?.description ?? null,
+          description:
+            "description" in input ? (input.description ?? null) : (existing?.description ?? null),
           color: input.color ?? existing?.color ?? "violet",
-          startDate: input.startDate ?? existing?.startDate ?? null,
-          endDate: input.endDate ?? existing?.endDate ?? null,
-          budgetMinor: input.budgetMinor ?? existing?.budgetMinor ?? null,
+          startDate:
+            "startDate" in input ? (input.startDate ?? null) : (existing?.startDate ?? null),
+          endDate: "endDate" in input ? (input.endDate ?? null) : (existing?.endDate ?? null),
+          budgetMinor:
+            "budgetMinor" in input ? (input.budgetMinor ?? null) : (existing?.budgetMinor ?? null),
           archived: input.archived ?? existing?.archived ?? false,
+          ...((input.trip ?? existing?.trip) ? { trip: input.trip ?? existing?.trip } : {}),
           createdAt: existing?.createdAt ?? timestamp,
           updatedAt: timestamp,
         }

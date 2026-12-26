@@ -120,4 +120,19 @@ describe("BudgetsPageContent period default", () => {
       '"period":"monthly"',
     )
   })
+
+  it("refuses a second goal for the same category and period", async () => {
+    const user = userEvent.setup()
+    mocks.listBudgets.mockResolvedValue([GOAL])
+    mocks.put.mockClear()
+    renderWithRouter(<BudgetsPageContent />)
+
+    await user.click(await screen.findByRole("button", { name: "Add goal" }))
+    await user.type(screen.getByLabelText("Category"), "groceries")
+    await user.type(screen.getByLabelText("Goal amount"), "10")
+    await user.click(screen.getByRole("button", { name: "Save goal" }))
+
+    expect(screen.getByRole("alert")).toHaveTextContent("already has a monthly goal")
+    expect(mocks.put).not.toHaveBeenCalled()
+  })
 })

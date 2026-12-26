@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { CategoryName } from "@/features/categories/category-icon"
 
 import {
   amountOperatorLabel,
@@ -111,7 +112,7 @@ export function RulesSection({ rules, actions }: RulesSectionProps) {
                     <span className="mr-2 inline-flex size-6 items-center justify-center rounded-full bg-secondary text-xs">
                       {index + 1}
                     </span>
-                    {rule.category}
+                    <CategoryName category={rule.category} />
                   </p>
                   <p className="text-xs text-muted-foreground">{describeTransactionRule(rule)}</p>
                   <p className="text-xs text-muted-foreground">

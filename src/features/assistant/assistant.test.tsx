@@ -78,6 +78,8 @@ function stubTransactions(rows: StubTransaction[]): TransactionRepository {
     },
     updateMany: async () => undefined,
     remove: async () => undefined,
+    removeMany: async () => undefined,
+    restore: async () => undefined,
     clear: async () => undefined,
   }
 }

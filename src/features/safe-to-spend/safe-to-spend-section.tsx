@@ -5,7 +5,8 @@ import { useMemo, useState } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { repositories } from "@/db/repositories"
 import type { BudgetGoal, IsoDate, Transaction } from "@/domain/models"
-import { formatMoney } from "@/features/dashboard/format"
+import { formatMoney, formatMonth } from "@/features/dashboard/format"
+import { onlyActiveTransactions } from "@/features/splits/splits"
 import { detectSubscriptions } from "@/features/subscriptions/detect"
 
 import {
@@ -111,7 +112,8 @@ export function SafeToSpendSection({
   )
   const [expanded, setExpanded] = useState(false)
 
-  const transactions = injectedTransactions ?? live?.[0] ?? null
+  const loaded = injectedTransactions ?? live?.[0] ?? null
+  const transactions = useMemo(() => loaded && onlyActiveTransactions(loaded), [loaded])
   const goals = injectedGoals ?? live?.[1] ?? null
 
   const result = useMemo(() => {
@@ -126,15 +128,15 @@ export function SafeToSpendSection({
   return (
     <section aria-label="Safe to spend">
       <Card>
-        <CardHeader>
+        <CardHeader className="p-4 pb-2">
           <CardTitle>Safe to spend</CardTitle>
           <CardDescription>
-            Can you spend today? One calm number for the rest of {result.monthStart.slice(0, 7)}.
+            What is left for the rest of {formatMonth(result.monthStart.slice(0, 7))}.
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-3">
+        <CardContent className="grid gap-2 p-4 pt-0">
           <p
-            className="text-4xl font-semibold tracking-tight tabular-nums"
+            className="text-3xl font-semibold tracking-tight tabular-nums"
             data-testid="safe-to-spend-amount"
           >
             {formatMoney(result.safeMinor)}

@@ -161,7 +161,7 @@ function renderBlocks(
     if (!fenced) {
       // Unterminated fence: show as plain code rather than dropping content.
       push(
-        <pre className="overflow-x-auto rounded-xl bg-muted p-3 text-xs">
+        <pre className="relative overflow-x-auto rounded-xl bg-muted p-3 text-xs">
           <code>{block.replace(/^```[\w-]*\n?/, "")}</code>
         </pre>,
         block,
@@ -176,7 +176,7 @@ function renderBlocks(
         push(<ChartBlock spec={parsed} />, block)
       } catch {
         push(
-          <pre className="overflow-x-auto rounded-xl bg-muted p-3 text-xs">
+          <pre className="relative overflow-x-auto rounded-xl bg-muted p-3 text-xs">
             <code>{code}</code>
           </pre>,
           block,
@@ -185,7 +185,7 @@ function renderBlocks(
       return
     }
     push(
-      <pre className="overflow-x-auto rounded-xl bg-muted p-3 text-xs">
+      <pre className="relative overflow-x-auto rounded-xl bg-muted p-3 text-xs">
         <code>{code}</code>
       </pre>,
       block,
@@ -218,7 +218,7 @@ function renderBlocks(
       const [header, ...body] = rows
       if (header && body.length > 0) {
         push(
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full border-collapse text-xs">
               <thead>
                 <tr>

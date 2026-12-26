@@ -142,7 +142,7 @@ export function TemplatesSection({ goals, transactions }: TemplatesSectionProps)
   }
 
   return (
-    <Card aria-labelledby="budget-templates-title">
+    <Card aria-labelledby="budget-templates-title" className="border-0">
       <CardHeader>
         <CardTitle id="budget-templates-title">Budget templates</CardTitle>
         <CardDescription>

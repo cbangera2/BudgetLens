@@ -1,18 +1,23 @@
 import { Link } from "@tanstack/react-router"
 import { useLiveQuery } from "dexie-react-hooks"
-import { Upload } from "lucide-react"
+import { SlidersHorizontal, Upload, X } from "lucide-react"
+import { Popover } from "radix-ui"
 import { useState } from "react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { DatePicker } from "@/components/ui/date-picker"
+import { EmptyState } from "@/components/ui/empty-state"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { PageHeader, PageLayout } from "@/components/ui/page-header"
 import { Select } from "@/components/ui/select"
 import { repositories } from "@/db/repositories"
 import type { BudgetGoal, Transaction, WealthSnapshot } from "@/domain/models"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
+import { CategoryName } from "@/features/categories/category-icon"
+import { useCategoryStyles } from "@/features/categories/store"
 import { ChartWorkspace } from "@/features/charts/chart-workspace"
 import {
   EditableChartRenderer,
@@ -20,31 +25,38 @@ import {
   type ChartPresentationSettings,
 } from "@/features/charts/render"
 import { DashboardCustomizer, type DashboardModuleId } from "@/features/dashboard/customization"
+import { onlyActiveTransactions } from "@/features/splits/splits"
+import type { TransactionViewFilters } from "@/features/transactions/filtering"
 import { YearReviewSection } from "@/features/year-review/year-review-section"
+import { usePreference, writePreference } from "@/lib/preference"
 
+import {
+  CategoryChangesModule,
+  LargestPurchasesModule,
+  RecurringModule,
+  SpendingPaceModule,
+  SpendingPatternsModule,
+  TopMerchantsModule,
+  TripsModule,
+} from "./analytics-modules"
 import {
   calculateBudgetProgress,
   calculateCategorySpending,
   calculateMetrics,
   calculateMonthlyCashFlow,
 } from "./calculations"
+import { CashFlowSankey } from "./cashflow-sankey"
+import { CategoryFocusView } from "./category-focus-view"
 import { formatMoney, formatMonth } from "./format"
+import { MetricsStrip } from "./metrics-strip"
+import { PeriodSwitcher } from "./period-switcher"
+import { SpendingBreakdown } from "./spending-breakdown"
+import { TransactionRows } from "./transaction-rows"
+import { CategoryMonthsModule, SpendingCalendarModule } from "./trend-modules"
 
 function today(): string {
   const date = new Date()
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-}
-
-function MetricCard({ label, value, detail }: { label: string; value: string; detail: string }) {
-  return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardDescription>{label}</CardDescription>
-        <CardTitle className="text-2xl tabular-nums">{value}</CardTitle>
-      </CardHeader>
-      <CardContent className="text-xs text-muted-foreground">{detail}</CardContent>
-    </Card>
-  )
 }
 
 function BudgetsWidget({
@@ -61,7 +73,6 @@ function BudgetsWidget({
     <Card>
       <CardHeader>
         <CardTitle>Budget progress</CardTitle>
-        <CardDescription>Current period goals.</CardDescription>
       </CardHeader>
       <CardContent>
         {progress.length === 0 ? (
@@ -81,7 +92,7 @@ function BudgetsWidget({
                     search={{ category: item.goal.category }}
                     className="font-medium underline-offset-4 hover:underline"
                   >
-                    {item.goal.category}
+                    <CategoryName category={item.goal.category} />
                   </Link>{" "}
                   <span className="text-muted-foreground">({item.goal.period})</span>
                 </span>
@@ -97,13 +108,31 @@ function BudgetsWidget({
   )
 }
 
+function recentMeta(transaction: Transaction) {
+  return (
+    <>
+      {transaction.date} ·{" "}
+      {transaction.category ? (
+        <Link
+          to="/transactions"
+          search={{ category: transaction.category }}
+          className="underline-offset-4 hover:underline"
+        >
+          <CategoryName category={transaction.category} />
+        </Link>
+      ) : (
+        "Uncategorized"
+      )}
+    </>
+  )
+}
+
 function RecentWidget({ transactions }: { transactions: readonly Transaction[] }) {
   const recent = transactions.toSorted((a, b) => b.date.localeCompare(a.date)).slice(0, 6)
   return (
     <Card>
       <CardHeader>
         <CardTitle>Recent transactions</CardTitle>
-        <CardDescription>Latest activity by date.</CardDescription>
       </CardHeader>
       <CardContent>
         {recent.length === 0 ? (
@@ -114,43 +143,16 @@ function RecentWidget({ transactions }: { transactions: readonly Transaction[] }
             </Link>
           </p>
         ) : (
-          <ul className="divide-y">
-            {recent.map((transaction) => (
-              <li className="flex justify-between gap-4 py-3 text-sm" key={transaction.id}>
-                <span>
-                  <Link
-                    to="/transactions/$transactionId"
-                    params={{ transactionId: transaction.id }}
-                    className="block font-medium underline-offset-4 hover:underline"
-                  >
-                    {transaction.description}
-                  </Link>
-                  <span className="text-xs text-muted-foreground">
-                    {transaction.date} ·{" "}
-                    {transaction.category ? (
-                      <Link
-                        to="/transactions"
-                        search={{ category: transaction.category }}
-                        className="underline-offset-4 hover:underline"
-                      >
-                        {transaction.category}
-                      </Link>
-                    ) : (
-                      "Uncategorized"
-                    )}
-                  </span>
-                </span>
-                <span className="font-medium tabular-nums">
-                  {formatMoney(
-                    normalizeTransactionAmountMinor(
-                      transaction.amountMinor,
-                      transaction.transactionType,
-                    ),
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <TransactionRows
+            rows={recent.map((transaction) => ({
+              transaction,
+              amountMinor: normalizeTransactionAmountMinor(
+                transaction.amountMinor,
+                transaction.transactionType,
+              ),
+            }))}
+            meta={recentMeta}
+          />
         )}
       </CardContent>
     </Card>
@@ -204,67 +206,6 @@ const financialChartMetrics = [
   },
 ] as const
 
-function MetricsModule({ transactions }: { transactions: readonly Transaction[] }) {
-  const metrics = calculateMetrics(transactions)
-  const categories = calculateCategorySpending(transactions)
-  const average =
-    transactions.length === 0
-      ? 0
-      : transactions.reduce(
-          (sum, transaction) =>
-            sum +
-            Math.abs(
-              normalizeTransactionAmountMinor(transaction.amountMinor, transaction.transactionType),
-            ),
-          0,
-        ) / transactions.length
-  const uniqueMerchants = new Set(transactions.map((transaction) => transaction.description)).size
-  return (
-    <section aria-label="Financial summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <MetricCard
-        label="Income"
-        value={formatMoney(metrics.incomeMinor)}
-        detail="Selected activity"
-      />
-      <MetricCard
-        label="Expenses"
-        value={formatMoney(metrics.expenseMinor)}
-        detail="Selected activity"
-      />
-      <MetricCard
-        label="Savings"
-        value={formatMoney(metrics.savingsMinor)}
-        detail={
-          metrics.savingsRate === null
-            ? "No income in this period"
-            : `${Math.round(metrics.savingsRate * 100)}% savings rate`
-        }
-      />
-      <MetricCard
-        label="Transactions"
-        value={String(metrics.transactionCount)}
-        detail="Matching current filters"
-      />
-      <MetricCard
-        label="Average transaction"
-        value={formatMoney(average)}
-        detail="Absolute value"
-      />
-      <MetricCard
-        label="Highest category"
-        value={categories[0]?.category ?? "—"}
-        detail={categories[0] ? formatMoney(categories[0].amountMinor) : "No expenses"}
-      />
-      <MetricCard
-        label="Categories used"
-        value={String(categories.length)}
-        detail="Expense categories"
-      />
-      <MetricCard label="Unique merchants" value={String(uniqueMerchants)} detail="Descriptions" />
-    </section>
-  )
-}
-
 function TotalMetricsWidget({ transactions }: { transactions: readonly Transaction[] }) {
   const totals = calculateMetrics(transactions)
   const data: ChartDataRow[] = [
@@ -293,8 +234,22 @@ function TotalMetricsWidget({ transactions }: { transactions: readonly Transacti
   )
 }
 
-function MonthlyTrendsWidget({ transactions }: { transactions: readonly Transaction[] }) {
-  const data = calculateMonthlyCashFlow(transactions).map((point) => ({
+function MonthlyTrendsWidget({
+  transactions,
+  allDates,
+}: {
+  transactions: readonly Transaction[]
+  allDates: readonly Transaction[]
+}) {
+  // A single month is not a trend, so show the year leading up to it.
+  const chosen = calculateMonthlyCashFlow(transactions)
+  const only = chosen.length === 1 ? chosen[0]!.month : null
+  const points = only
+    ? calculateMonthlyCashFlow(allDates)
+        .filter((point) => point.month <= only)
+        .slice(-12)
+    : chosen
+  const data = points.map((point) => ({
     id: point.month,
     label: formatMonth(point.month),
     values: {
@@ -307,7 +262,7 @@ function MonthlyTrendsWidget({ transactions }: { transactions: readonly Transact
     <EditableChartRenderer
       storageKey="budgetlens.chart.monthly-trends.v1"
       title="Monthly trends"
-      description="Gradient area view inspired by the current shadcn chart patterns."
+      description="Income, expenses, and savings by month."
       data={data}
       metrics={financialChartMetrics}
       initialSettings={presentation("area", ["income", "expenses", "savings"], {
@@ -317,12 +272,47 @@ function MonthlyTrendsWidget({ transactions }: { transactions: readonly Transact
   )
 }
 
+const SPENDING_VIEW_KEY = "budgetlens.spending-view.v1"
+
+function CategoryModule({
+  transactions,
+  scope,
+}: {
+  transactions: readonly Transaction[]
+  scope: Partial<TransactionViewFilters>
+}) {
+  if (usePreference(SPENDING_VIEW_KEY) !== "chart") {
+    return (
+      <SpendingBreakdown
+        transactions={transactions}
+        scope={scope}
+        onCustomize={() => writePreference(SPENDING_VIEW_KEY, "chart")}
+      />
+    )
+  }
+  return (
+    <div className="grid gap-1">
+      <Button
+        variant="ghost"
+        size="sm"
+        className="justify-self-end"
+        onClick={() => writePreference(SPENDING_VIEW_KEY, null)}
+      >
+        Donut and table
+      </Button>
+      <CategoryChartWidget transactions={transactions} />
+    </div>
+  )
+}
+
 function CategoryChartWidget({ transactions }: { transactions: readonly Transaction[] }) {
+  const { colorFor } = useCategoryStyles()
   const data = calculateCategorySpending(transactions)
     .slice(0, 10)
     .map((category) => ({
       id: category.category,
       label: category.category,
+      color: colorFor(category.category),
       values: { expenses: category.amountMinor / 100 },
     }))
   return (
@@ -336,7 +326,6 @@ function CategoryChartWidget({ transactions }: { transactions: readonly Transact
         grid: "none",
         labelDisplay: "percent",
         pieLabelPosition: "outside",
-        palette: "rainbow",
       })}
     />
   )
@@ -349,7 +338,6 @@ function NetWorthWidget({ wealth }: { wealth: readonly WealthSnapshot[] }) {
     <Card>
       <CardHeader>
         <CardTitle>Net-worth summary</CardTitle>
-        <CardDescription>Latest imported wealth observations.</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-2">
         <div>
@@ -464,106 +452,99 @@ export function DashboardFilterPanel({
   const hasActiveFilters = Object.values(filters).some(Boolean)
 
   return (
-    <Card aria-labelledby="dashboard-filters-title">
-      <CardHeader className="sr-only">
-        <CardTitle id="dashboard-filters-title">Dashboard filters</CardTitle>
-        <CardDescription id="dashboard-filters-description">
-          Filter metrics, prebuilt charts, budgets, and recent activity.
-        </CardDescription>
-      </CardHeader>
-      <CardContent
-        className="flex flex-wrap items-end gap-2 p-3"
-        aria-describedby="dashboard-filters-description"
+    <section aria-label="Dashboard filters" className="grid gap-2">
+      <div>
+        <Label className="sr-only" htmlFor="dashboard-search">
+          Search
+        </Label>
+        <Input
+          id="dashboard-search"
+          type="search"
+          value={filters.query}
+          placeholder="Search merchant, category, account…"
+          onChange={(event) => patch({ query: event.target.value })}
+        />
+      </div>
+      <Select
+        id="dashboard-category"
+        aria-label="Category"
+        value={filters.category || ALL_CATEGORIES}
+        onValueChange={(value) => patch({ category: value === ALL_CATEGORIES ? "" : value })}
+        options={[
+          { value: ALL_CATEGORIES, label: "All categories" },
+          ...categories.map((category) => ({ value: category, label: category })),
+        ]}
+      />
+      <Select
+        id="dashboard-type"
+        aria-label="Transaction type"
+        value={filters.transactionType || ALL_TRANSACTION_TYPES}
+        onValueChange={(value) =>
+          patch({ transactionType: value === ALL_TRANSACTION_TYPES ? "" : value })
+        }
+        options={[
+          { value: ALL_TRANSACTION_TYPES, label: "All types" },
+          ...transactionTypes.map((type) => ({ value: type, label: type })),
+        ]}
+      />
+      <div className="grid grid-cols-2 gap-2">
+        <DatePicker
+          id="dashboard-start"
+          aria-label="Start date"
+          value={filters.startDate}
+          placeholder="Start date"
+          onChange={(startDate) => patch({ startDate })}
+        />
+        <DatePicker
+          id="dashboard-end"
+          aria-label="End date"
+          value={filters.endDate}
+          placeholder="End date"
+          onChange={(endDate) => patch({ endDate })}
+        />
+      </div>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="justify-self-end"
+        disabled={!hasActiveFilters}
+        onClick={() => onChange(defaultFilters)}
       >
-        <div className="min-w-0 basis-full sm:min-w-56 sm:flex-[2_1_16rem]">
-          <Label className="sr-only" htmlFor="dashboard-search">
-            Search
-          </Label>
-          <Input
-            id="dashboard-search"
-            type="search"
-            className="h-8"
-            value={filters.query}
-            placeholder="Search merchant, category, account…"
-            onChange={(event) => patch({ query: event.target.value })}
-          />
-        </div>
-        <div className="min-w-0 flex-1 basis-[9rem]">
-          <Label className="sr-only" htmlFor="dashboard-category">
-            Category
-          </Label>
-          <Select
-            id="dashboard-category"
-            className="h-8"
-            aria-label="Category"
-            value={filters.category || ALL_CATEGORIES}
-            onValueChange={(value) => patch({ category: value === ALL_CATEGORIES ? "" : value })}
-            options={[
-              { value: ALL_CATEGORIES, label: "All categories" },
-              ...categories.map((category) => ({ value: category, label: category })),
-            ]}
-          />
-        </div>
-        <div className="min-w-0 flex-1 basis-[10rem]">
-          <Label className="sr-only" htmlFor="dashboard-type">
-            Transaction type
-          </Label>
-          <Select
-            id="dashboard-type"
-            className="h-8"
-            aria-label="Transaction type"
-            value={filters.transactionType || ALL_TRANSACTION_TYPES}
-            onValueChange={(value) =>
-              patch({ transactionType: value === ALL_TRANSACTION_TYPES ? "" : value })
-            }
-            options={[
-              { value: ALL_TRANSACTION_TYPES, label: "All types" },
-              ...transactionTypes.map((type) => ({ value: type, label: type })),
-            ]}
-          />
-        </div>
-        <div className="min-w-0 flex-1 basis-[9.5rem]">
-          <Label className="sr-only" htmlFor="dashboard-start">
-            Start date
-          </Label>
-          <DatePicker
-            id="dashboard-start"
-            className="h-8"
-            aria-label="Start date"
-            value={filters.startDate}
-            placeholder="Start date"
-            onChange={(startDate) => patch({ startDate })}
-          />
-        </div>
-        <div className="min-w-0 flex-1 basis-[9.5rem]">
-          <Label className="sr-only" htmlFor="dashboard-end">
-            End date
-          </Label>
-          <DatePicker
-            id="dashboard-end"
-            className="h-8"
-            aria-label="End date"
-            value={filters.endDate}
-            placeholder="End date"
-            onChange={(endDate) => patch({ endDate })}
-          />
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="shrink-0"
-          disabled={!hasActiveFilters}
-          onClick={() => onChange(defaultFilters)}
-        >
-          Reset
-        </Button>
-      </CardContent>
-    </Card>
+        Reset
+      </Button>
+    </section>
   )
 }
 
-export function DashboardPage() {
+const periodDate = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+})
+
+/** The dates being shown: the chosen bounds, else the span of the data. */
+function periodLabel(transactions: readonly Transaction[], filters: DashboardFilters): string {
+  const dates = transactions.map((transaction) => transaction.date).toSorted()
+  const from = filters.startDate || dates[0]
+  const to = filters.endDate || dates.at(-1)
+  if (!from || !to) return "No activity in this period"
+  const format = (date: string) => {
+    const time = Date.parse(`${date}T00:00:00Z`)
+    return Number.isNaN(time) ? date : periodDate.format(time)
+  }
+  return `${format(from)} – ${format(to)}`
+}
+
+export function DashboardPage({
+  notice,
+  extraModules,
+}: {
+  notice?: React.ReactNode
+  /** Self-loading sections owned by other features. */
+  extraModules?: Partial<Record<DashboardModuleId, React.ReactNode>>
+}) {
   const data = useLiveQuery(
     async () =>
       Promise.all([
@@ -575,34 +556,173 @@ export function DashboardPage() {
   )
   const [filters, setFilters] = useState(defaultFilters)
   if (!data) return <output>Loading overview…</output>
-  const [transactions, goals, wealth] = data
+  const [allTransactions, goals, wealth] = data
+  // A split purchase counts through its parts, never the original row as well.
+  const transactions = onlyActiveTransactions(allTransactions)
   const visibleTransactions = filterDashboardTransactions(transactions, filters)
+  const withoutDates = filterDashboardTransactions(transactions, {
+    ...filters,
+    startDate: "",
+    endDate: "",
+  })
+
+  const scope: Partial<TransactionViewFilters> = {
+    search: filters.query,
+    transactionType: filters.transactionType,
+    from: filters.startDate,
+    to: filters.endDate,
+  }
+
+  const latestDate = transactions.reduce((max, row) => (row.date > max ? row.date : max), "")
+  const compared = { allDates: withoutDates, range: filters, latestDate }
 
   const modules: Record<DashboardModuleId, React.ReactNode> = {
-    metrics: <MetricsModule transactions={visibleTransactions} />,
-    filters: (
-      <DashboardFilterPanel transactions={transactions} filters={filters} onChange={setFilters} />
+    categoryMonths: <CategoryMonthsModule {...compared} />,
+    calendar: (
+      <SpendingCalendarModule
+        transactions={withoutDates}
+        end={
+          filters.endDate && filters.endDate < latestDate ? filters.endDate : latestDate || today()
+        }
+        scope={scope}
+      />
     ),
+    spendingPace: <SpendingPaceModule {...compared} />,
+    categoryChanges: <CategoryChangesModule {...compared} />,
+    topMerchants: <TopMerchantsModule transactions={visibleTransactions} scope={scope} />,
+    largestPurchases: <LargestPurchasesModule transactions={visibleTransactions} />,
+    habits: <SpendingPatternsModule transactions={visibleTransactions} range={filters} />,
+    recurring: <RecurringModule transactions={withoutDates} latestDate={latestDate} />,
+    trips: <TripsModule transactions={transactions} range={filters} />,
+    metrics: (
+      <MetricsStrip transactions={visibleTransactions} allDates={withoutDates} range={filters} />
+    ),
+    safeToSpend: extraModules?.safeToSpend ?? null,
     customCharts: <ChartWorkspace transactions={visibleTransactions} wealth={wealth} />,
-    categories: <CategoryChartWidget transactions={visibleTransactions} />,
+    cashflow: <CashFlowSankey transactions={visibleTransactions} scope={scope} />,
+    categories: <CategoryModule transactions={visibleTransactions} scope={scope} />,
     totals: <TotalMetricsWidget transactions={visibleTransactions} />,
-    monthlyTrends: <MonthlyTrendsWidget transactions={visibleTransactions} />,
+    monthlyTrends: (
+      <MonthlyTrendsWidget transactions={visibleTransactions} allDates={withoutDates} />
+    ),
     transactions: <RecentWidget transactions={visibleTransactions} />,
     budgetGoals: <BudgetsWidget goals={goals} transactions={visibleTransactions} />,
     imports: <ImportWidget />,
     netWorth: <NetWorthWidget wealth={wealth} />,
     yearReview: <YearReviewSection transactions={visibleTransactions} wealth={wealth} />,
+    forecast: extraModules?.forecast ?? null,
+    insights: extraModules?.insights ?? null,
   }
 
-  return (
-    <div className="grid gap-6">
-      <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Overview</h1>
-        <p className="mt-1 text-muted-foreground">
-          Your financial picture, without sending financial data to a server.
-        </p>
+  const activeCount = Object.values(filters).filter(Boolean).length
+  const chips = [
+    filters.query && { key: "query", label: `“${filters.query}”`, clear: { query: "" } },
+    filters.category && { key: "category", label: filters.category, clear: { category: "" } },
+    filters.transactionType && {
+      key: "type",
+      label: filters.transactionType,
+      clear: { transactionType: "" },
+    },
+  ].filter((chip) => !!chip)
+
+  const header = (actions?: React.ReactNode) => (
+    <PageHeader
+      title="Overview"
+      meta={periodLabel(visibleTransactions, filters)}
+      controls={
+        <>
+          {actions}
+          <Popover.Root>
+            <Popover.Trigger asChild>
+              <Button type="button" variant="outline">
+                <SlidersHorizontal className="size-4" aria-hidden="true" />
+                <span>Filters{activeCount > 0 ? ` (${activeCount})` : ""}</span>
+              </Button>
+            </Popover.Trigger>
+            <Popover.Portal>
+              <Popover.Content
+                align="end"
+                sideOffset={4}
+                className="z-50 max-h-(--radix-popover-content-available-height) w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border bg-card p-3 text-card-foreground shadow-lg outline-none"
+              >
+                <DashboardFilterPanel
+                  transactions={transactions}
+                  filters={filters}
+                  onChange={setFilters}
+                />
+              </Popover.Content>
+            </Popover.Portal>
+          </Popover.Root>
+        </>
+      }
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <PeriodSwitcher
+          range={filters}
+          latestDate={latestDate || today()}
+          today={today()}
+          onChange={(range) => setFilters({ ...filters, ...range })}
+        />
+        {chips.map((chip) => (
+          <Button
+            key={chip.key}
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="max-w-full rounded-full"
+            aria-label={`Remove filter ${chip.label}`}
+            onClick={() => setFilters({ ...filters, ...chip.clear })}
+          >
+            <span className="truncate">{chip.label}</span>
+            <X className="size-3" aria-hidden="true" />
+          </Button>
+        ))}
       </div>
-      <DashboardCustomizer renderModule={({ id }) => modules[id]} />
-    </div>
+    </PageHeader>
+  )
+
+  const empty =
+    transactions.length === 0 ? (
+      <EmptyState
+        icon={Upload}
+        title="Nothing to show yet"
+        action={
+          <Button asChild>
+            <Link to="/imports">Import transactions</Link>
+          </Button>
+        }
+      >
+        Your financial picture, without sending financial data to a server.
+      </EmptyState>
+    ) : null
+
+  return (
+    <PageLayout>
+      {filters.category ? (
+        <>
+          {header()}
+          <CategoryFocusView
+            category={filters.category}
+            matched={visibleTransactions}
+            inPeriod={filterDashboardTransactions(transactions, { ...filters, category: "" })}
+            allDates={withoutDates}
+            startDate={filters.startDate}
+            endDate={filters.endDate}
+          />
+          <RecentWidget transactions={visibleTransactions} />
+        </>
+      ) : (
+        <DashboardCustomizer
+          renderModule={({ id }) => modules[id]}
+          renderHeader={(actions) => (
+            <>
+              {header(actions)}
+              {notice}
+              {empty}
+            </>
+          )}
+        />
+      )}
+    </PageLayout>
   )
 }

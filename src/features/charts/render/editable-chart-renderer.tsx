@@ -2,6 +2,7 @@ import { Settings2, X } from "lucide-react"
 import { useEffect, useState } from "react"
 
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogTitle } from "@/components/ui/dialog"
 import {
   CustomChartRenderer,
   type ChartPresentationSettings,
@@ -155,54 +156,41 @@ export function EditableChartRenderer({
       />
 
       {editing && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-foreground/35 p-4 backdrop-blur-[2px]"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setEditing(false)
-          }}
-        >
-          <dialog
-            open
-            aria-modal="true"
-            aria-labelledby={`${storageKey}-editor-title`}
-            className="relative m-0 max-h-[calc(100vh-2rem)] w-full max-w-5xl overflow-y-auto rounded-2xl border bg-background p-0 text-foreground shadow-2xl"
-          >
-            <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b bg-background/95 px-6 py-5 backdrop-blur">
-              <div>
-                <h2 id={`${storageKey}-editor-title`} className="text-xl font-semibold">
-                  Edit {title}
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Changes are saved automatically in this browser.
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label="Close chart editor"
-                onClick={() => setEditing(false)}
-              >
-                <X className="size-4" />
+        <Dialog size="lg" onClose={() => setEditing(false)}>
+          <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b bg-background/95 px-6 py-5 backdrop-blur">
+            <div>
+              <DialogTitle asChild>
+                <h2 className="text-xl font-semibold">Edit {title}</h2>
+              </DialogTitle>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Changes are saved automatically in this browser.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Close chart editor"
+              onClick={() => setEditing(false)}
+            >
+              <X className="size-4" />
+            </Button>
+          </div>
+          <div className="grid gap-4 p-4 sm:p-6">
+            <ChartSettingsEditor
+              value={settings}
+              metrics={metrics}
+              {...(settingsDescription ? { description: settingsDescription } : {})}
+              onChange={setSettings}
+              onReset={() => setSettings(initialSettings)}
+            />
+            <div className="flex justify-end">
+              <Button type="button" onClick={() => setEditing(false)}>
+                Done
               </Button>
             </div>
-            <div className="grid gap-4 p-4 sm:p-6">
-              <ChartSettingsEditor
-                value={settings}
-                metrics={metrics}
-                {...(settingsDescription ? { description: settingsDescription } : {})}
-                onChange={setSettings}
-                onReset={() => setSettings(initialSettings)}
-              />
-              <div className="flex justify-end">
-                <Button type="button" onClick={() => setEditing(false)}>
-                  Done
-                </Button>
-              </div>
-            </div>
-          </dialog>
-        </div>
+          </div>
+        </Dialog>
       )}
     </>
   )

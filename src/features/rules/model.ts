@@ -1,3 +1,5 @@
+import { maskMoney } from "@/lib/money"
+
 export const TRANSACTION_RULES_STORAGE_KEY = "budgetlens.transaction-rules.v1"
 
 export type TransactionRuleAmountOperator = "eq" | "gt" | "gte" | "lt" | "lte"
@@ -55,7 +57,7 @@ export function formatRuleAmountMinor(amountMinor: number): string {
   const absolute = Math.abs(amountMinor)
   const dollars = Math.floor(absolute / 100).toLocaleString("en-US")
   const cents = (absolute % 100).toString().padStart(2, "0")
-  return `${sign}$${dollars}.${cents}`
+  return maskMoney(`${sign}$${dollars}.${cents}`)
 }
 
 export function parseRuleAmountDollarsToMinor(value: string): number | null {

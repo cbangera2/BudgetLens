@@ -4,48 +4,45 @@ import { useMemo } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { PageHeader } from "@/components/ui/page-header"
 import { repositories } from "@/db/repositories"
 import { MonthlyCloseSection } from "@/features/monthly-close/monthly-close-section"
 import { useTransactionRules } from "@/features/rules/store"
+import { onlyActiveTransactions } from "@/features/splits/splits"
 import { SubscriptionsSection } from "@/features/subscriptions/subscriptions-section"
 import { useTransferFlags } from "@/features/transfers/store"
 import { TransfersSection } from "@/features/transfers/transfers-section"
 
 import { isReviewQueueEmpty, summarizeReviewQueues, type ReviewQueueCounts } from "./summary"
 
+/** One stop in the strip that jumps to a queue. Empty queues are left out. */
 function QueueCard({
   title,
-  description,
   count,
   countLabel,
   testId,
   children,
 }: {
   title: string
-  description: string
   count: number
   countLabel: string
   testId: string
   children: React.ReactNode
 }) {
+  if (count === 0) return null
   return (
-    <li>
-      <Card className="h-full">
-        <CardHeader>
-          <CardTitle>{title}</CardTitle>
-          <CardDescription>{description}</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-3">
-          <p
-            className="text-2xl font-semibold tabular-nums"
-            aria-label={countLabel}
-            data-testid={testId}
-          >
-            {count}
-          </p>
-          <div>{children}</div>
-        </CardContent>
-      </Card>
+    <li className="grid content-between gap-2 rounded-xl border bg-card p-3">
+      <div>
+        <h2 className="text-sm text-muted-foreground">{title}</h2>
+        <p
+          className="text-2xl font-semibold tabular-nums"
+          aria-label={countLabel}
+          data-testid={testId}
+        >
+          {count}
+        </p>
+      </div>
+      <div>{children}</div>
     </li>
   )
 }
@@ -72,10 +69,9 @@ export function ReviewQueueCards({ counts }: { counts: ReviewQueueCounts }) {
           </CardContent>
         </Card>
       ) : null}
-      <ul aria-label="Review queues" className="grid gap-4 sm:grid-cols-2">
+      <ul aria-label="Review queues" className="grid grid-cols-2 gap-2 empty:hidden lg:grid-cols-4">
         <QueueCard
           title="Transfers to confirm"
-          description="Suggested moves between your own accounts."
           count={counts.transfersQueue}
           countLabel={`${counts.transfersQueue} transfers awaiting review`}
           testId="review-count-transfers"
@@ -85,8 +81,17 @@ export function ReviewQueueCards({ counts }: { counts: ReviewQueueCounts }) {
           </Button>
         </QueueCard>
         <QueueCard
+          title="Uncategorized triage"
+          count={counts.uncategorized}
+          countLabel={`${counts.uncategorized} uncategorized transactions`}
+          testId="review-count-uncategorized"
+        >
+          <Button asChild variant="outline" size="sm">
+            <Link to="/transactions">Triage uncategorized</Link>
+          </Button>
+        </QueueCard>
+        <QueueCard
           title="Subscriptions found"
-          description="Recurring merchants detected from history."
           count={counts.subscriptionsFound}
           countLabel={`${counts.subscriptionsFound} subscriptions found`}
           testId="review-count-subscriptions"
@@ -97,24 +102,14 @@ export function ReviewQueueCards({ counts }: { counts: ReviewQueueCounts }) {
         </QueueCard>
         <QueueCard
           title="Transaction rules"
-          description="Automatic categorization during import."
           count={counts.rulesActive}
           countLabel={`${counts.rulesActive} transaction rules active`}
           testId="review-count-rules"
         >
           <Button asChild variant="outline" size="sm">
-            <Link to="/imports">Manage rules</Link>
-          </Button>
-        </QueueCard>
-        <QueueCard
-          title="Uncategorized triage"
-          description="Transactions still needing a category."
-          count={counts.uncategorized}
-          countLabel={`${counts.uncategorized} uncategorized transactions`}
-          testId="review-count-uncategorized"
-        >
-          <Button asChild variant="outline" size="sm">
-            <Link to="/transactions">Triage uncategorized</Link>
+            <Link to="/settings" search={{ section: "rules" }}>
+              Manage rules
+            </Link>
           </Button>
         </QueueCard>
       </ul>
@@ -123,7 +118,10 @@ export function ReviewQueueCards({ counts }: { counts: ReviewQueueCounts }) {
 }
 
 export function ReviewPageContent() {
-  const transactions = useLiveQuery(() => repositories.transactions.list(), [])
+  const transactions = useLiveQuery(
+    async () => onlyActiveTransactions(await repositories.transactions.list()),
+    [],
+  )
   const [rules] = useTransactionRules()
   const transferFlags = useTransferFlags()
   const counts = useMemo(
@@ -140,10 +138,7 @@ export function ReviewPageContent() {
 
   return (
     <div className="grid gap-6">
-      <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Review</h1>
-        <p className="mt-1 text-muted-foreground">Things the app found for you to approve.</p>
-      </div>
+      <PageHeader title="Review" />
       <MonthlyCloseSection transactions={transactions} />
       <ReviewQueueCards counts={counts} />
       <div id="review-transfers" className="scroll-mt-24">

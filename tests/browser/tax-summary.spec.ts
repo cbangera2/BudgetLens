@@ -20,7 +20,7 @@ test("flag two categories, review the rollup, and export the tax CSV", async ({ 
   await importCsv(page, "tax-summary-2025.csv", 5)
 
   await page.goto("/tax-summary")
-  await expect(page.getByRole("heading", { name: "Tax summary" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Tax", exact: true })).toBeVisible()
 
   // Empty state guides toward flagging categories.
   await expect(

@@ -23,7 +23,8 @@ test("filter to a category exports the filtered view with a slugged filename", a
   await expect(page.getByRole("rowheader", { name: 'Quoted "Merchant"' })).toHaveCount(0)
 
   const downloadPromise = page.waitForEvent("download")
-  await page.getByRole("button", { name: "Export CSV" }).click()
+  await page.getByRole("button", { name: "Page actions" }).click()
+  await page.getByRole("menuitem", { name: "Export CSV" }).click()
   const download = await downloadPromise
 
   expect(download.suggestedFilename()).toMatch(/^transactions-groceries-.*\.csv$/)

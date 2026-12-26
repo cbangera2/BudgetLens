@@ -2,12 +2,97 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Classic (default): the original look. Neutral: greys with no blue tint. */
 :root {
+  --background: #f7f7f7;
+  --foreground: #171717;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --primary: #171717;
+  --primary-foreground: #fafafa;
+  --secondary: #ebebeb;
+  --secondary-foreground: #262626;
+  --muted: #efefef;
+  --muted-foreground: #5c5c5c;
+  --accent: #ebebeb;
+  --accent-foreground: #171717;
+  --destructive: #b83a32;
+  --destructive-foreground: #ffffff;
+  --positive: #187043;
+  --border: #e2e2e2;
+  --input: #d4d4d4;
+  --ring: #525252;
+  --chart-1: #7657b8;
+  --chart-2: #56815b;
+  --chart-3: #b94a69;
+  --chart-4: #2a769c;
+  --chart-5: #4f5aa8;
+  --chart-6: #8f6410;
+  --chart-net-worth: #2e8a5a;
+  --chart-investment: #4f5aa8;
+  --chart-income: #2e8a5a;
+  --chart-expense: #c0453c;
+  --chart-savings: #2a769c;
+  --cat-violet: #7657b8;
+  --cat-sage: #56815b;
+  --cat-rose: #b94a69;
+  --cat-sky: #2a769c;
+  --cat-indigo: #4f5aa8;
+  --cat-magenta: #9c4089;
+  --cat-brick: #a4503a;
+  --cat-amber: #8f6410;
+  --cat-teal: #2d766f;
+  --cat-slate: #66666e;
+}
+
+.dark {
+  --background: #0b0b0b;
+  --foreground: #ededed;
+  --card: #171717;
+  --card-foreground: var(--foreground);
+  --primary: #f5f5f5;
+  --primary-foreground: #141414;
+  --secondary: #242424;
+  --secondary-foreground: #ededed;
+  --muted: #242424;
+  --muted-foreground: #a3a3a3;
+  --accent: #242424;
+  --accent-foreground: #f5f5f5;
+  --destructive: #ee7b72;
+  --destructive-foreground: #1c0a09;
+  --positive: #62c18a;
+  --border: #2a2a2a;
+  --input: #363636;
+  --ring: #a3a3a3;
+  --chart-1: #a993dc;
+  --chart-2: #93b896;
+  --chart-3: #e091a5;
+  --chart-4: #7bb8d6;
+  --chart-5: #949ce0;
+  --chart-6: #d4a756;
+  --chart-net-worth: #62c18a;
+  --chart-investment: #949ce0;
+  --chart-income: #62c18a;
+  --chart-expense: #ee7b72;
+  --chart-savings: #7bb8d6;
+  --cat-violet: #a993dc;
+  --cat-sage: #93b896;
+  --cat-rose: #e091a5;
+  --cat-sky: #7bb8d6;
+  --cat-indigo: #949ce0;
+  --cat-magenta: #d188c1;
+  --cat-brick: #d68b76;
+  --cat-amber: #d4a756;
+  --cat-teal: #74bcb4;
+  --cat-slate: #a3a3a3;
+}
+
+:root[data-theme="classic"] {
   --background: oklch(0.985 0.004 260);
   --foreground: oklch(0.22 0.025 260);
   --card: oklch(1 0 0);
   --card-foreground: var(--foreground);
-  --primary: oklch(0.54 0.16 160);
+  --primary: oklch(0.5 0.15 160);
   --primary-foreground: oklch(0.99 0.01 160);
   --secondary: oklch(0.94 0.012 255);
   --secondary-foreground: oklch(0.28 0.03 255);
@@ -30,9 +115,21 @@
   --chart-income: oklch(0.64 0.16 145);
   --chart-expense: oklch(0.62 0.2 28);
   --chart-savings: oklch(0.58 0.17 255);
+  --positive: var(--primary);
+  --destructive-foreground: #fff;
+  --cat-violet: #7c3aed;
+  --cat-sage: #15803d;
+  --cat-rose: #e11d48;
+  --cat-sky: #0284c7;
+  --cat-indigo: #4f46e5;
+  --cat-magenta: #c026d3;
+  --cat-brick: #c2410c;
+  --cat-amber: #b45309;
+  --cat-teal: #0f766e;
+  --cat-slate: #64748b;
 }
 
-.dark {
+:root.dark[data-theme="classic"] {
   --background: oklch(0.17 0.02 260);
   --foreground: oklch(0.94 0.008 255);
   --card: oklch(0.21 0.022 260);
@@ -60,6 +157,18 @@
   --chart-income: oklch(0.72 0.15 145);
   --chart-expense: oklch(0.7 0.19 28);
   --chart-savings: oklch(0.7 0.16 255);
+  --positive: var(--primary);
+  --destructive-foreground: #fff;
+  --cat-violet: #a78bfa;
+  --cat-sage: #4ade80;
+  --cat-rose: #fb7185;
+  --cat-sky: #38bdf8;
+  --cat-indigo: #818cf8;
+  --cat-magenta: #e879f9;
+  --cat-brick: #fb923c;
+  --cat-amber: #fbbf24;
+  --cat-teal: #2dd4bf;
+  --cat-slate: #94a3b8;
 }
 
 @theme inline {
@@ -76,10 +185,38 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-positive: var(--positive);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Density: comfortable by default, compact on request. */
+:root {
+  --shell-max: 80rem;
+  --card-pad: 1rem;
+  --page-gap: 1rem;
+  --row-h: 3rem;
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --card-pad: 1.25rem;
+    --page-gap: 1.5rem;
+  }
+}
+
+:root[data-density="compact"] {
+  --card-pad: 0.75rem;
+  --page-gap: 0.75rem;
+  --row-h: 2.25rem;
+}
+
+:root[data-density="compact"] :is(td, th) {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
 }
 
 * {
@@ -184,13 +321,6 @@ body {
       var(--mobile-tabbar-height) + env(safe-area-inset-bottom, 0px) + 0.75rem
     );
   }
-
-  /* Assistant entry point floats above the tab bar instead of behind it.
-     The .fixed qualifier keeps this off the header's static toggle button,
-     which shares the accessible name. */
-  button[aria-label="Open assistant"].fixed {
-    bottom: calc(var(--mobile-tabbar-height) + env(safe-area-inset-bottom, 0px) + 0.75rem);
-  }
 }
 
 /* Assistant panel as a bottom sheet on phones. Scoped to the default
@@ -239,13 +369,9 @@ body {
      bottom-docked sheet puts their action rows in the floating-overlay zone
      and forces the mobile visual viewport to pan on reveal, which defeats
      hit testing; the sheet treatment stays scoped to the assistant panel,
-     the filters card, and the More menu. */
+     and the More menu. */
 }
 
-/* Transactions filter card docks like a bottom sheet while scrolling on
-   small viewports and stays a static card on desktop. Hooked with :has()
-   because the markup lives in the transactions feature, which this shell
-   must not edit. */
 @media (max-width: 1023.98px) {
   /*
    * Reveal clearance for page-level scrolls. The tab bar and assistant FAB
@@ -258,19 +384,6 @@ body {
     scroll-padding-bottom: calc(
       var(--mobile-tabbar-height) + env(safe-area-inset-bottom, 0px) + 5rem
     );
-  }
-
-  #main-content section:has(#transaction-search) {
-    position: sticky;
-    bottom: calc(var(--mobile-tabbar-height) + env(safe-area-inset-bottom, 0px) + 0.5rem);
-    z-index: 30;
-    /* svh, not dvh: keeps the docked height stable while scrolling. */
-    max-height: 44svh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    border-radius: 1rem;
-    box-shadow: 0 8px 30px rgb(0 0 0 / 0.12);
-    scroll-margin-bottom: calc(var(--mobile-tabbar-height) + 1rem);
   }
 }
 
@@ -309,15 +422,6 @@ body {
   }
 }
 
-/* No hover-only affordances on touch: labels are always visible in the tab
-   bar by construction; this also neutralizes hover zoom/dim leftovers in
-   shell surfaces where :hover can stick after a tap. */
-@media (hover: none) {
-  button[aria-label="Open assistant"].fixed {
-    transform: none !important;
-  }
-}
-
 /* Wrapping chart legends: long series names wrap instead of overflowing on
    narrow screens. Applies everywhere; harmless on desktop. */
 .recharts-legend-wrapper {
@@ -339,4 +443,24 @@ body {
 
 .recharts-legend-wrapper .recharts-legend-item-text {
   overflow-wrap: anywhere;
+}
+
+/* Privacy mode: formatted amounts are replaced in code; these cover chart
+   scales, amount inputs, and assistant text, which are not. */
+[data-privacy="on"] .money-axis text {
+  visibility: hidden;
+}
+
+[data-privacy="on"]
+  :is(.assistant-window [role="log"], input[type="number"], input[inputmode="decimal"]) {
+  filter: blur(6px);
+}
+
+/* Merchant and account names are blurred, and readable on demand. */
+[data-privacy="on"] [data-private-name] {
+  filter: blur(5px);
+}
+
+[data-privacy="on"] [data-private-name]:is(:hover, :focus, :focus-within) {
+  filter: none;
 }

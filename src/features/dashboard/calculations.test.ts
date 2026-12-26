@@ -28,6 +28,7 @@ describe("dashboard calculations", () => {
       expenseMinor: 110_000,
       savingsMinor: 190_000,
       savingsRate: 190_000 / 300_000,
+      investedMinor: 0,
       transactionCount: 4,
     })
     expect(calculateMetrics([buildTransaction({ amountMinor: -100 })]).savingsRate).toBeNull()

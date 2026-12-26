@@ -9,6 +9,7 @@ function TestDashboard() {
   const [customization, setCustomization] = useState<DashboardCustomization>({
     ...defaultDashboardCustomization,
     order: ["metrics", "netWorth"],
+    hidden: [],
   })
   return (
     <SortableDashboard

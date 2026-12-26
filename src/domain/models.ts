@@ -26,6 +26,10 @@ export interface Transaction {
   groupId: string | null
   shared: boolean
   shareCount: number
+  /** One-time or reimbursed money, left out of every total and chart. */
+  excluded?: boolean | undefined
+  /** Shared by the two sides of a work reimbursement. */
+  reimbursementId?: string | null | undefined
   importBatchId: string
   fingerprint: string
   createdAt: IsoDateTime
@@ -51,6 +55,9 @@ export type TransactionDraft = Omit<
 
 export const DEFAULT_SHARE_COUNT = 2
 
+/** Marks a purchase whose split parts count in its place. */
+export const SPLIT_PARENT_LABEL = "split:parent-superseded"
+
 export function effectiveTransactionAmountMinor(
   amountMinor: number,
   shared: boolean,
@@ -68,8 +75,20 @@ export interface TransactionGroup {
   endDate: IsoDate | null
   budgetMinor: number | null
   archived: boolean
+  /** Present when this group is a trip; see features/trips. */
+  trip?: TripDetails | undefined
   createdAt: IsoDateTime
   updatedAt: IsoDateTime
+}
+
+export type TripStatus = "taken" | "planned"
+
+export interface TripDetails {
+  destinations: string[]
+  notes: string
+  status: TripStatus
+  /** Transactions the user took off this trip; they are never suggested again. */
+  removedIds: string[]
 }
 
 export type GroupColor =

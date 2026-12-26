@@ -1,6 +1,13 @@
-import type { BudgetGoal, IsoDate, Transaction } from "@/domain/models"
+import {
+  SPLIT_PARENT_LABEL,
+  type BudgetGoal,
+  type IsoDate,
+  type Transaction,
+} from "@/domain/models"
+import { countsInTotals } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 import { normalizeMerchant, type SubscriptionSummary } from "@/features/subscriptions/detect"
+import { maskMoney } from "@/lib/money"
 
 export const FORECAST_HORIZON_DAYS = 90
 export const FORECAST_LOOKBACK_DAYS = 30
@@ -105,7 +112,7 @@ export function projectCashflow(input: ProjectCashflowInput): ProjectCashflowRes
 
   let startingBalanceMinor = 0
   for (const transaction of input.transactions) {
-    if (transaction.date > today) continue
+    if (transaction.date > today || transaction.labels.includes(SPLIT_PARENT_LABEL)) continue
     startingBalanceMinor += normalizeTransactionAmountMinor(
       transaction.amountMinor,
       transaction.transactionType,
@@ -121,6 +128,7 @@ export function projectCashflow(input: ProjectCashflowInput): ProjectCashflowRes
   let windowTotalMinor = 0
   const dailyTotals = new Map<IsoDate, number>()
   for (const transaction of input.transactions) {
+    if (!countsInTotals(transaction)) continue
     if (transaction.date < windowStart || transaction.date > today) {
       continue
     }
@@ -236,10 +244,12 @@ export function projectCashflow(input: ProjectCashflowInput): ProjectCashflowRes
 }
 
 function formatMinor(value: number): string {
-  return new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency: "USD",
-  }).format(Math.round(value) / 100)
+  return maskMoney(
+    new Intl.NumberFormat(undefined, {
+      style: "currency",
+      currency: "USD",
+    }).format(Math.round(value) / 100),
+  )
 }
 
 export function firstBreachDate(result: ProjectCashflowResult): IsoDate | null {

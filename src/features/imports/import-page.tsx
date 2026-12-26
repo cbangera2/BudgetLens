@@ -1,10 +1,15 @@
+import { Link } from "@tanstack/react-router"
 import { useEffect, useId, useRef, useState } from "react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { MenuItem } from "@/components/ui/menu"
+import { PageHeader, PageLayout } from "@/components/ui/page-header"
+import { ReviewActions } from "@/components/ui/review-actions"
 import { repositories } from "@/db/repositories"
 import type { ImportBatch } from "@/domain/models"
 import { useIsDemoData } from "@/features/demo/demo-seed"
@@ -24,7 +29,6 @@ import {
   suggestMappingProfileName,
   useMappingProfiles,
 } from "@/features/imports/mapping-profiles"
-import { MappingProfilesSection } from "@/features/imports/mapping-profiles-section"
 import {
   importFileType,
   isUnsupportedHeadersError,
@@ -40,9 +44,13 @@ import {
   type ImportLimits,
   type ImportPreview,
 } from "@/features/imports/types"
-import { RulesSection } from "@/features/rules/rules-section"
 import { useTransactionRules } from "@/features/rules/store"
+import { syncEnabled } from "@/features/sync/preference"
+import { SyncCard } from "@/features/sync/sync-card"
 import { transactionsByImportBatchPath } from "@/features/transactions/links"
+import { importTrips } from "@/features/trips/store"
+import { parseTripFile, TRIP_FILE_FORMAT } from "@/features/trips/trip-file"
+import { maskMoney } from "@/lib/money"
 
 function kindLabel(kind: ImportBatch["kind"]): string {
   if (kind === "bundle") return "BudgetLens bundle"
@@ -80,7 +88,7 @@ function formatPreviewAmountMinor(amountMinor: number): string {
   const absolute = Math.abs(amountMinor)
   const dollars = Math.floor(absolute / 100).toLocaleString("en-US")
   const cents = (absolute % 100).toString().padStart(2, "0")
-  return `${sign}$${dollars}.${cents}`
+  return maskMoney(`${sign}$${dollars}.${cents}`)
 }
 
 const mappingSelectClass =
@@ -177,6 +185,24 @@ export async function readFilesIndependently(
   return { inputs, failures }
 }
 
+/** Trip lists are recognised by their `format` field. */
+async function isTripFile(file: File): Promise<boolean> {
+  if (importFileType(file.name) !== "json" || file.size > DEFAULT_IMPORT_LIMITS.maxFileBytes)
+    return false
+  try {
+    const payload: unknown = JSON.parse(await file.text())
+    return (
+      typeof payload === "object" &&
+      payload !== null &&
+      "format" in payload &&
+      payload.format === TRIP_FILE_FORMAT
+    )
+  } catch {
+    // Unreadable or invalid JSON is left to the normal import to report.
+    return false
+  }
+}
+
 export function ImportPage() {
   const inputId = useId()
   const demoPresent = useIsDemoData()
@@ -191,7 +217,8 @@ export function ImportPage() {
   const [status, setStatus] = useState("")
   const [importError, setImportError] = useState("")
   const [busy, setBusy] = useState(false)
-  const [rules, ruleActions] = useTransactionRules()
+  const [tripResult, setTripResult] = useState<{ text: string; error: boolean } | null>(null)
+  const [rules] = useTransactionRules()
   const [categoryOverrides, setCategoryOverrides] = useState<Record<number, string>>({})
   const [mappingFile, setMappingFile] = useState<PendingMappingFile | null>(null)
   const [columnMapping, setColumnMapping] = useState<Record<CsvMappableField, string>>({
@@ -232,7 +259,7 @@ export function ImportPage() {
     }
   }
 
-  async function selectFiles(files: File[], policy = duplicatePolicy, effectiveRules = rules) {
+  async function selectFiles(chosen: File[], policy = duplicatePolicy, effectiveRules = rules) {
     setPreview(null)
     setCollection(null)
     setCategoryOverrides({})
@@ -248,7 +275,31 @@ export function ImportPage() {
     setLastImportedBatches([])
     setImportError("")
     setSelectedFile(null)
+    // Trips are saved at once (re-importing updates them); the rest is previewed.
+    const trips = await Promise.all(chosen.map(isTripFile))
+    const files = chosen.filter((_, index) => !trips[index])
     setSelectedFiles(files)
+    if (files.length < chosen.length) {
+      try {
+        let added = 0
+        let updated = 0
+        for (const file of chosen.filter((_, index) => trips[index])) {
+          // One at a time: a later file may update trips an earlier one added.
+          // oxlint-disable-next-line no-await-in-loop
+          const result = await importTrips(parseTripFile(await file.text()))
+          added += result.added
+          updated += result.updated
+        }
+        setTripResult({ text: `Trips: ${added} added, ${updated} updated.`, error: false })
+      } catch (error) {
+        setTripResult({
+          text: error instanceof Error ? error.message : "The trips could not be imported.",
+          error: true,
+        })
+      }
+    } else if (chosen.length > 0) {
+      setTripResult(null)
+    }
     if (files.length === 0) return
     const fileTypes = files.map((file) => importFileType(file.name))
     if (fileTypes.some((type) => type === null)) {
@@ -392,6 +443,7 @@ export function ImportPage() {
       setStatus(error instanceof Error ? error.message : "The imports were not saved.")
     } finally {
       setBusy(false)
+      showOutcome()
     }
   }
 
@@ -441,6 +493,7 @@ export function ImportPage() {
       setStatus(error instanceof Error ? error.message : "The import was not saved.")
     } finally {
       setBusy(false)
+      showOutcome()
     }
   }
 
@@ -558,6 +611,17 @@ export function ImportPage() {
     }
   }
 
+  // A review card opens below the file picker, so bring it to the top when it appears.
+  const reviewRef = useRef<HTMLElement>(null)
+  const outcomeRef = useRef<HTMLOutputElement>(null)
+  const reviewKey = preview?.sourceName ?? mappingFile?.file.name ?? (collection ? "files" : "")
+  useEffect(() => {
+    if (reviewKey) reviewRef.current?.scrollIntoView({ block: "start" })
+  }, [reviewKey])
+  // The result message sits above the review, so return to it after saving.
+  const showOutcome = () =>
+    requestAnimationFrame(() => outcomeRef.current?.scrollIntoView({ block: "center" }))
+
   const appliedProfile = mappingFile
     ? (profiles.find((profile) => profile.id === appliedProfileId) ?? null)
     : null
@@ -565,21 +629,34 @@ export function ImportPage() {
     mappingFile !== null && appliedProfile === null && !fuzzyDismissed && fuzzyCandidates.length > 0
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
-        <p className="text-sm font-medium text-primary">Private by default</p>
-        <h1 className="text-3xl font-semibold tracking-tight">Import Credit Karma data</h1>
-        <p className="max-w-2xl text-muted-foreground">
-          Preview transactions, wealth history, net worth breakdowns, or account snapshots before
-          saving them in this browser. File contents never become part of import history.
-        </p>
-      </header>
+    <PageLayout width="narrow">
+      <PageHeader
+        title="Imports"
+        secondaryActions={
+          <>
+            <MenuItem asChild>
+              <Link to="/settings" search={{ section: "rules" }}>
+                Transaction rules
+              </Link>
+            </MenuItem>
+            <MenuItem asChild>
+              <Link to="/settings" search={{ section: "profiles" }}>
+                Saved import profiles
+              </Link>
+            </MenuItem>
+          </>
+        }
+      />
+
+      {syncEnabled() ? (
+        <SyncCard disabled={busy} onFile={(file) => void selectFiles([file])} />
+      ) : null}
 
       <Card>
         <CardHeader>
-          <CardTitle>Select Credit Karma exports</CardTitle>
+          <CardTitle>Select files</CardTitle>
           <CardDescription>
-            Import BudgetLens bundles, CSV exports, and transaction JSON responses together.
+            Import BudgetLens bundles, Credit Karma exports, CSV files, and trip lists together.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -629,12 +706,26 @@ export function ImportPage() {
               role="alert"
               className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive"
             >
-              <p className="font-medium">Those files cannot be imported together</p>
+              <p className="font-medium">That import did not work</p>
               <p className="mt-1">{importError}</p>
             </div>
           ) : null}
-          <output aria-live="polite" className="block text-sm">
-            {status || (busy ? "Reading and validating the file…" : "")}
+          {tripResult ? (
+            <p
+              role={tripResult.error ? "alert" : "status"}
+              className={tripResult.error ? "text-sm text-destructive" : "text-sm"}
+            >
+              {tripResult.text}{" "}
+              {tripResult.error ? null : (
+                <Link to="/trips" className="underline underline-offset-4">
+                  View trips
+                </Link>
+              )}
+            </p>
+          ) : null}
+          <output ref={outcomeRef} aria-live="polite" className="block text-sm">
+            {(importError && status.startsWith("Reading") ? "" : status) ||
+              (busy ? "Reading and validating the file…" : "")}
           </output>
           {lastImportedBatches.some((batch) => isTransactionCapableKind(batch.kind)) ? (
             <div className="flex flex-wrap gap-2">
@@ -649,8 +740,6 @@ export function ImportPage() {
           ) : null}
         </CardContent>
       </Card>
-
-      <RulesSection rules={rules} actions={ruleActions} />
 
       {resultFailures.length > 0 ? (
         <Card className="border-destructive/50" aria-labelledby="import-result-errors">
@@ -671,7 +760,11 @@ export function ImportPage() {
       ) : null}
 
       {collection ? (
-        <Card aria-labelledby="collection-import-preview-title">
+        <Card
+          ref={reviewRef}
+          className="scroll-mt-20"
+          aria-labelledby="collection-import-preview-title"
+        >
           <CardHeader>
             <CardTitle id="collection-import-preview-title">Multi-file import preview</CardTitle>
             <CardDescription>
@@ -711,7 +804,7 @@ export function ImportPage() {
                 </dd>
               </div>
             </dl>
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <caption className="sr-only">Selected file preview results</caption>
                 <thead>
@@ -762,7 +855,9 @@ export function ImportPage() {
                 </tbody>
               </table>
             </div>
-            <div className="flex flex-wrap gap-3">
+            <ReviewActions
+              summary={`${collection.importableCount.toLocaleString()} to import · ${collection.duplicateCount.toLocaleString()} duplicates`}
+            >
               <Button
                 type="button"
                 disabled={busy || collection.importableCount === 0}
@@ -778,7 +873,7 @@ export function ImportPage() {
               >
                 Cancel
               </Button>
-            </div>
+            </ReviewActions>
             <p className="text-xs text-muted-foreground">
               Transaction rules were applied automatically to transaction files. Open a single file
               to review per-row categories before confirming.
@@ -788,7 +883,7 @@ export function ImportPage() {
       ) : null}
 
       {mappingFile ? (
-        <Card aria-labelledby="csv-mapping-title">
+        <Card ref={reviewRef} className="scroll-mt-20" aria-labelledby="csv-mapping-title">
           <CardHeader>
             <CardTitle id="csv-mapping-title">Map CSV columns</CardTitle>
             <CardDescription>
@@ -938,22 +1033,20 @@ export function ImportPage() {
                 </div>
               ) : null}
             </div>
-            <div className="flex flex-wrap gap-3">
+            <ReviewActions summary={undefined}>
               <Button type="button" disabled={busy} onClick={() => void previewWithMapping()}>
                 Preview with mapping
               </Button>
               <Button type="button" variant="outline" disabled={busy} onClick={cancelMapping}>
                 Cancel
               </Button>
-            </div>
+            </ReviewActions>
           </CardContent>
         </Card>
       ) : null}
 
-      <MappingProfilesSection profiles={profiles} actions={profileActions} />
-
       {preview ? (
-        <Card aria-labelledby="import-preview-title">
+        <Card ref={reviewRef} className="scroll-mt-20" aria-labelledby="import-preview-title">
           <CardHeader>
             <CardTitle id="import-preview-title">Import preview</CardTitle>
             <CardDescription>
@@ -1038,7 +1131,7 @@ export function ImportPage() {
                     confirming.
                   </p>
                 )}
-                <div className="overflow-x-auto">
+                <div className="relative overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <caption className="sr-only">Transaction preview with rule categories</caption>
                     <thead>
@@ -1132,7 +1225,9 @@ export function ImportPage() {
               </div>
             ) : null}
 
-            <div className="flex flex-wrap gap-3">
+            <ReviewActions
+              summary={`${preview.importableCount.toLocaleString()} to import · ${preview.duplicateCount.toLocaleString()} duplicates`}
+            >
               <Button
                 type="button"
                 disabled={
@@ -1155,7 +1250,7 @@ export function ImportPage() {
               >
                 Cancel
               </Button>
-            </div>
+            </ReviewActions>
           </CardContent>
         </Card>
       ) : null}
@@ -1169,7 +1264,7 @@ export function ImportPage() {
         </CardHeader>
         <CardContent>
           {history.length ? (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <caption className="sr-only">Completed imports</caption>
                 <thead>
@@ -1234,53 +1329,49 @@ export function ImportPage() {
       </Card>
 
       {deletingBatch ? (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-foreground/35 p-4 backdrop-blur-[2px]"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !busy) setDeletingBatch(null)
+        <Dialog
+          size="sm"
+          alert
+          onClose={() => {
+            if (!busy) setDeletingBatch(null)
           }}
         >
-          <dialog
-            open
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="delete-import-title"
-            aria-describedby="delete-import-description"
-            className="relative m-0 w-full max-w-md rounded-2xl border bg-background p-0 text-foreground shadow-2xl"
-          >
-            <Card className="border-0 shadow-none">
-              <CardHeader>
-                <CardTitle id="delete-import-title">Remove this import?</CardTitle>
-                <CardDescription id="delete-import-description">
+          <Card className="border-0 shadow-none">
+            <CardHeader>
+              <DialogTitle asChild>
+                <CardTitle>Remove this import?</CardTitle>
+              </DialogTitle>
+              <DialogDescription asChild>
+                <CardDescription>
                   This permanently removes every stored row still associated with
                   {` ${deletingBatch.sourceName}`} and its history entry. Rows from other imports
                   are not removed, even when their contents are identical.
                 </CardDescription>
-              </CardHeader>
-              <CardContent className="flex justify-end gap-2">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  autoFocus
-                  disabled={busy}
-                  onClick={() => setDeletingBatch(null)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  disabled={busy}
-                  onClick={() => void deleteImportBatch()}
-                >
-                  Remove import
-                </Button>
-              </CardContent>
-            </Card>
-          </dialog>
-        </div>
+              </DialogDescription>
+            </CardHeader>
+            <CardContent className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                // oxlint-disable-next-line jsx-a11y/no-autofocus -- initial dialog focus
+                autoFocus
+                disabled={busy}
+                onClick={() => setDeletingBatch(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={busy}
+                onClick={() => void deleteImportBatch()}
+              >
+                Remove import
+              </Button>
+            </CardContent>
+          </Card>
+        </Dialog>
       ) : null}
-    </div>
+    </PageLayout>
   )
 }

@@ -65,6 +65,8 @@ export interface ChartMetric {
 export interface ChartDataRow {
   id: string
   label: string
+  /** Fixes this row's slice colour, e.g. its category colour. */
+  color?: string
   values: Readonly<Record<string, number | null | undefined>>
 }
 
@@ -122,6 +124,12 @@ const palettes: Record<ChartPalette, readonly string[]> = {
   cool: ["#2575c4", "#198f91", "#655dcc", "#2b9b69", "#4166a9", "#32a0b8"],
   rainbow: ["#db3d56", "#df8125", "#d6ae20", "#35a060", "#327cc3", "#805bc2"],
 }
+
+/** The stored default label grey follows the theme; custom colours are kept. */
+const labelFill = (color: string) => (color === "#475569" ? "var(--muted-foreground)" : color)
+
+const compact = new Intl.NumberFormat(undefined, { notation: "compact" })
+const compactTick = (value: number) => compact.format(value)
 
 const clampDimension = (value: number, minimum: number, maximum: number) =>
   Math.min(maximum, Math.max(minimum, value))
@@ -205,7 +213,7 @@ function AccessibleDataTable({
       <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
         View chart data as a table
       </summary>
-      <div className="overflow-x-auto border-t">
+      <div className="relative overflow-x-auto border-t">
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">Data shown in {title}</caption>
           <thead>
@@ -296,13 +304,25 @@ function CartesianChartBody({
     )
   const axes = horizontalBars ? (
     <>
-      <XAxis type="number" tickLine={false} axisLine={false} />
+      <XAxis
+        className="money-axis"
+        tickFormatter={compactTick}
+        type="number"
+        tickLine={false}
+        axisLine={false}
+      />
       <YAxis dataKey="name" type="category" width="auto" tickLine={false} axisLine={false} />
     </>
   ) : (
     <>
       <XAxis dataKey="name" minTickGap={24} tickMargin={8} tickLine={false} axisLine={false} />
-      <YAxis width="auto" tickLine={false} axisLine={false} />
+      <YAxis
+        className="money-axis"
+        tickFormatter={compactTick}
+        width="auto"
+        tickLine={false}
+        axisLine={false}
+      />
     </>
   )
   const tooltip = (
@@ -350,7 +370,7 @@ function CartesianChartBody({
               {settings.labelDisplay !== "none" && (
                 <LabelList
                   position={horizontalBars ? "right" : "top"}
-                  fill={settings.labelColor}
+                  fill={labelFill(settings.labelColor)}
                   formatter={(value: unknown) =>
                     formatLabel(
                       Number(value ?? 0),
@@ -396,7 +416,7 @@ function CartesianChartBody({
               dataKey={metric.key}
               key={metric.key}
               name={metric.label}
-              type="natural"
+              type="monotone"
               stroke={`var(--color-${metric.key})`}
               fill={
                 settings.areaFill === "gradient"
@@ -416,7 +436,7 @@ function CartesianChartBody({
               {settings.labelDisplay !== "none" && (
                 <LabelList
                   position="top"
-                  fill={settings.labelColor}
+                  fill={labelFill(settings.labelColor)}
                   formatter={(value: unknown) =>
                     formatLabel(
                       Number(value ?? 0),
@@ -458,7 +478,7 @@ function CartesianChartBody({
             {settings.labelDisplay !== "none" && (
               <LabelList
                 position="top"
-                fill={settings.labelColor}
+                fill={labelFill(settings.labelColor)}
                 formatter={(value: unknown) =>
                   formatLabel(
                     Number(value ?? 0),
@@ -552,13 +572,17 @@ function PieChartBody({
                   pieLabel(
                     props,
                     settings.labelDisplay,
-                    settings.labelColor,
+                    labelFill(settings.labelColor),
                     settings.pieLabelPosition === "none" ? "outside" : settings.pieLabelPosition,
                   )
           }
         >
           {slices.map((slice, index) => (
-            <Cell fill={colorAt(colors, index)} key={slice.id} stroke="var(--card)" />
+            <Cell
+              fill={rowById.get(slice.rowId)?.color ?? colorAt(colors, index)}
+              key={slice.id}
+              stroke="var(--card)"
+            />
           ))}
         </Pie>
       </PieChart>
@@ -645,7 +669,7 @@ export function CustomChartRenderer({
         {!hasChartData ? (
           <EmptyChart message={noMetricMessage} />
         ) : (
-          <div className="max-w-full overflow-x-auto pb-1">
+          <div className="relative max-w-full overflow-x-auto pb-1">
             <figure
               aria-labelledby={`${generatedId}-title`}
               style={{

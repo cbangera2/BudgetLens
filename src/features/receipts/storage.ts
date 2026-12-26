@@ -1,9 +1,8 @@
 // Receipt blob storage with the same web/native split as src/lib/native.ts.
 //
-// Images live OUTSIDE the Dexie finance tables so JSON backups stay small:
+// Images live OUTSIDE the Dexie finance tables:
 // - Web: Origin Private File System (OPFS), with a separate IndexedDB blob
-//   database as fallback. Neither is a finance table, so createBackup never
-//   sees image bytes.
+//   database as fallback.
 // - Native (Capacitor iOS shell): the app-data directory via the native
 //   adapter (src/lib/native.ts append-only receipt helpers), which is the only
 //   module allowed to import Capacitor plugins.
@@ -239,6 +238,19 @@ export async function deleteReceiptBlob(hash: string): Promise<void> {
     return
   }
   await Promise.allSettled([deleteFromOpfs(hash), deleteFromIdb(hash)])
+}
+
+/** Remove every web receipt image, including ones nothing references any more. */
+export async function clearReceiptBlobStorage(): Promise<void> {
+  if (isNative()) return
+  await Promise.allSettled([
+    runBlobStoreRequest("readwrite", (store) => store.clear()),
+    isOpfsAvailable()
+      ? navigator.storage
+          .getDirectory()
+          .then((root) => root.removeEntry(RECEIPT_OPFS_DIRECTORY, { recursive: true }))
+      : Promise.resolve(),
+  ])
 }
 
 export async function blobToBase64(blob: Blob): Promise<string> {

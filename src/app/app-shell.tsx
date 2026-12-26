@@ -1,45 +1,22 @@
 import { Link, Outlet } from "@tanstack/react-router"
-import {
-  BarChart3,
-  FileText,
-  Inbox,
-  Landmark,
-  Layers,
-  Moon,
-  PanelLeftClose,
-  PanelLeftOpen,
-  ReceiptText,
-  Settings,
-  Sun,
-  Target,
-  Upload,
-} from "lucide-react"
+import { Eye, EyeOff, MessageCircle, Moon, PanelLeftClose, PanelLeftOpen, Sun } from "lucide-react"
 import { useEffect, useState } from "react"
 
-import { AppFooter } from "@/app/app-footer"
+import { NAVIGATION, NAVIGATION_GROUPS, useNavigationPreference } from "@/app/navigation"
+import { ReviewBadge } from "@/app/review-badge"
 import { useTheme } from "@/app/theme-provider"
 import { MobileTabs } from "@/components/mobile/mobile-tabs"
 import { useIsCoarsePointer } from "@/components/mobile/use-media-query"
 import { Button } from "@/components/ui/button"
-import { AssistantFab, AssistantPanel } from "@/features/assistant/assistant-panel"
+import { AssistantPanel } from "@/features/assistant/assistant-panel"
 import { ASSISTANT_OPEN_KEY } from "@/features/assistant/provider"
 import { DemoBanner } from "@/features/demo/demo-banner"
 import { ensureDemoData } from "@/features/demo/demo-seed"
 import { ASSISTANT_OPEN_EVENT } from "@/features/palette/assistant-bridge"
 import { AppLockGate } from "@/features/security/app-lock-gate"
-
-const navigation = [
-  { to: "/", label: "Overview", icon: BarChart3 },
-  { to: "/review", label: "Review", icon: Inbox },
-  { to: "/net-worth", label: "Net worth", icon: Landmark },
-  { to: "/transactions", label: "Transactions", icon: ReceiptText },
-  { to: "/bills", label: "Bills", icon: ReceiptText },
-  { to: "/groups", label: "Groups", icon: Layers },
-  { to: "/budgets", label: "Budgets", icon: Target },
-  { to: "/tax-summary", label: "Tax", icon: FileText },
-  { to: "/imports", label: "Imports", icon: Upload },
-  { to: "/settings", label: "Settings", icon: Settings },
-] as const
+import { UpdateBanner } from "@/features/updates/update-banner"
+import { useApplyDensity } from "@/lib/density"
+import { usePrivacy } from "@/lib/money"
 
 export const SIDEBAR_PREFERENCE_KEY = "budgetlens.sidebar.v1"
 
@@ -67,6 +44,13 @@ export function readAssistantOpenPreference(storage: Pick<Storage, "getItem">): 
 
 export function AppShell() {
   const { theme, setTheme } = useTheme()
+  const privacy = usePrivacy()
+  useApplyDensity()
+  const { preference } = useNavigationPreference()
+
+  useEffect(() => {
+    document.documentElement.dataset.privacy = privacy.hidden ? "on" : "off"
+  }, [privacy.hidden])
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() =>
     readSidebarPreference(window.localStorage),
   )
@@ -113,7 +97,7 @@ export function AppShell() {
     <AppLockGate>
       <div className="flex min-h-svh flex-col bg-background text-foreground">
         <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
-          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:max-w-[88rem]">
+          <div className="mx-auto flex h-14 max-w-(--shell-max) items-center justify-between px-4 sm:h-16 sm:px-6">
             <Link to="/" className="flex items-center gap-2 font-semibold tracking-tight">
               <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
                 B
@@ -121,6 +105,31 @@ export function AppShell() {
               <span>BudgetLens</span>
             </Link>
             <div className="flex items-center gap-1">
+              {!assistantOpen && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Open assistant"
+                  title="Ask about your finances"
+                  onClick={() => setAssistantOpen(true)}
+                >
+                  <MessageCircle className="size-5" aria-hidden="true" />
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Hide amounts"
+                aria-pressed={privacy.hidden}
+                title={privacy.hidden ? "Show amounts" : "Hide amounts"}
+                onClick={privacy.toggle}
+              >
+                {privacy.hidden ? (
+                  <EyeOff className="size-5" aria-hidden="true" />
+                ) : (
+                  <Eye className="size-5" aria-hidden="true" />
+                )}
+              </Button>
               <Button
                 variant="ghost"
                 size="icon"
@@ -133,9 +142,10 @@ export function AppShell() {
             </div>
           </div>
         </header>
+        <UpdateBanner />
         <DemoBanner />
         <div
-          className={`mx-auto grid w-full max-w-7xl flex-1 gap-8 px-4 pt-6 pb-28 transition-[grid-template-columns] sm:px-6 lg:max-w-[88rem] lg:gap-6 lg:py-6 ${
+          className={`mx-auto grid w-full max-w-(--shell-max) flex-1 content-start gap-8 px-4 pt-4 pb-24 transition-[grid-template-columns] sm:px-6 sm:pt-6 lg:gap-6 lg:py-6 ${
             sidebarCollapsed ? "lg:grid-cols-[3rem_1fr]" : "lg:grid-cols-[11rem_1fr]"
           }`}
         >
@@ -149,57 +159,69 @@ export function AppShell() {
             className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:sticky lg:top-22 lg:z-auto lg:self-start lg:border-t-0 lg:bg-transparent lg:pb-0 lg:backdrop-blur-none"
           >
             <div className="hidden lg:block">
-              <div
-                className={`mb-2 flex items-center ${
-                  sidebarCollapsed ? "justify-center" : "justify-end"
-                }`}
-              >
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={sidebarToggleLabel}
-                  title={sidebarToggleLabel}
-                  aria-expanded={!sidebarCollapsed}
-                  onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
-                >
-                  {sidebarCollapsed ? (
-                    <PanelLeftOpen className="size-4" aria-hidden="true" />
-                  ) : (
-                    <PanelLeftClose className="size-4" aria-hidden="true" />
-                  )}
-                </Button>
-              </div>
-              <ul className="flex min-w-max gap-1 lg:min-w-0 lg:flex-col lg:gap-0.5">
-                {navigation.map(({ to, label, icon: Icon }) => (
-                  <li key={to}>
-                    <Link
-                      to={to}
-                      activeOptions={{ exact: to === "/" }}
-                      aria-label={sidebarCollapsed ? label : undefined}
-                      title={sidebarCollapsed ? label : undefined}
-                      className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [&.active]:bg-accent [&.active]:text-foreground ${
-                        sidebarCollapsed ? "lg:justify-center" : ""
-                      }`}
+              {[...NAVIGATION_GROUPS, null].map((group) => {
+                const items = NAVIGATION.filter(
+                  (item) =>
+                    item.group === group &&
+                    item.to !== "/tax-summary" &&
+                    !preference.hidden.includes(item.to),
+                )
+                if (items.length === 0) return null
+                return (
+                  <div key={group ?? "app"} className={group ? "mb-3" : "border-t pt-2"}>
+                    {group && !sidebarCollapsed ? (
+                      <p className="px-2.5 pb-1 text-xs text-muted-foreground">{group}</p>
+                    ) : null}
+                    <ul
+                      className="flex flex-col gap-0.5"
+                      {...(group ? { "aria-label": group } : {})}
                     >
-                      <Icon className="size-4 shrink-0" aria-hidden="true" />
-                      <span className={sidebarCollapsed ? "lg:sr-only" : undefined}>{label}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+                      {items.map(({ to, label, icon: Icon }) => (
+                        <li key={to}>
+                          <Link
+                            to={to}
+                            activeOptions={{ exact: to === "/" }}
+                            aria-label={sidebarCollapsed ? label : undefined}
+                            title={sidebarCollapsed ? label : undefined}
+                            className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [&.active]:bg-accent [&.active]:text-foreground ${
+                              sidebarCollapsed ? "justify-center" : ""
+                            }`}
+                          >
+                            <Icon className="size-4 shrink-0" aria-hidden="true" />
+                            <span className={sidebarCollapsed ? "sr-only" : undefined}>
+                              {label}
+                            </span>
+                            {to === "/review" && !sidebarCollapsed ? <ReviewBadge /> : null}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )
+              })}
+              <Button
+                variant="ghost"
+                size="icon"
+                className={`mt-2 flex ${sidebarCollapsed ? "mx-auto" : ""}`}
+                aria-label={sidebarToggleLabel}
+                title={sidebarToggleLabel}
+                aria-expanded={!sidebarCollapsed}
+                onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+              >
+                {sidebarCollapsed ? (
+                  <PanelLeftOpen className="size-4" aria-hidden="true" />
+                ) : (
+                  <PanelLeftClose className="size-4" aria-hidden="true" />
+                )}
+              </Button>
             </div>
-            <MobileTabs navigation={navigation} />
+            <MobileTabs navigation={NAVIGATION} tabs={preference.tabs} />
           </nav>
           <main id="main-content" className="min-w-0">
             <Outlet />
           </main>
         </div>
-        {assistantOpen ? (
-          <AssistantPanel onClose={() => setAssistantOpen(false)} />
-        ) : (
-          <AssistantFab onOpen={() => setAssistantOpen(true)} />
-        )}
-        <AppFooter />
+        {assistantOpen && <AssistantPanel onClose={() => setAssistantOpen(false)} />}
       </div>
     </AppLockGate>
   )

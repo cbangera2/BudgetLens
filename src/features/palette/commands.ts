@@ -12,12 +12,15 @@ import {
 } from "@/features/palette/assistant-bridge"
 import { fuzzyScore } from "@/features/palette/fuzzy"
 import type { CommandUsage } from "@/features/palette/recents"
+import { requestAddTransaction } from "@/features/transactions/add-request"
 
 export type PaletteDestination =
   | "/"
   | "/review"
   | "/net-worth"
   | "/transactions"
+  | "/bills"
+  | "/tax-summary"
   | "/groups"
   | "/budgets"
   | "/imports"
@@ -52,7 +55,10 @@ export function buildPaletteCommands(deps: PaletteDependencies): PaletteCommand[
       id: "add-transaction",
       title: "Add transaction",
       keywords: "new create expense income",
-      run: go("/transactions"),
+      run: () => {
+        // The page reads this on arrival; the event covers being there already.
+        void router.navigate({ to: "/transactions" }).then(() => requestAddTransaction())
+      },
     },
     {
       id: "go-transactions",
@@ -101,6 +107,18 @@ export function buildPaletteCommands(deps: PaletteDependencies): PaletteCommand[
       title: "Go to Groups",
       keywords: "shared split settle",
       run: go("/groups"),
+    },
+    {
+      id: "go-bills",
+      title: "Go to Bills",
+      keywords: "recurring subscriptions calendar",
+      run: go("/bills"),
+    },
+    {
+      id: "go-tax",
+      title: "Go to Tax",
+      keywords: "deductions summary",
+      run: go("/tax-summary"),
     },
     {
       id: "toggle-theme",

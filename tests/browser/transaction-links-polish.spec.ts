@@ -52,7 +52,10 @@ test("links merchant and category facets to a pre-filtered transactions view", a
   await page.goto("/")
   await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible()
 
-  const recent = page.getByText("Latest activity by date.").locator("..").locator("..")
+  const recent = page
+    .getByRole("heading", { name: "Recent transactions" })
+    .locator("..")
+    .locator("..")
   await expect(recent.getByRole("link", { name: "Example Market, North" })).toBeVisible()
 
   await recent.getByRole("link", { name: "Groceries" }).click()
@@ -77,7 +80,7 @@ test("clearing a URL-backed merchant filter stops filtering", async ({ page }) =
   await expect(page.getByRole("rowheader", { name: "Example Market, North" })).toBeVisible()
   await expect(page.getByRole("rowheader", { name: 'Quoted "Merchant"' })).toBeHidden()
 
-  await page.getByRole("button", { name: "More filters" }).click()
+  await page.getByRole("button", { name: /^Filters/ }).click()
   await page.getByRole("button", { name: "Merchant", exact: true }).click()
   await page.getByRole("button", { name: "Clear merchant" }).click()
   await expect(page.getByRole("rowheader", { name: 'Quoted "Merchant"' })).toBeVisible()

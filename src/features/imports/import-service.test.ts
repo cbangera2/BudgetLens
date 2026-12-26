@@ -44,6 +44,31 @@ describe("ImportService", () => {
     expect(await db.imports.count()).toBe(1)
   })
 
+  it("keeps identical rows within one file and matches stored rows by count", async () => {
+    const fare = "2026-01-01,Synthetic Fare,-2.90"
+    const header = "Date,Description,Amount"
+    const first = await service.preview(`${header}\n${fare}\n${fare}`, "first.csv")
+    expect(first).toMatchObject({ duplicateCount: 0, importableCount: 2 })
+    await service.commit(first)
+    expect(await db.transactions.count()).toBe(2)
+
+    const next = await service.preview(`${header}\n${fare}\n${fare}\n${fare}`, "next.csv")
+    expect(next).toMatchObject({ duplicateCount: 2, importableCount: 1 })
+    await service.commit(next)
+    expect(await db.transactions.count()).toBe(3)
+  })
+
+  it("counts overlapping rows once across files selected together", async () => {
+    const content = "Date,Description,Amount\n2026-01-01,Synthetic Fare,-2.90"
+    const collection = await service.previewMany([
+      { sourceName: "a.csv", content: `${content}\n2026-01-01,Synthetic Fare,-2.90` },
+      { sourceName: "b.csv", content },
+    ])
+    expect(collection).toMatchObject({ importableCount: 2, duplicateCount: 1 })
+    await service.commitMany(collection.previews)
+    expect(await db.transactions.count()).toBe(2)
+  })
+
   it("detects duplicate rows and an already imported file", async () => {
     const content = "Date,Description,Amount\n2026-01-01,Synthetic Cafe,-12.34"
     const first = await service.preview(content, "first.csv")

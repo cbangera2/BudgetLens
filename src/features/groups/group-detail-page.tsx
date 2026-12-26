@@ -11,6 +11,8 @@ import { Label } from "@/components/ui/label"
 import { Select } from "@/components/ui/select"
 import { repositories } from "@/db/repositories"
 import type { TransactionGroupInput } from "@/domain/repositories"
+import { CategoryName } from "@/features/categories/category-icon"
+import { useCategoryStyles } from "@/features/categories/store"
 import { ChartWorkspace } from "@/features/charts/chart-workspace"
 import {
   EditableChartRenderer,
@@ -19,6 +21,7 @@ import {
 } from "@/features/charts/render"
 import { formatMoney } from "@/features/dashboard/format"
 import { SettleUpSection } from "@/features/settling/settle-up-section"
+import { onlyActiveTransactions } from "@/features/splits/splits"
 import { notifyDeletedWithUndo, toastDeleteFailed } from "@/lib/undo-buffer"
 
 import { calculateGroupSummary, groupContributionMinor } from "./calculations"
@@ -70,11 +73,13 @@ const dailyChartSettings = {
 
 export function GroupDetailPageContent({ groupId }: { groupId: string }) {
   const navigate = useNavigate()
+  const { colorFor } = useCategoryStyles()
   const data = useLiveQuery(async () => {
-    const [group, transactions] = await Promise.all([
+    const [group, rows] = await Promise.all([
       repositories.transactionGroups.get(groupId),
       repositories.transactions.list(),
     ])
+    const transactions = onlyActiveTransactions(rows)
     return {
       group: group ?? null,
       members: transactions
@@ -174,6 +179,7 @@ export function GroupDetailPageContent({ groupId }: { groupId: string }) {
   const categoryRows: ChartDataRow[] = (summary?.byCategory ?? []).map((slice) => ({
     id: slice.category,
     label: slice.category,
+    color: colorFor(slice.category),
     values: { amount: slice.amountMinor / 100 },
   }))
   const categoryMetrics: readonly ChartMetric[] = [
@@ -195,21 +201,21 @@ export function GroupDetailPageContent({ groupId }: { groupId: string }) {
       : null
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <Button variant="ghost" className="mb-2 -ml-2" asChild>
             <Link to="/groups">
               <ArrowLeft className="size-4" aria-hidden="true" /> Groups
             </Link>
           </Button>
-          <h1 className="flex items-center gap-2 text-3xl font-semibold tracking-tight">
+          <h1 className="flex min-w-0 items-center gap-2 text-2xl font-semibold tracking-tight break-words">
             <span
               aria-hidden="true"
-              className="inline-block size-4 rounded-full"
+              className="inline-block size-4 shrink-0 rounded-full"
               style={{ backgroundColor: groupColorHex(group.color) }}
             />
-            {group.name}
+            <span className="min-w-0">{group.name}</span>
           </h1>
           {(group.startDate || group.endDate || group.description) && (
             <p className="mt-1 text-muted-foreground">
@@ -457,7 +463,7 @@ export function GroupDetailPageContent({ groupId }: { groupId: string }) {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full text-left text-sm md:min-w-2xl">
                 <thead className="border-b text-xs text-muted-foreground">
                   <tr>
@@ -480,6 +486,7 @@ export function GroupDetailPageContent({ groupId }: { groupId: string }) {
                         <td className="p-2 text-xs whitespace-nowrap md:p-3">{member.date}</td>
                         <th scope="row" className="p-2 font-medium md:p-3">
                           <Link
+                            data-private-name
                             to="/transactions/$transactionId"
                             params={{ transactionId: member.id }}
                             className="underline-offset-4 hover:underline"
@@ -494,7 +501,7 @@ export function GroupDetailPageContent({ groupId }: { groupId: string }) {
                               search={{ category: member.category }}
                               className="text-primary underline-offset-4 hover:underline"
                             >
-                              {member.category}
+                              <CategoryName category={member.category} />
                             </Link>
                           ) : (
                             <span className="text-muted-foreground">Uncategorized</span>

@@ -30,13 +30,13 @@ describe("ReceiptSection", () => {
     await repositories.transactions.clear()
   })
 
-  it("explains backup exclusion and attaches a photo via file input", async () => {
+  it("explains backup coverage and attaches a photo via file input", async () => {
     const user = userEvent.setup()
     const transactionId = await existingTransactionId()
     render(<ReceiptSection transactionId={transactionId} />)
 
     expect(screen.getByRole("heading", { name: "Receipt photos" })).toBeVisible()
-    expect(screen.getByText(/excluded from JSON backups/)).toBeVisible()
+    expect(screen.getByText(/JSON backups include them/)).toBeVisible()
 
     const input = screen.getByLabelText("Add receipt photo")
     expect(input).toHaveAttribute("accept", "image/*")

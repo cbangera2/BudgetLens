@@ -1,4 +1,6 @@
-import packageMetadata from "../../package.json"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+
+import packageMetadata from "../../../package.json"
 
 const footerLinks = [
   { label: "GitHub", href: "https://github.com/cbangera2/BudgetLens" },
@@ -9,23 +11,26 @@ const footerLinks = [
   },
 ] as const
 
-export function AppFooter() {
+export function AboutCard() {
   return (
-    <footer aria-label="BudgetLens resources" className="border-t">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 text-xs text-muted-foreground sm:px-6">
-        <p className="mr-auto">
+    <Card aria-label="BudgetLens resources">
+      <CardHeader>
+        <CardTitle>About</CardTitle>
+        <CardDescription>
           BudgetLens v{packageMetadata.version} <span aria-hidden="true">·</span> © 2026 Chirag
           Bangera
-        </p>
-        <nav aria-label="Footer">
-          <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <nav aria-label="BudgetLens links">
+          <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
             {footerLinks.map((link) => (
               <li key={link.href}>
                 <a
                   href={link.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   {link.label}
                 </a>
@@ -33,7 +38,7 @@ export function AppFooter() {
             ))}
           </ul>
         </nav>
-      </div>
-    </footer>
+      </CardContent>
+    </Card>
   )
 }

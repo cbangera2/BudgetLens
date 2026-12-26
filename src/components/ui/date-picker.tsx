@@ -11,7 +11,14 @@ import {
   startOfMonth,
   startOfWeek,
 } from "date-fns"
-import { CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-react"
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  X,
+} from "lucide-react"
 import { Popover } from "radix-ui"
 import { useState } from "react"
 
@@ -82,29 +89,53 @@ export function DatePicker({
           className="z-50 w-[min(20rem,calc(100vw-2rem))] rounded-xl border bg-card p-3 text-card-foreground shadow-lg outline-none"
         >
           <div className="mb-2 flex items-center justify-between">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-9"
-              aria-label="Previous month"
-              onClick={() => setMonth((current) => addMonths(current, -1))}
-            >
-              <ChevronLeft className="size-4" aria-hidden="true" />
-            </Button>
+            <div className="flex">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-9"
+                aria-label="Previous year"
+                onClick={() => setMonth((current) => addMonths(current, -12))}
+              >
+                <ChevronsLeft className="size-4" aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-9"
+                aria-label="Previous month"
+                onClick={() => setMonth((current) => addMonths(current, -1))}
+              >
+                <ChevronLeft className="size-4" aria-hidden="true" />
+              </Button>
+            </div>
             <p className="text-sm font-semibold" aria-live="polite">
               {monthLabel}
             </p>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-9"
-              aria-label="Next month"
-              onClick={() => setMonth((current) => addMonths(current, 1))}
-            >
-              <ChevronRight className="size-4" aria-hidden="true" />
-            </Button>
+            <div className="flex">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-9"
+                aria-label="Next month"
+                onClick={() => setMonth((current) => addMonths(current, 1))}
+              >
+                <ChevronRight className="size-4" aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-9"
+                aria-label="Next year"
+                onClick={() => setMonth((current) => addMonths(current, 12))}
+              >
+                <ChevronsRight className="size-4" aria-hidden="true" />
+              </Button>
+            </div>
           </div>
           <table className="w-full table-fixed border-collapse" aria-label={monthLabel}>
             <thead>

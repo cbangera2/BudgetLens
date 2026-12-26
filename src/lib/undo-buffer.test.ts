@@ -149,7 +149,7 @@ describe("restoreUndo round-trips", () => {
     await db.delete()
   })
 
-  it("restores a transaction with identical fields but a fresh id", async () => {
+  it("restores a transaction with its original id", async () => {
     const created = await repos.transactions.add({
       date: "2026-03-04",
       description: "Synthetic Market",
@@ -171,8 +171,7 @@ describe("restoreUndo round-trips", () => {
 
     const rows = await repos.transactions.list()
     expect(rows).toHaveLength(1)
-    // transactions.add always mints a fresh id, so undo cannot reuse the old one.
-    expect(rows[0]!.id).not.toBe(created.id)
+    expect(rows[0]).toEqual(snapshot)
     expect(rows[0]).toMatchObject({
       description: "Synthetic Market",
       amountMinor: -4250,

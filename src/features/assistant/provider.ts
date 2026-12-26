@@ -1,6 +1,11 @@
 import { invoke } from "@tauri-apps/api/core"
 
 import {
+  CLAUDE_BRIDGE_ERROR_MARKER,
+  CLAUDE_CODE_PROVIDER_ID,
+  isClaudeCodeBridgeAvailable,
+} from "@/features/assistant/claude-code"
+import {
   DEMO_DIRECT_BASE_URL,
   DEMO_PROVIDER_ID,
   isDemoModeAvailable,
@@ -24,6 +29,7 @@ export type AssistantProviderId =
   | "openrouter"
   | "openai"
   | "openrouter-demo"
+  | "claude-code"
   | "custom"
 
 export interface AssistantProviderPreset {
@@ -67,6 +73,14 @@ export const ASSISTANT_PRESETS: readonly AssistantProviderPreset[] = [
     model: "local-model",
     needsKey: false,
     hint: "Enable CORS in LM Studio server settings.",
+  },
+  {
+    id: CLAUDE_CODE_PROVIDER_ID,
+    label: "Your Claude Code",
+    baseURL: "http://127.0.0.1:8765/v1",
+    model: "sonnet",
+    needsKey: true,
+    hint: "Developer option using your own Claude on your own computer: run `pnpm assistant:claude` and paste its pairing token. No shared account or hosted relay.",
   },
   {
     id: "openrouter",
@@ -115,6 +129,11 @@ export function visibleAssistantPresets(): readonly AssistantProviderPreset[] {
   if (isPublicDemoBuild() || isNativeCapacitorSync()) {
     presets = presets.filter((preset) => !LOCAL_ONLY_PROVIDER_IDS.has(preset.id))
   }
+  // The bridge is a developer tool for a locally served app; the desktop
+  // transport sends no Origin header, which the bridge rejects by design.
+  if (!isClaudeCodeBridgeAvailable() || isTauriSync()) {
+    presets = presets.filter((preset) => preset.id !== CLAUDE_CODE_PROVIDER_ID)
+  }
   if (!isDemoModeAvailable()) {
     presets = presets.filter((preset) => preset.id !== DEMO_PROVIDER_ID)
   }
@@ -126,6 +145,7 @@ const LOCAL_ONLY_PROVIDER_IDS: ReadonlySet<AssistantProviderId> = new Set([
   "opencode-bridge",
   "ollama",
   "lmstudio",
+  "claude-code",
   "custom",
 ])
 
@@ -160,6 +180,8 @@ export interface AssistantSettings {
    * provider or clearing site data. Local-only providers never need it.
    */
   hostedConsent: boolean
+  /** Separate opt-in for Claude Code: consent for another host does not cover Anthropic. */
+  claudeCodeConsent?: boolean
 }
 
 export const ASSISTANT_SETTINGS_KEY = "budgetlens.assistant.v1"
@@ -239,6 +261,7 @@ export function readAssistantSettings(storage: Pick<Storage, "getItem">): Assist
           ? parsed.rememberKey
           : isTauriSync() || isNativeCapacitorSync(),
       hostedConsent: parsed.hostedConsent === true,
+      ...(parsed.claudeCodeConsent === true ? { claudeCodeConsent: true } : {}),
     }
   } catch {
     return fallback
@@ -541,6 +564,11 @@ const PROVIDER_MAX_ATTEMPTS = 3
 const PROVIDER_RETRY_BASE_MS = 500
 const PROVIDER_RETRY_CAP_MS = 1_500
 
+/** A retry would start (and bill) another Claude run, possibly without tools. */
+function isBridgeError(error: unknown): boolean {
+  return error instanceof Error && error.message.includes(CLAUDE_BRIDGE_ERROR_MARKER)
+}
+
 /**
  * Retryable transport failures: dropped connections and server-side errors.
  * Never 4xx (the provider/relay told us no: bad key, bad model, or our own
@@ -549,7 +577,7 @@ const PROVIDER_RETRY_CAP_MS = 1_500
  */
 function isRetryableTransportError(error: unknown): boolean {
   const name = errorName(error)
-  if (name === "AbortError" || name === "TimeoutError") return false
+  if (name === "AbortError" || name === "TimeoutError" || isBridgeError(error)) return false
   if (error instanceof TypeError) return true
   const message = error instanceof Error ? error.message : typeof error === "string" ? error : ""
   return /Provider 5\d\d/.test(message)
@@ -920,6 +948,7 @@ export async function requestChatTurn(options: {
 }
 
 function isRetryableToolError(error: unknown): boolean {
+  if (isBridgeError(error)) return false
   const message = error instanceof Error ? error.message : String(error)
   return /Provider 4\d\d|tool_choice|function.?call|unsupported/i.test(message)
 }
@@ -944,8 +973,10 @@ export function isLocalBaseURL(baseURL: string): boolean {
  * Local-only providers never need it.
  */
 export function needsHostedConsent(
-  settings: Pick<AssistantSettings, "provider" | "baseURL" | "hostedConsent">,
+  settings: Pick<AssistantSettings, "provider" | "baseURL" | "hostedConsent" | "claudeCodeConsent">,
 ): boolean {
+  // The bridge is on loopback, but what it receives goes on to Anthropic.
+  if (settings.provider === CLAUDE_CODE_PROVIDER_ID) return !settings.claudeCodeConsent
   if (settings.hostedConsent) return false
   if (settings.provider === "opencode-harness") return false
   return !isLocalBaseURL(settings.baseURL)

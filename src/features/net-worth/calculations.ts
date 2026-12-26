@@ -1,8 +1,5 @@
 import type { WealthSeries, WealthSnapshot } from "@/domain/models"
-
-export const RANGE_PRESETS = ["1M", "3M", "6M", "YTD", "1Y", "All"] as const
-
-export type RangePreset = (typeof RANGE_PRESETS)[number]
+import { presetRange, type DatePreset } from "@/lib/date-ranges"
 
 export interface SeriesSummary {
   first: WealthSnapshot
@@ -33,44 +30,13 @@ function parseCalendarDate(date: string): Date {
   return new Date(Date.UTC(year, month - 1, day))
 }
 
-function toCalendarDate(date: Date): string {
-  return date.toISOString().slice(0, 10)
-}
-
-function shiftMonths(date: Date, months: number): Date {
-  const shifted = new Date(date)
-  const originalDay = shifted.getUTCDate()
-  shifted.setUTCDate(1)
-  shifted.setUTCMonth(shifted.getUTCMonth() + months)
-  const lastDay = new Date(
-    Date.UTC(shifted.getUTCFullYear(), shifted.getUTCMonth() + 1, 0),
-  ).getUTCDate()
-  shifted.setUTCDate(Math.min(originalDay, lastDay))
-  return shifted
-}
-
-export function rangeStartDate(range: RangePreset, today: string): string | undefined {
-  const date = parseCalendarDate(today)
-  switch (range) {
-    case "1M":
-      return toCalendarDate(shiftMonths(date, -1))
-    case "3M":
-      return toCalendarDate(shiftMonths(date, -3))
-    case "6M":
-      return toCalendarDate(shiftMonths(date, -6))
-    case "YTD":
-      return `${date.getUTCFullYear()}-01-01`
-    case "1Y":
-      return toCalendarDate(shiftMonths(date, -12))
-    case "All":
-      return undefined
-  }
-  return undefined
+export function rangeStartDate(range: DatePreset, today: string): string | undefined {
+  return presetRange(range, today).from || undefined
 }
 
 export function filterSnapshots(
   snapshots: readonly WealthSnapshot[],
-  range: RangePreset,
+  range: DatePreset,
   today: string,
 ): WealthSnapshot[] {
   const start = rangeStartDate(range, today)

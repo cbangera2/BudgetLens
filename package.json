@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "update:app": "git pull --ff-only && pnpm install --frozen-lockfile && pnpm build",
     "dev": "vite",
+    "assistant:claude": "node scripts/claude-bridge.mjs",
     "build": "tsc -b && vite build",
     "build:desktop": "tsc -b && vite build --base=/",
     "build:ios": "tsc -b && VITE_BASE=/ vite build && cap sync ios",
@@ -50,7 +52,7 @@
     "dexie": "4.4.4",
     "dexie-react-hooks": "4.4.0",
     "lucide-react": "1.25.0",
-    "papaparse": "5.5.4",
+    "papaparse": "5.7.2",
     "radix-ui": "1.6.4",
     "react": "19.2.8",
     "react-dom": "19.2.8",

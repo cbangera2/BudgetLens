@@ -8,7 +8,7 @@ exports from [Credit Karma Extractor](https://github.com/cbangera2/CreditKarmaEx
 Financial data stays on your device. No account system, analytics, application server, or database
 service — imported files are never uploaded.
 
-![BudgetLens overview with synthetic demo data: stat modules, filters, custom-chart builder, and the assistant button at bottom right](docs/images/budgetlens-dashboard.jpg)
+![BudgetLens overview with synthetic demo data: income, expenses and savings above a cash-flow diagram of income flowing into spending categories](docs/images/budgetlens-dashboard.jpg)
 
 _The screenshot contains invented demo data only._
 
@@ -35,6 +35,8 @@ export a JSON backup from Settings first, then restore it where you're going.
 - Import transaction CSVs, Credit Karma JSON responses (up to 20 files at once), or one versioned
   BudgetLens JSON bundle — with previews, duplicate skipping, and per-file failure isolation.
 - Import net-worth, investment, breakdown-segment, and account-source histories independently.
+- Track what each trip cost: add trips or import a trips JSON file, review the suggested
+  transactions (including travel booked ahead), and compare trips by year and destination.
 - Search, filter, sort, add, edit, and delete transactions; bulk-assign them to named groups with
   shared-cost splits.
 - Set import rules that auto-categorize matching transactions on the way in.
@@ -56,11 +58,21 @@ Transaction CSVs require `Date` and `Amount`, plus optional `Description`, `Cate
 `Date,Investment Value`; dated breakdown snapshots use `As Of,Section,Segment,Balance,Descriptor`.
 Always review the in-app preview before confirming an import.
 
+A BudgetLens JSON bundle transaction may also set `labels` (strings), `excluded: true` (left out of
+totals), and `reimbursementId` (the same text on both sides of a work reimbursement). An optional
+top-level `categoryStyles` maps a category name to `{ "color", "icon" }`.
+
 ## Privacy
 
 Storage is local to the current browser profile or app install — clearing site data removes it, so
 keep a JSON backup somewhere private. Never commit real exports, credentials, backups, or
 screenshots with personal data.
+
+## Updating
+
+- **budgetlens.cbangera.com:** an open tab offers **Reload to update** after a new release.
+- **Your own copy:** run `pnpm update:app` (pull, install and build). **Settings → About → Check for updates** tells you how far behind you are.
+- **Desktop app:** updates itself from **Settings → About**.
 
 ## Development
 

@@ -112,12 +112,34 @@ describe("transfer detection", () => {
       amountMinor: -4_250,
       accountName: "Everyday Checking",
     })
-    const rows = [transferOut(), transferIn(), grocery]
+    const rows = [transferOut({ category: null }), transferIn({ category: null }), grocery]
     const confirmed = new Set(["out", "in"])
     const totals = spendingExcludingTransfers(rows, confirmed)
     expect(totals.spendingMinor).toBe(4_250)
     expect(totals.excludedMinor).toBe(25_000)
     expect(totals.excludedCount).toBe(2)
     expect(spendingExcludingTransfers(rows, new Set()).spendingMinor).toBe(29_250)
+  })
+
+  it("never pairs a purchase or income with the other side", () => {
+    const paycheck = transferIn({ description: "Synthetic Payroll", category: "Income" })
+    const dinner = transferOut({ description: "Synthetic Diner", category: "Food & dining" })
+    expect(detectTransferPairs([dinner, transferIn()])).toHaveLength(0)
+    expect(detectTransferPairs([transferOut(), paycheck])).toHaveLength(0)
+  })
+
+  it("needs transfer wording when uncategorized amounts are only close", () => {
+    const out = transferOut({ category: null, description: "Synthetic Shop" })
+    const near = transferIn({
+      category: null,
+      description: "Synthetic Credit",
+      amountMinor: 25_040,
+    })
+    expect(detectTransferPairs([out, near])).toHaveLength(0)
+    const exact = detectTransferPairs([out, { ...near, amountMinor: 25_000 }])
+    expect(exact).toMatchObject([{ confidence: "low" }])
+    expect(detectTransferPairs([transferOut(), transferIn()])).toMatchObject([
+      { confidence: "high" },
+    ])
   })
 })

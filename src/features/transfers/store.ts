@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
 
+import { setConfirmedTransfers } from "@/domain/spending"
+
 export const TRANSFER_FLAGS_STORAGE_KEY = "budgetlens.transfers.v1"
 
 export type TransferFlag = "confirmed" | "dismissed"
@@ -39,6 +41,7 @@ export function writeTransferFlags(
   flags: TransferFlags,
   storage: Pick<Storage, "setItem" | "removeItem"> = localStorage,
 ): void {
+  setConfirmedTransfers(confirmedTransferIds(flags))
   try {
     if (Object.keys(flags).length === 0) storage.removeItem(TRANSFER_FLAGS_STORAGE_KEY)
     else storage.setItem(TRANSFER_FLAGS_STORAGE_KEY, JSON.stringify(flags))
@@ -83,12 +86,21 @@ export interface TransferFlagActions {
   clearFlag: (id: string) => void
 }
 
+/** Re-read persisted flags into the spending calculations (load, restore, wipe). */
+export function syncConfirmedTransfers(): void {
+  setConfirmedTransfers(confirmedTransferIds(readTransferFlags()))
+}
+
+syncConfirmedTransfers()
+
 export function useTransferFlags(): TransferFlagActions {
   const [flags, setFlags] = useState<TransferFlags>(() => readTransferFlags())
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key === TRANSFER_FLAGS_STORAGE_KEY) setFlags(readTransferFlags())
+      if (event.key !== TRANSFER_FLAGS_STORAGE_KEY) return
+      syncConfirmedTransfers()
+      setFlags(readTransferFlags())
     }
     window.addEventListener("storage", onStorage)
     return () => window.removeEventListener("storage", onStorage)

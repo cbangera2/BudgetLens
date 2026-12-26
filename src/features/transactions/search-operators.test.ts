@@ -158,3 +158,12 @@ describe("search operators", () => {
     expect(matchesAmountConditions(1, [])).toBe(true)
   })
 })
+
+describe("amount operator formatting", () => {
+  it("accepts spaces, commas and a dollar sign", () => {
+    for (const query of ["amount:> 100", "amount:>$100", "amount: > $100"]) {
+      expect(parseSearchQuery(query).amounts).toMatchObject([{ op: "gt", valueMinor: 10_000 }])
+    }
+    expect(parseSearchQuery("amount:>1,000").amounts).toMatchObject([{ valueMinor: 100_000 }])
+  })
+})

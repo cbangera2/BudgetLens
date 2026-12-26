@@ -20,7 +20,7 @@ test("dismiss-all confirms, clears suggestions, and undoes back", async ({ page 
   await expect(transfers.getByRole("heading", { name: "Transfers", exact: true })).toBeVisible()
   await expect(transfers.getByText("0 of 2 selected")).toBeVisible()
 
-  await transfers.getByRole("checkbox", { name: "Select all suggested transfers" }).check()
+  await transfers.getByRole("checkbox", { name: "Select all likely transfers" }).check()
   await expect(transfers.getByText("2 of 2 selected")).toBeVisible()
   await page.screenshot({ path: "/tmp/dismiss-all-before.png" })
 
@@ -35,7 +35,7 @@ test("dismiss-all confirms, clears suggestions, and undoes back", async ({ page 
 
   await expect(transfers.getByText("All detected transfers were dismissed.")).toBeVisible()
   await expect(
-    transfers.getByRole("checkbox", { name: "Select all suggested transfers" }),
+    transfers.getByRole("checkbox", { name: "Select all likely transfers" }),
   ).toHaveCount(0)
   await page.screenshot({ path: "/tmp/dismiss-all-after.png" })
 

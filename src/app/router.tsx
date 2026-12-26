@@ -8,6 +8,8 @@ import {
 } from "@tanstack/react-router"
 
 import { AppShell } from "@/app/app-shell"
+import { NotFoundPage } from "@/app/not-found"
+import { SETTINGS_SECTION_IDS, type SettingsSection } from "@/features/settings/sections"
 import { isNativeCapacitorSync } from "@/lib/isNative"
 import { isTauriSync } from "@/lib/isTauri"
 
@@ -54,6 +56,16 @@ const routes = [
   }),
   createRoute({
     getParentRoute: () => rootRoute,
+    path: "/trips",
+    component: lazyRouteComponent(() => import("@/routes/trips"), "TripsPage"),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/trips/$tripId",
+    component: lazyRouteComponent(() => import("@/routes/trip-detail"), "TripDetailPage"),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
     path: "/budgets",
     component: lazyRouteComponent(() => import("@/routes/budgets"), "BudgetsPage"),
   }),
@@ -75,6 +87,10 @@ const routes = [
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/settings",
+    validateSearch: (search: Record<string, unknown>): { section?: SettingsSection } => {
+      const section = SETTINGS_SECTION_IDS.find((id) => id === search["section"])
+      return section ? { section } : {}
+    },
     component: lazyRouteComponent(() => import("@/routes/settings"), "SettingsPage"),
   }),
 ]
@@ -92,7 +108,12 @@ const rawBase = import.meta.env.BASE_URL
 const basepath = embedded ? "/" : rawBase.replace(/\/$/, "") || "/"
 const history = embedded ? createHashHistory() : createBrowserHistory()
 
-export const router = createRouter({ routeTree, basepath, history })
+export const router = createRouter({
+  routeTree,
+  basepath,
+  history,
+  defaultNotFoundComponent: NotFoundPage,
+})
 
 declare module "@tanstack/react-router" {
   interface Register {

@@ -106,9 +106,9 @@ describe("palette ranking", () => {
   })
 
   it("orders equal fuzzy scores by title length, then registry order", () => {
-    // "go to" matches every Navigate title with the same base score; the
-    // 12-letter titles (Review, Groups) tie and fall back to registry order.
-    expect(ids("go to").slice(0, 2)).toEqual(["go-review", "go-groups"])
+    // "go to" matches every Navigate title with the same base score, so the
+    // shortest titles lead; equal lengths (Review, Groups) keep registry order.
+    expect(ids("go to").slice(0, 4)).toEqual(["go-tax", "go-bills", "go-review", "go-groups"])
   })
 
   it("matches case-insensitively and filters non-matches out", () => {

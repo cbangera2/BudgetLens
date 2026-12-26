@@ -6,10 +6,13 @@ import { useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { MenuItem } from "@/components/ui/menu"
+import { PageHeader } from "@/components/ui/page-header"
 import { repositories } from "@/db/repositories"
 import type { Transaction, TransactionGroup } from "@/domain/models"
 import type { TransactionGroupInput } from "@/domain/repositories"
 import { formatMoney } from "@/features/dashboard/format"
+import { onlyActiveTransactions } from "@/features/splits/splits"
 import { notifyDeletedWithUndo, toastDeleteFailed } from "@/lib/undo-buffer"
 
 import { calculateGroupSummary } from "./calculations"
@@ -47,7 +50,10 @@ export function GroupsPageContent() {
   }
 
   if (!data) return <output>Loading groups…</output>
-  const [groups, transactions] = data
+  const [allGroups, rows] = data
+  // Trips are groups too, but have their own page.
+  const groups = allGroups.filter((group) => !group.trip)
+  const transactions = onlyActiveTransactions(rows)
 
   const membersByGroup = new Map<string, Transaction[]>()
   for (const transaction of transactions) {
@@ -61,25 +67,21 @@ export function GroupsPageContent() {
 
   return (
     <div className="grid gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Groups</h1>
-          <p className="mt-1 text-muted-foreground">
-            Track what a vacation, project, or event really cost — including your share after
-            splitting expenses.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          {groups.some((group) => group.archived) && (
-            <Button variant="outline" onClick={() => setShowArchived((value) => !value)}>
+      <PageHeader
+        title="Groups"
+        secondaryActions={
+          groups.some((group) => group.archived) ? (
+            <MenuItem onSelect={() => setShowArchived((value) => !value)}>
               {showArchived ? "Hide archived" : "Show archived"}
-            </Button>
-          )}
+            </MenuItem>
+          ) : null
+        }
+        primaryAction={
           <Button onClick={() => setEditing("new")}>
             <Plus className="size-4" aria-hidden="true" /> New group
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {editing && (
         <GroupEditorCard

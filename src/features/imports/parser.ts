@@ -1,6 +1,7 @@
 import Papa from "papaparse"
 import { z } from "zod"
 
+import { parseCategoryStyles } from "@/domain/category-style"
 import type {
   TransactionDraft,
   WealthAccountSnapshotDraft,
@@ -12,7 +13,7 @@ import type {
   WealthSnapshotDraft,
 } from "@/domain/models"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
-import type { CsvColumnMapping } from "@/features/imports/csv-mapping"
+import { directionalColumns, type CsvColumnMapping } from "@/features/imports/csv-mapping"
 import {
   DEFAULT_IMPORT_LIMITS,
   type ImportIssue,
@@ -57,6 +58,7 @@ const budgetLensBundleSchema = z.object({
   investmentHistory: z.array(z.unknown()),
   netWorthBreakdown: z.array(z.unknown()),
   wealthAccounts: z.array(z.unknown()),
+  categoryStyles: z.unknown().optional(),
 })
 const dateSchema = z.string().transform((value, context) => {
   const trimmed = value.trim()
@@ -65,7 +67,7 @@ const dateSchema = z.string().transform((value, context) => {
   let day: number
 
   const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed)
-  const us = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(trimmed)
+  const us = /^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})$/.exec(trimmed)
   if (iso) {
     year = Number(iso[1])
     month = Number(iso[2])
@@ -74,6 +76,8 @@ const dateSchema = z.string().transform((value, context) => {
     month = Number(us[1])
     day = Number(us[2])
     year = Number(us[3])
+    // Two-digit years follow the usual bank convention.
+    if (us[3]?.length === 2) year += year < 70 ? 2000 : 1900
   } else {
     context.addIssue({ code: "custom", message: "Use YYYY-MM-DD or M/D/YYYY." })
     return z.NEVER
@@ -105,6 +109,7 @@ const moneySchema = z.string().transform((value, context) => {
   } else if (normalized.startsWith("+")) {
     normalized = normalized.slice(1)
   }
+  normalized = normalized.replace(/^\$/, "").trim()
   if (!/^\d+(\.\d{1,2})?$/.test(normalized)) {
     context.addIssue({
       code: "custom",
@@ -354,6 +359,10 @@ function parseJsonTransaction(value: unknown): TransactionDraft {
     ),
     labels,
     notes: nullable(typeof candidate.notes === "string" ? candidate.notes : undefined),
+    ...(candidate.excluded === true ? { excluded: true } : {}),
+    ...(typeof candidate.reimbursementId === "string" && candidate.reimbursementId.trim()
+      ? { reimbursementId: candidate.reimbursementId.trim() }
+      : {}),
   }
 }
 
@@ -455,6 +464,7 @@ async function parseBudgetLensBundle(
     wealth,
     wealthBreakdown,
     wealthAccounts,
+    categoryStyles: parseCategoryStyles(parsed.data.categoryStyles),
     issues,
   }
 }
@@ -610,6 +620,21 @@ function parseWealthAccount(raw: Record<string, string>): WealthAccountSnapshotD
   }
 }
 
+/** Row problems that skip one row; anything else fails the file. */
+function raggedRows(errors: readonly Papa.ParseError[]): Map<number, string> {
+  const rows = new Map<number, string>()
+  for (const error of errors) {
+    if (error.type === "FieldMismatch" && error.row !== undefined) {
+      rows.set(error.row, `Row skipped: ${error.message}.`)
+      continue
+    }
+    throw new Error(
+      `CSV parsing failed${error.row === undefined ? "" : ` near row ${error.row + 1}`}: ${error.message}`,
+    )
+  }
+  return rows
+}
+
 export async function parseImportText(
   content: string,
   sourceName: string,
@@ -619,18 +644,14 @@ export async function parseImportText(
     throw new Error(`File exceeds the ${limits.maxFileBytes.toLocaleString()} byte limit.`)
   }
   if (content.includes("\0")) throw new Error("Binary files are not supported.")
+  if (!content.trim()) throw new Error("The file is empty.")
 
   const parsed = Papa.parse<Record<string, string>>(content, {
     header: true,
     skipEmptyLines: "greedy",
     transformHeader: canonicalHeader,
   })
-  if (parsed.errors.length) {
-    const first = parsed.errors[0]!
-    throw new Error(
-      `CSV parsing failed${first.row === undefined ? "" : ` near row ${first.row + 1}`}: ${first.message}`,
-    )
-  }
+  const ragged = raggedRows(parsed.errors)
   if (!parsed.meta.fields?.length) throw new Error("The CSV file does not contain a header row.")
   if (parsed.meta.renamedHeaders && Object.keys(parsed.meta.renamedHeaders).length > 0) {
     throw new Error("CSV contains duplicate headers.")
@@ -688,8 +709,15 @@ export async function parseImportText(
   const wealthAccounts: WealthAccountSnapshotDraft[] = []
   const issues: ImportIssue[] = []
 
+  if (parsed.data.length === 0) throw new Error("The file has a header row but no data rows.")
+
   parsed.data.forEach((candidate, index) => {
     const row = index + 2
+    const mismatch = ragged.get(index)
+    if (mismatch) {
+      issues.push({ row, message: mismatch })
+      return
+    }
     const rawResult = textRowSchema.safeParse(candidate)
     if (!rawResult.success) {
       issues.push({ row, message: "Row contains an unsupported value." })
@@ -720,6 +748,26 @@ export async function parseImportText(
     wealthAccounts,
     issues,
   }
+}
+
+/** Money in minus money out, as the text the amount parser expects. */
+function signedAmount(
+  row: Record<string, string>,
+  columns: { out: string | null; in: string | null },
+): string {
+  let total: number | null = null
+  for (const [column, sign] of [
+    [columns.out, -1],
+    [columns.in, 1],
+  ] as const) {
+    const cell = column ? (row[column]?.trim() ?? "") : ""
+    if (!cell) continue
+    const value = moneySchema.safeParse(cell)
+    // Leave the cell as written so the row reports why it is invalid.
+    if (!value.success) return cell
+    total = (total ?? 0) + sign * Math.abs(value.data)
+  }
+  return total === null ? "" : (total / 100).toFixed(2)
 }
 
 const MAPPED_FIELD_TARGETS: Record<string, TransactionField> = {
@@ -769,18 +817,14 @@ export async function parseImportTextWithMapping(
     throw new Error(`File exceeds the ${limits.maxFileBytes.toLocaleString()} byte limit.`)
   }
   if (content.includes("\0")) throw new Error("Binary files are not supported.")
+  if (!content.trim()) throw new Error("The file is empty.")
 
   const parsed = Papa.parse<Record<string, string>>(content, {
     header: true,
     skipEmptyLines: "greedy",
     transformHeader: canonicalHeader,
   })
-  if (parsed.errors.length) {
-    const first = parsed.errors[0]!
-    throw new Error(
-      `CSV parsing failed${first.row === undefined ? "" : ` near row ${first.row + 1}`}: ${first.message}`,
-    )
-  }
+  const ragged = raggedRows(parsed.errors)
   if (!parsed.meta.fields?.length) throw new Error("The CSV file does not contain a header row.")
   if (parsed.meta.renamedHeaders && Object.keys(parsed.meta.renamedHeaders).length > 0) {
     throw new Error("CSV contains duplicate headers.")
@@ -801,18 +845,37 @@ export async function parseImportTextWithMapping(
     mapping.set(canonical, MAPPED_FIELD_TARGETS[field]!)
   }
 
+  const amountColumn = canonicalHeader(columnMapping.amount ?? "")
+  const columns = directionalColumns(amountColumn, fields)
+  // A lone column that already carries signs is an ordinary signed amount.
+  const signed =
+    columns !== null &&
+    (columns.out === null || columns.in === null) &&
+    parsed.data.some((row) => /^\s*[$]?\s*[-(]/.test(row[amountColumn] ?? ""))
+  const directional = signed ? null : columns
+
   const transactions: TransactionDraft[] = []
   const issues: ImportIssue[] = []
 
+  if (parsed.data.length === 0) throw new Error("The file has a header row but no data rows.")
+
   parsed.data.forEach((candidate, index) => {
     const row = index + 2
+    const mismatch = ragged.get(index)
+    if (mismatch) {
+      issues.push({ row, message: mismatch })
+      return
+    }
     const rawResult = textRowSchema.safeParse(candidate)
     if (!rawResult.success) {
       issues.push({ row, message: "Row contains an unsupported value." })
       return
     }
     try {
-      transactions.push(parseTransaction(rawResult.data, mapping))
+      const raw = directional
+        ? { ...rawResult.data, [amountColumn]: signedAmount(rawResult.data, directional) }
+        : rawResult.data
+      transactions.push(parseTransaction(raw, mapping))
     } catch (error) {
       issues.push({ row, message: error instanceof Error ? error.message : "Invalid row." })
     }

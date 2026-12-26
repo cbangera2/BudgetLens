@@ -1,5 +1,5 @@
 import type { BudgetGoal, IsoDate, Transaction } from "@/domain/models"
-import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
+import { incomeAmountMinor, spendingAmountMinor } from "@/domain/spending"
 import type { SubscriptionSummary } from "@/features/subscriptions/detect"
 
 /**
@@ -145,11 +145,7 @@ export function calculateSafeToSpend(input: CalculateSafeToSpendInput): SafeToSp
   let incomeMinor = 0
   for (const transaction of input.transactions) {
     if (transaction.date < monthStart || transaction.date > today) continue
-    const signed = normalizeTransactionAmountMinor(
-      transaction.amountMinor,
-      transaction.transactionType,
-    )
-    if (signed > 0) incomeMinor += signed
+    incomeMinor += incomeAmountMinor(transaction)
   }
 
   const bills = input.subscriptions.flatMap((subscription) =>
@@ -181,11 +177,7 @@ export function calculateSafeToSpend(input: CalculateSafeToSpendInput): SafeToSp
     let spendMinor = 0
     for (const transaction of input.transactions) {
       if (transaction.date < windowStart || transaction.date > today) continue
-      const signed = normalizeTransactionAmountMinor(
-        transaction.amountMinor,
-        transaction.transactionType,
-      )
-      if (signed < 0) spendMinor += Math.abs(signed)
+      spendMinor += spendingAmountMinor(transaction)
     }
     trailingDailySpendMinor = spendMinor / SAFE_TO_SPEND_TRAILING_LOOKBACK_DAYS
     dailyBurnMinor = trailingDailySpendMinor

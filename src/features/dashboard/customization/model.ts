@@ -1,20 +1,63 @@
 import { arrayMove } from "@dnd-kit/sortable"
 
-import { DASHBOARD_MODULE_IDS, isDashboardModuleId, type DashboardModuleId } from "./catalog"
+import {
+  DASHBOARD_MODULE_IDS,
+  isDashboardModuleId,
+  type DashboardModuleId,
+  type DashboardModuleSpan,
+} from "./catalog"
 
 export const DASHBOARD_CUSTOMIZATION_STORAGE_KEY = "budgetlens.dashboard.customization.v2"
 
 export interface DashboardCustomization {
-  version: 2
+  version: 4
   order: DashboardModuleId[]
   hidden: DashboardModuleId[]
   removed: DashboardModuleId[]
+  /** Width chosen per module, where it differs from the catalog. */
+  spans?: Partial<Record<DashboardModuleId, DashboardModuleSpan>>
 }
 
+/** Modules that start hidden: they repeat another one or are rarely wanted. */
+const HIDDEN_BY_DEFAULT: readonly DashboardModuleId[] = [
+  "forecast",
+  "insights",
+  "customCharts",
+  "totals",
+  "imports",
+  "yearReview",
+]
+
+// Hidden by default in version 3; a layout still matching it was never changed.
+const PREVIOUS_HIDDEN = [
+  "budgetGoals",
+  "customCharts",
+  "forecast",
+  "imports",
+  "insights",
+  "netWorth",
+  "totals",
+  "yearReview",
+]
+
+// The default order before version 3, when every module was shown.
+const PREVIOUS_DEFAULT_ORDER = [
+  "metrics",
+  "customCharts",
+  "categories",
+  "totals",
+  "monthlyTrends",
+  "transactions",
+  "budgetGoals",
+  "imports",
+  "netWorth",
+  "yearReview",
+].join()
+
 export const defaultDashboardCustomization: DashboardCustomization = {
-  version: 2,
+  version: 4,
   order: [...DASHBOARD_MODULE_IDS],
-  hidden: [],
+  hidden: [...HIDDEN_BY_DEFAULT],
   removed: [],
 }
 
@@ -25,17 +68,63 @@ function uniqueModuleIds(value: unknown): DashboardModuleId[] {
 
 export function normalizeDashboardCustomization(value: unknown): DashboardCustomization {
   if (!value || typeof value !== "object") return defaultDashboardCustomization
-  const candidate = value as Partial<DashboardCustomization>
+  const candidate = value as Partial<Omit<DashboardCustomization, "version">> & {
+    version?: number
+  }
+  // A layout saved by version 2 that was never changed moves to the new default.
+  if (
+    candidate.version === 2 &&
+    !candidate.hidden?.length &&
+    !candidate.removed?.length &&
+    candidate.order?.join() === PREVIOUS_DEFAULT_ORDER
+  ) {
+    return defaultDashboardCustomization
+  }
+  if (
+    candidate.version === 3 &&
+    !candidate.removed?.length &&
+    !candidate.spans &&
+    candidate.hidden?.length === PREVIOUS_HIDDEN.length &&
+    PREVIOUS_HIDDEN.join() === candidate.hidden.toSorted().join()
+  ) {
+    return defaultDashboardCustomization
+  }
   const removed = uniqueModuleIds(candidate.removed)
   const ordered = uniqueModuleIds(candidate.order).filter((id) => !removed.includes(id))
   const order = [
     ...ordered,
     ...DASHBOARD_MODULE_IDS.filter((id) => !removed.includes(id) && !ordered.includes(id)),
   ]
+  // Layouts saved before the cash flow diagram get it near the top, not last.
+  if (!ordered.includes("cashflow") && !removed.includes("cashflow")) {
+    order.splice(order.indexOf("cashflow"), 1)
+    order.splice(order.indexOf("metrics") + 1, 0, "cashflow")
+  }
+  // Layouts saved before Safe to spend was a module keep it beside the metrics.
+  if (!ordered.includes("safeToSpend") && !removed.includes("safeToSpend")) {
+    order.splice(order.indexOf("safeToSpend"), 1)
+    order.splice(order.indexOf("metrics") + 1, 0, "safeToSpend")
+  }
+  for (const id of ["calendar", "categoryMonths"] as const) {
+    if (ordered.includes(id) || removed.includes(id) || !order.includes("categories")) continue
+    order.splice(order.indexOf(id), 1)
+    order.splice(order.indexOf("categories") + 1, 0, id)
+  }
   const hidden = uniqueModuleIds(candidate.hidden).filter(
     (id) => !removed.includes(id) && order.includes(id),
   )
-  return { version: 2, order, hidden, removed }
+  const spans = Object.fromEntries(
+    Object.entries(candidate.spans ?? {}).filter(
+      ([id, span]) => isDashboardModuleId(id) && (span === "half" || span === "full"),
+    ),
+  )
+  return {
+    version: 4,
+    order,
+    hidden,
+    removed,
+    ...(Object.keys(spans).length > 0 ? { spans } : {}),
+  }
 }
 
 export function moveDashboardModule(

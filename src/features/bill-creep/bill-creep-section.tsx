@@ -12,14 +12,17 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { repositories } from "@/db/repositories"
 import type { Transaction } from "@/domain/models"
+import { maskMoney } from "@/lib/money"
 
 import { type BillCreep, detectBillCreep } from "./creep"
 import { ensureCreepStoreSync } from "./creep-notifications"
 import { dismissCreepKey, loadDismissedCreepKeys, restoreCreepKey } from "./dismissals"
 
 function formatMoney(amountMinor: number): string {
-  return new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(
-    amountMinor / 100,
+  return maskMoney(
+    new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(
+      amountMinor / 100,
+    ),
   )
 }
 
@@ -27,7 +30,9 @@ function CreepRow({ creep, onDismiss }: { creep: BillCreep; onDismiss: (key: str
   return (
     <li key={creep.key} className="flex items-center justify-between gap-4 py-3 text-sm">
       <span>
-        <span className="block font-medium">{creep.displayName}</span>
+        <span data-private-name className="block font-medium">
+          {creep.displayName}
+        </span>
         <span className="text-xs text-muted-foreground">
           {formatMoney(creep.baselineMinor)} → {formatMoney(creep.latestMinor)} · +{creep.deltaPct}%
           (+{formatMoney(creep.deltaMinor)}) · since {creep.firstSeenDate}
@@ -111,7 +116,9 @@ export function BillCreepSection({
               <ul className="mt-2 grid gap-1">
                 {dismissedCreeps.map((creep) => (
                   <li key={creep.key} className="flex items-center justify-between gap-2 text-sm">
-                    <span className="min-w-0 flex-1 truncate">{creep.displayName}</span>
+                    <span data-private-name className="min-w-0 flex-1 truncate">
+                      {creep.displayName}
+                    </span>
                     <Button
                       type="button"
                       size="sm"

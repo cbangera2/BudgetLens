@@ -57,7 +57,8 @@ function stripQuotes(value: string): string {
 // Matches one operator token at the start of the query or after whitespace,
 // so `giftamount:>100` stays plain text. Quoted values may contain spaces;
 // unquoted values run to the next whitespace.
-const OPERATOR_PATTERN = /(?:^|\s)(amount|merchant|cat|category)\s*:\s*("[^"]*"|'[^']*'|\S*)/gi
+const OPERATOR_PATTERN =
+  /(?:^|\s)(amount|merchant|cat|category)\s*:\s*("[^"]*"|'[^']*'|(?:>=|<=|>|<|=)\s+\S+|\S*)/gi
 const AMOUNT_VALUE_PATTERN = /^(>=|<=|>|<|=)?\s*(-?\d+(?:\.\d+)?)$/
 const DECIMAL_PATTERN = /^(-?)(\d+)(?:\.(\d+))?$/
 
@@ -114,7 +115,8 @@ export function parseSearchQuery(input: string): ParsedSearch {
     const key = name.toLowerCase()
     const value = stripQuotes(rawValue.trim()).trim()
     if (key === "amount") {
-      const parsed = AMOUNT_VALUE_PATTERN.exec(value)
+      // "$1,000" means 1000.
+      const parsed = AMOUNT_VALUE_PATTERN.exec(value.replace(/[$,]/g, ""))
       if (!parsed || amounts.length >= MAX_CONDITIONS) return match
       const op = toComparison(parsed[1])
       const valueMinor = parseDollarsToMinor(parsed[2] ?? "")

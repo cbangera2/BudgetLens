@@ -14,7 +14,15 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
-import { ArrowDown, ArrowUp, EyeOff, GripVertical, Trash2 } from "lucide-react"
+import {
+  ArrowDown,
+  ArrowUp,
+  EyeOff,
+  GripVertical,
+  Maximize2,
+  Minimize2,
+  Trash2,
+} from "lucide-react"
 import { useState, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -62,6 +70,7 @@ function SortableDashboardItem({
 }: SortableDashboardItemProps) {
   const [confirmingRemoval, setConfirmingRemoval] = useState(false)
   const module = getDashboardModule(id)
+  const span = customization.spans?.[id] ?? module.defaultSpan
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id,
     disabled: !editing,
@@ -71,7 +80,7 @@ function SortableDashboardItem({
     <article
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`min-w-0 ${module.defaultSpan === "full" ? "md:col-span-2" : ""} ${isDragging ? "relative z-10 opacity-70" : ""}`}
+      className={`min-w-0 ${span === "full" ? "md:col-span-2" : ""} ${isDragging ? "relative z-10 opacity-70" : ""}`}
       aria-label={`${module.title} dashboard module`}
     >
       {editing && (
@@ -106,6 +115,22 @@ function SortableDashboardItem({
             onClick={() => onCustomizationChange(moveDashboardModule(customization, id, 1))}
           >
             <ArrowDown className="size-4" />
+          </Button>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="max-md:hidden"
+            aria-label={`${module.title} full width`}
+            aria-pressed={span === "full"}
+            onClick={() =>
+              onCustomizationChange({
+                ...customization,
+                spans: { ...customization.spans, [id]: span === "full" ? "half" : "full" },
+              })
+            }
+          >
+            {span === "full" ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
           </Button>
           <Button
             type="button"
@@ -191,7 +216,7 @@ export function SortableDashboard({
       <SortableContext items={visible} strategy={verticalListSortingStrategy}>
         <section
           aria-label="Customizable dashboard modules"
-          className={`grid grid-cols-1 gap-6 md:grid-cols-2 ${className}`}
+          className={`grid grid-cols-1 gap-(--page-gap) md:grid-cols-2 ${className}`}
         >
           {visible.map((id, index) => {
             const module = getDashboardModule(id)

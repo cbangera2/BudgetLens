@@ -41,7 +41,7 @@ test("receipt photos attach to a transaction and are removed with it", async ({ 
     await activateButton(page.getByRole("button", { name: `Edit ${description}`, exact: true }))
     const editDialog = page.getByRole("dialog", { name: `Edit ${description}` })
     await expect(editDialog).toBeVisible()
-    await expect(editDialog.getByText(/excluded from JSON backups/)).toBeVisible()
+    await expect(editDialog.getByText(/JSON backups include them/)).toBeVisible()
 
     await editDialog.getByLabel("Add receipt photo").setInputFiles(filePath)
     await expect(editDialog.getByRole("img", { name: "Receipt 1" })).toBeVisible()
@@ -67,8 +67,15 @@ test("receipt photos attach to a transaction and are removed with it", async ({ 
     await activateButton(deleteDialog.getByRole("button", { name: "Delete", exact: true }))
     await expect(page.getByRole("rowheader", { name: description })).toHaveCount(0)
 
-    const sidecarAfter = await page.evaluate((key) => window.localStorage.getItem(key), SIDECAR_KEY)
-    expect(sidecarAfter === null || sidecarAfter === "{}").toBe(true)
+    // Receipts are kept until the Undo window closes, then removed.
+    await expect
+      .poll(
+        async () => page.evaluate((key) => window.localStorage.getItem(key) ?? "{}", SIDECAR_KEY),
+        {
+          timeout: 15_000,
+        },
+      )
+      .toBe("{}")
 
     const remaining = await page.evaluate(async () => {
       const files: string[] = []

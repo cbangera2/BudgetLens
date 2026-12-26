@@ -1,3 +1,4 @@
+import "@/features/transfers/store"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 

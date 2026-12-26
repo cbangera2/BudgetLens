@@ -1,5 +1,6 @@
 import type { Transaction } from "@/domain/models"
-import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
+import { incomeAmountMinor, spendingAmountMinor } from "@/domain/spending"
+import { maskMoney } from "@/lib/money"
 
 export interface CloseMonthSummary {
   month: string
@@ -14,8 +15,10 @@ export interface CloseMonthSummary {
 }
 
 export function formatCloseMoney(amountMinor: number): string {
-  return new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(
-    amountMinor / 100,
+  return maskMoney(
+    new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(
+      amountMinor / 100,
+    ),
   )
 }
 
@@ -45,18 +48,12 @@ export function summarizeCloseMonth(
   for (const transaction of transactions) {
     if (!transaction.date.startsWith(month)) continue
     transactionCount += 1
-    const signed = normalizeTransactionAmountMinor(
-      transaction.amountMinor,
-      transaction.transactionType,
-    )
-    if (signed > 0) {
-      incomeMinor += signed
-    } else if (signed < 0) {
-      const magnitude = Math.abs(signed)
-      expenseMinor += magnitude
-      const category = categoryOf(transaction)
-      byCategory.set(category, (byCategory.get(category) ?? 0) + magnitude)
-    }
+    incomeMinor += incomeAmountMinor(transaction)
+    const magnitude = spendingAmountMinor(transaction)
+    if (magnitude === 0) continue
+    expenseMinor += magnitude
+    const category = categoryOf(transaction)
+    byCategory.set(category, (byCategory.get(category) ?? 0) + magnitude)
   }
 
   const savingsMinor = incomeMinor - expenseMinor
@@ -117,14 +114,6 @@ export function previousCloseMonth(month: string): string {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`
 }
 
-function expenseMinorOf(transaction: Transaction): number {
-  const signed = normalizeTransactionAmountMinor(
-    transaction.amountMinor,
-    transaction.transactionType,
-  )
-  return signed < 0 ? Math.abs(signed) : 0
-}
-
 function categoryTotalsFor(
   transactions: readonly Transaction[],
   month: string,
@@ -132,7 +121,7 @@ function categoryTotalsFor(
   const totals = new Map<string, number>()
   for (const transaction of transactions) {
     if (!transaction.date.startsWith(month)) continue
-    const amount = expenseMinorOf(transaction)
+    const amount = spendingAmountMinor(transaction)
     if (amount <= 0) continue
     const category = categoryOf(transaction)
     totals.set(category, (totals.get(category) ?? 0) + amount)

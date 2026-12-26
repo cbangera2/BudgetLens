@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react"
 
-import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { DateRangeSelect } from "@/components/ui/date-range-select"
+import { Disclosure } from "@/components/ui/disclosure"
+import { PageHeader } from "@/components/ui/page-header"
 import type {
   WealthAccountSnapshot,
   WealthBreakdownSnapshot,
@@ -24,13 +26,15 @@ import {
   buildChartPoints,
   daysSince,
   filterSnapshots,
-  RANGE_PRESETS,
   rangeStartDate,
-  type RangePreset,
   type SeriesSummary,
   summarizeWealth,
 } from "@/features/net-worth/calculations"
 import { withBase } from "@/features/transactions/links"
+import type { DatePreset } from "@/lib/date-ranges"
+import { maskMoney } from "@/lib/money"
+
+import { WealthHistoryTable } from "./wealth-history-table"
 
 const STALE_AFTER_DAYS = 45
 const EMPTY_BREAKDOWN: readonly WealthBreakdownSnapshot[] = []
@@ -49,11 +53,13 @@ function localeDate(date: string, locale?: string): string {
 }
 
 function currency(valueMinor: number, locale?: string): string {
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 2,
-  }).format(valueMinor / 100)
+  return maskMoney(
+    new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: "USD",
+      maximumFractionDigits: 2,
+    }).format(valueMinor / 100),
+  )
 }
 
 const wealthChartSettings: ChartPresentationSettings = {
@@ -181,7 +187,7 @@ export function NetWorthDashboard({
   today = currentCalendarDate(),
   locale,
 }: NetWorthDashboardProps) {
-  const [range, setRange] = useState<RangePreset>("1Y")
+  const [range, setRange] = useState<DatePreset>("365D")
   const { goal, save: saveGoal, clear: clearGoal } = useNetWorthGoal()
   const filtered = useMemo(
     () => filterSnapshots(snapshots, range, today),
@@ -297,14 +303,7 @@ export function NetWorthDashboard({
   if (snapshots.length === 0 && breakdown.length === 0 && accounts.length === 0) {
     return (
       <section className="space-y-4" aria-labelledby="net-worth-title">
-        <div>
-          <h1 id="net-worth-title" className="text-3xl font-semibold tracking-tight">
-            Net worth
-          </h1>
-          <p className="mt-1 text-muted-foreground">
-            Track net worth, investments, asset and debt segments, and available account balances.
-          </p>
-        </div>
+        <PageHeader title="Net worth" titleId="net-worth-title" />
         <Card>
           <CardHeader>
             <CardTitle>No wealth history yet</CardTitle>
@@ -328,29 +327,9 @@ export function NetWorthDashboard({
 
   return (
     <section className="space-y-6" aria-labelledby="net-worth-title">
-      <div>
-        <h1 id="net-worth-title" className="text-3xl font-semibold tracking-tight">
-          Net worth
-        </h1>
-        <p className="mt-1 text-muted-foreground">
-          Track net worth, investments, asset and debt segments, and available account balances.
-        </p>
-      </div>
-
-      <div className="flex flex-wrap gap-2" aria-label="Date range">
-        {RANGE_PRESETS.map((preset) => (
-          <Button
-            key={preset}
-            type="button"
-            size="sm"
-            variant={range === preset ? "default" : "outline"}
-            aria-pressed={range === preset}
-            onClick={() => setRange(preset)}
-          >
-            {preset}
-          </Button>
-        ))}
-      </div>
+      <PageHeader title="Net worth" titleId="net-worth-title">
+        <DateRangeSelect value={range} onChange={setRange} />
+      </PageHeader>
 
       {filtered.length === 0 && filteredBreakdown.length === 0 && filteredAccounts.length === 0 ? (
         <Card>
@@ -403,15 +382,6 @@ export function NetWorthDashboard({
                   </p>
                 )}
               </div>
-
-              <GoalPanel
-                snapshots={filtered}
-                today={today}
-                {...(locale === undefined ? {} : { locale })}
-                goal={goal}
-                onSave={(next) => saveGoal(next)}
-                onClear={clearGoal}
-              />
 
               <EditableChartRenderer
                 key={goal ? "wealth-history-with-goal" : "wealth-history"}
@@ -474,14 +444,8 @@ export function NetWorthDashboard({
                 initialSettings={breakdownChartSettings}
               />
 
-              <Card>
-                <CardHeader>
-                  <CardTitle>Latest segment breakdown</CardTitle>
-                  <CardDescription>
-                    Current imported totals by asset and debt segment.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="overflow-x-auto">
+              <Disclosure title="Latest segment breakdown">
+                <div className="relative overflow-x-auto">
                   <table className="w-full border-collapse text-sm">
                     <thead>
                       <tr className="border-b text-left">
@@ -509,8 +473,8 @@ export function NetWorthDashboard({
                       ))}
                     </tbody>
                   </table>
-                </CardContent>
-              </Card>
+                </div>
+              </Disclosure>
             </>
           ) : null}
 
@@ -525,14 +489,8 @@ export function NetWorthDashboard({
                 metrics={accountMetrics}
                 initialSettings={accountChartSettings}
               />
-              <Card>
-                <CardHeader>
-                  <CardTitle>Latest account sources</CardTitle>
-                  <CardDescription>
-                    Detailed sources Credit Karma exposes for cash, investments, and property.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="overflow-x-auto">
+              <Disclosure title="Latest account sources">
+                <div className="relative overflow-x-auto">
                   <table className="w-full border-collapse text-sm">
                     <thead>
                       <tr className="border-b text-left">
@@ -546,7 +504,9 @@ export function NetWorthDashboard({
                       {latestAccounts.map((snapshot) => (
                         <tr key={snapshot.id} className="border-b last:border-0">
                           <td className="p-3 capitalize">{snapshot.accountType}</td>
-                          <td className="p-3">{snapshot.sourceLabel}</td>
+                          <td data-private-name className="p-3">
+                            {snapshot.sourceLabel}
+                          </td>
                           <td className="p-3 text-right tabular-nums">
                             {currency(snapshot.valueMinor, locale)}
                           </td>
@@ -557,51 +517,42 @@ export function NetWorthDashboard({
                       ))}
                     </tbody>
                   </table>
-                </CardContent>
-              </Card>
+                </div>
+              </Disclosure>
             </>
           ) : null}
 
           {filtered.length > 0 ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>Accessible wealth history</CardTitle>
-                <CardDescription>All observations in the selected range.</CardDescription>
-              </CardHeader>
-              <CardContent className="overflow-x-auto">
-                <table className="w-full border-collapse text-sm">
-                  <caption className="sr-only">
-                    Net worth and investment values by observation date
-                  </caption>
-                  <thead>
-                    <tr className="border-b text-left">
-                      <th className="p-3 font-medium">Date</th>
-                      <th className="p-3 text-right font-medium">Net worth</th>
-                      <th className="p-3 text-right font-medium">Investments</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {chartPoints.map((point) => (
-                      <tr key={point.date} className="border-b last:border-0">
-                        <th scope="row" className="p-3 text-left font-normal">
-                          {localeDate(point.date, locale)}
-                        </th>
-                        <td className="p-3 text-right tabular-nums">
-                          {point.netWorth === undefined
-                            ? "—"
-                            : currency(point.netWorth * 100, locale)}
-                        </td>
-                        <td className="p-3 text-right tabular-nums">
-                          {point.investment === undefined
-                            ? "—"
-                            : currency(point.investment * 100, locale)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </CardContent>
-            </Card>
+            <>
+              <Disclosure title="Accessible wealth history">
+                <WealthHistoryTable
+                  points={chartPoints}
+                  formatDate={(date) => localeDate(date, locale)}
+                  formatValue={(value) => currency(value * 100, locale)}
+                />
+              </Disclosure>
+              {goal ? (
+                <GoalPanel
+                  snapshots={filtered}
+                  today={today}
+                  {...(locale === undefined ? {} : { locale })}
+                  goal={goal}
+                  onSave={(next) => saveGoal(next)}
+                  onClear={clearGoal}
+                />
+              ) : (
+                <Disclosure title="Set a net-worth goal">
+                  <GoalPanel
+                    snapshots={filtered}
+                    today={today}
+                    {...(locale === undefined ? {} : { locale })}
+                    goal={goal}
+                    onSave={(next) => saveGoal(next)}
+                    onClear={clearGoal}
+                  />
+                </Disclosure>
+              )}
+            </>
           ) : null}
         </>
       )}

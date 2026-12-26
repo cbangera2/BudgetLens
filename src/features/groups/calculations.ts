@@ -1,5 +1,6 @@
 import type { Transaction, TransactionGroup } from "@/domain/models"
 import { effectiveTransactionAmountMinor } from "@/domain/models"
+import { countsInTotals } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 
 export interface GroupCategorySlice {
@@ -83,7 +84,8 @@ export function calculateGroupSummary(
   const byCategoryMap = new Map<string, number>()
   const dailySpend = new Map<string, number>()
 
-  for (const member of members) {
+  const counted = members.filter(countsInTotals)
+  for (const member of counted) {
     const raw = normalizeTransactionAmountMinor(member.amountMinor, member.transactionType)
     const effective = groupContributionMinor(member)
     if (member.shared) sharedCount += 1
@@ -122,7 +124,7 @@ export function calculateGroupSummary(
       share: effectiveExpenseMinor > 0 ? slice.amountMinor / effectiveExpenseMinor : 0,
     }))
 
-  const topExpenses = members
+  const topExpenses = counted
     .filter(
       (member) => normalizeTransactionAmountMinor(member.amountMinor, member.transactionType) < 0,
     )

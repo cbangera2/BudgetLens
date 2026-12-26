@@ -5,12 +5,15 @@ import { useEffect, useMemo, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { repositories } from "@/db/repositories"
 import type { Transaction } from "@/domain/models"
 import { effectiveTransactionAmountMinor } from "@/domain/models"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
+import { CategoryName } from "@/features/categories/category-icon"
 import { formatMoney } from "@/features/dashboard/format"
 import { ReceiptSection } from "@/features/receipts/receipt-section"
+import { TotalsCard } from "@/features/reimbursement/totals-card"
 import { SplitDialog } from "@/features/splits/split-dialog"
 import { splitTransaction, unsplitTransaction } from "@/features/splits/split-operations"
 import {
@@ -116,7 +119,7 @@ export function TransactionDetailPageContent({ transactionId }: { transactionId:
               <ArrowLeft className="size-4" aria-hidden="true" /> Transactions
             </Link>
           </Button>
-          <h1 className="text-3xl font-semibold tracking-tight">Transaction not found</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Transaction not found</h1>
           <p className="mt-1 text-muted-foreground">
             This transaction no longer exists. It may have been deleted or imported in another
             browser profile.
@@ -155,7 +158,9 @@ export function TransactionDetailPageContent({ transactionId }: { transactionId:
               <ArrowLeft className="size-4" aria-hidden="true" /> Transactions
             </Link>
           </Button>
-          <h1 className="text-3xl font-semibold tracking-tight">{transaction.description}</h1>
+          <h1 data-private-name className="text-2xl font-semibold tracking-tight">
+            {transaction.description}
+          </h1>
           <p className="mt-1 text-muted-foreground">
             {transaction.date} · {formatMoney(normalized)}
             {effective !== normalized ? ` · your share ${formatMoney(effective)}` : ""}
@@ -232,6 +237,7 @@ export function TransactionDetailPageContent({ transactionId }: { transactionId:
             <p className="font-medium">
               Part of{" "}
               <Link
+                data-private-name
                 to="/transactions/$transactionId"
                 params={{ transactionId: splitParent.id }}
                 className="text-primary underline underline-offset-4"
@@ -255,6 +261,7 @@ export function TransactionDetailPageContent({ transactionId }: { transactionId:
               {splitChildren.map((child) => (
                 <li key={child.id} className="flex items-center justify-between gap-4 py-2">
                   <Link
+                    data-private-name
                     to="/transactions/$transactionId"
                     params={{ transactionId: child.id }}
                     className="font-medium text-primary underline underline-offset-4"
@@ -262,7 +269,7 @@ export function TransactionDetailPageContent({ transactionId }: { transactionId:
                     {child.description}
                   </Link>
                   <span className="text-muted-foreground">
-                    {child.category ?? "Uncategorized"} ·{" "}
+                    <CategoryName category={child.category} /> ·{" "}
                     <span className="font-medium text-foreground tabular-nums">
                       {formatMoney(
                         normalizeTransactionAmountMinor(child.amountMinor, child.transactionType),
@@ -295,6 +302,7 @@ export function TransactionDetailPageContent({ transactionId }: { transactionId:
               <dt className="text-muted-foreground">Merchant</dt>
               <dd className="font-medium">
                 <Link
+                  data-private-name
                   to="/transactions"
                   search={{ merchant: transaction.description }}
                   className="text-primary underline underline-offset-4"
@@ -312,10 +320,10 @@ export function TransactionDetailPageContent({ transactionId }: { transactionId:
                     search={{ category: transaction.category }}
                     className="text-primary underline underline-offset-4"
                   >
-                    {transaction.category}
+                    <CategoryName category={transaction.category} />
                   </Link>
                 ) : (
-                  <span className="text-muted-foreground">Uncategorized</span>
+                  <CategoryName category={null} className="text-muted-foreground" />
                 )}
               </dd>
             </div>
@@ -324,6 +332,7 @@ export function TransactionDetailPageContent({ transactionId }: { transactionId:
               <dd className="font-medium">
                 {transaction.accountName ? (
                   <Link
+                    data-private-name
                     to="/transactions"
                     search={{ account: transaction.accountName }}
                     className="text-primary underline underline-offset-4"
@@ -383,6 +392,8 @@ export function TransactionDetailPageContent({ transactionId }: { transactionId:
         </CardContent>
       </Card>
 
+      <TotalsCard transaction={transaction} transactions={allTransactions} />
+
       <Card>
         <CardHeader>
           <CardTitle>Receipts</CardTitle>
@@ -427,127 +438,94 @@ export function TransactionDetailPageContent({ transactionId }: { transactionId:
       </Card>
 
       {editing && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-foreground/35 p-4 backdrop-blur-[2px]"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setEditing(false)
-          }}
-        >
-          <dialog
-            open
-            aria-modal="true"
-            aria-labelledby="transaction-form-title"
-            className="relative m-0 max-h-[calc(100vh-2rem)] w-full max-w-3xl overflow-y-auto rounded-2xl border bg-background p-0 text-foreground shadow-2xl"
-          >
-            <Card className="border-0 shadow-none">
-              <CardHeader className="pr-16">
-                <CardTitle id="transaction-form-title">Edit {transaction.description}</CardTitle>
-                <CardDescription>
-                  Expenses use negative amounts; income and refunds use positive amounts.
-                </CardDescription>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="absolute top-4 right-4"
-                  aria-label="Close transaction form"
-                  onClick={() => setEditing(false)}
-                >
-                  <X className="size-4" />
-                </Button>
-              </CardHeader>
-              <CardContent>
-                <TransactionForm
-                  key={transaction.id}
-                  transaction={transaction}
-                  groups={groups}
-                  fieldOptions={{
-                    category: unique(allTransactions, "category"),
-                    transactionType: unique(allTransactions, "transactionType"),
-                    accountName: unique(allTransactions, "accountName"),
-                    accountType: unique(allTransactions, "accountType"),
-                    provider: unique(allTransactions, "provider"),
-                  }}
-                  onSubmit={async (draft) => {
-                    await repositories.transactions.update(transaction.id, draft)
-                    setEditing(false)
-                  }}
-                  onCancel={() => setEditing(false)}
-                />
-              </CardContent>
-            </Card>
-          </dialog>
-        </div>
+        <Dialog size="md" onClose={() => setEditing(false)}>
+          <Card className="border-0 shadow-none">
+            <CardHeader className="pr-16">
+              <DialogTitle asChild>
+                <CardTitle>Edit {transaction.description}</CardTitle>
+              </DialogTitle>
+              <CardDescription>
+                Expenses use negative amounts; income and refunds use positive amounts.
+              </CardDescription>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="absolute top-4 right-4"
+                aria-label="Close transaction form"
+                onClick={() => setEditing(false)}
+              >
+                <X className="size-4" />
+              </Button>
+            </CardHeader>
+            <CardContent>
+              <TransactionForm
+                key={transaction.id}
+                transaction={transaction}
+                groups={groups}
+                fieldOptions={{
+                  category: unique(allTransactions, "category"),
+                  transactionType: unique(allTransactions, "transactionType"),
+                  accountName: unique(allTransactions, "accountName"),
+                  accountType: unique(allTransactions, "accountType"),
+                  provider: unique(allTransactions, "provider"),
+                }}
+                onSubmit={async (draft) => {
+                  await repositories.transactions.update(transaction.id, draft)
+                  setEditing(false)
+                }}
+                onCancel={() => setEditing(false)}
+              />
+            </CardContent>
+          </Card>
+        </Dialog>
       )}
 
       {splitting && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-foreground/35 p-4 backdrop-blur-[2px]"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setSplitting(false)
-          }}
-        >
-          <dialog
-            open
-            aria-modal="true"
-            aria-labelledby="split-form-title"
-            className="relative m-0 max-h-[calc(100vh-2rem)] w-full max-w-3xl overflow-y-auto rounded-2xl border bg-background p-0 text-foreground shadow-2xl"
-          >
-            <Card className="border-0 shadow-none">
-              <CardHeader className="pr-16">
-                <CardTitle id="split-form-title">Split {transaction.description}</CardTitle>
-                <CardDescription>
-                  One part per category; amounts must total {formatMoney(normalized)}.
-                </CardDescription>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="absolute top-4 right-4"
-                  aria-label="Close split form"
-                  onClick={() => setSplitting(false)}
-                >
-                  <X className="size-4" />
-                </Button>
-              </CardHeader>
-              <CardContent>
-                <SplitDialog
-                  parent={transaction}
-                  existingCategories={unique(allTransactions, "category")}
-                  onClose={() => setSplitting(false)}
-                  onSplit={async (parts) => {
-                    await splitTransaction(repositories, transaction.id, parts)
-                    setSplitting(false)
-                  }}
-                />
-              </CardContent>
-            </Card>
-          </dialog>
-        </div>
+        <Dialog size="md" onClose={() => setSplitting(false)}>
+          <Card className="border-0 shadow-none">
+            <CardHeader className="pr-16">
+              <DialogTitle asChild>
+                <CardTitle>Split {transaction.description}</CardTitle>
+              </DialogTitle>
+              <CardDescription>
+                One part per category; amounts must total {formatMoney(normalized)}.
+              </CardDescription>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="absolute top-4 right-4"
+                aria-label="Close split form"
+                onClick={() => setSplitting(false)}
+              >
+                <X className="size-4" />
+              </Button>
+            </CardHeader>
+            <CardContent>
+              <SplitDialog
+                parent={transaction}
+                existingCategories={unique(allTransactions, "category")}
+                onClose={() => setSplitting(false)}
+                onSplit={async (parts) => {
+                  await splitTransaction(repositories, transaction.id, parts)
+                  setSplitting(false)
+                }}
+              />
+            </CardContent>
+          </Card>
+        </Dialog>
       )}
 
       {deleting && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-foreground/35 p-4 backdrop-blur-[2px]"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setDeleting(false)
-          }}
-        >
-          <dialog
-            open
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="delete-title"
-            aria-describedby="delete-description"
-            className="relative m-0 w-full max-w-md rounded-2xl border bg-background p-0 text-foreground shadow-2xl"
-          >
-            <Card className="border-0 shadow-none">
-              <CardHeader>
-                <CardTitle id="delete-title">Delete transaction?</CardTitle>
-                <CardDescription id="delete-description">
+        <Dialog size="sm" alert onClose={() => setDeleting(false)}>
+          <Card className="border-0 shadow-none">
+            <CardHeader>
+              <DialogTitle asChild>
+                <CardTitle>Delete transaction?</CardTitle>
+              </DialogTitle>
+              <DialogDescription asChild>
+                <CardDescription>
                   {splitChildren.length > 0 ? (
                     <>Split into {splitChildren.length} parts. Unsplit first to delete it.</>
                   ) : isChild ? (
@@ -556,37 +534,42 @@ export function TransactionDetailPageContent({ transactionId }: { transactionId:
                     <>This permanently removes {transaction.description} from this browser.</>
                   )}
                 </CardDescription>
-              </CardHeader>
-              <CardContent className="flex justify-end gap-2">
-                <Button variant="ghost" autoFocus onClick={() => setDeleting(false)}>
-                  Cancel
-                </Button>
-                <Button
-                  variant="destructive"
-                  disabled={splitChildren.length > 0 || isChild}
-                  onClick={() => {
-                    const snapshot = transaction
-                    void (async () => {
-                      try {
-                        await repositories.transactions.remove(snapshot.id)
-                      } catch {
-                        toastDeleteFailed("Transaction")
-                        return
-                      }
-                      notifyDeletedWithUndo("Transaction", {
-                        kind: "transaction",
-                        transaction: snapshot,
-                      })
-                      await navigate({ to: "/transactions" })
-                    })()
-                  }}
-                >
-                  Delete
-                </Button>
-              </CardContent>
-            </Card>
-          </dialog>
-        </div>
+              </DialogDescription>
+            </CardHeader>
+            <CardContent className="flex justify-end gap-2">
+              <Button
+                variant="ghost"
+                // oxlint-disable-next-line jsx-a11y/no-autofocus -- initial dialog focus
+                autoFocus
+                onClick={() => setDeleting(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                disabled={splitChildren.length > 0 || isChild}
+                onClick={() => {
+                  const snapshot = transaction
+                  void (async () => {
+                    try {
+                      await repositories.transactions.remove(snapshot.id)
+                    } catch {
+                      toastDeleteFailed("Transaction")
+                      return
+                    }
+                    notifyDeletedWithUndo("Transaction", {
+                      kind: "transaction",
+                      transaction: snapshot,
+                    })
+                    await navigate({ to: "/transactions" })
+                  })()
+                }}
+              >
+                Delete
+              </Button>
+            </CardContent>
+          </Card>
+        </Dialog>
       )}
     </div>
   )

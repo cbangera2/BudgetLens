@@ -1,10 +1,12 @@
 import type { BudgetLensRepositories } from "@/domain/repositories"
+import { countsInTotals, spendingAmountMinor } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 import type { BudgetLensChartSpec } from "@/features/assistant/chart-block"
 import { parseBudgetLensChartSpec } from "@/features/assistant/chart-block"
 import type { ChatFunctionTool } from "@/features/assistant/provider"
 import { formatMinor } from "@/features/assistant/provider"
 import type { ChartConfigurationInput, ChartFilters } from "@/features/charts/model"
+import { onlyActiveTransactions } from "@/features/splits/splits"
 
 export const MAX_TOOL_ROWS = 50
 const MAX_DESCRIPTION_LENGTH = 60
@@ -372,12 +374,14 @@ export async function executeAssistantTool(
     case "spending_by_category": {
       const startDate = asString(record.startDate)
       const endDate = asString(record.endDate)
-      const transactions = await repositories.transactions.list({
-        ...(startDate ? { startDate } : {}),
-        ...(endDate ? { endDate } : {}),
-      })
+      const transactions = onlyActiveTransactions(
+        await repositories.transactions.list({
+          ...(startDate ? { startDate } : {}),
+          ...(endDate ? { endDate } : {}),
+        }),
+      )
       const buckets = new Map<string, { totalMinor: number; count: number }>()
-      for (const transaction of transactions) {
+      for (const transaction of transactions.filter(countsInTotals)) {
         const key = transaction.category ?? "Uncategorized"
         const bucket = buckets.get(key) ?? { totalMinor: 0, count: 0 }
         bucket.totalMinor += transaction.amountMinor
@@ -394,7 +398,7 @@ export async function executeAssistantTool(
           }))
           .toSorted((left, right) => Math.abs(right.totalMinor) - Math.abs(left.totalMinor))
           .slice(0, 20),
-        transactionCount: transactions.length,
+        transactionCount: transactions.filter(countsInTotals).length,
       }
     }
 
@@ -415,6 +419,7 @@ export async function executeAssistantTool(
           const spentMinor = transactions
             .filter(
               (transaction) =>
+                countsInTotals(transaction) &&
                 transaction.category === goal.category &&
                 transaction.date.startsWith(periodPrefix) &&
                 normalizeTransactionAmountMinor(
@@ -455,12 +460,14 @@ export async function executeAssistantTool(
       const startDate = asString(record.startDate)
       const endDate = asString(record.endDate)
       const sortBy = asString(record.sortBy)
-      const rows = await repositories.transactions.list({
-        ...(search ? { search } : {}),
-        ...(categories ? { categories } : {}),
-        ...(startDate ? { startDate } : {}),
-        ...(endDate ? { endDate } : {}),
-      })
+      const rows = onlyActiveTransactions(
+        await repositories.transactions.list({
+          ...(search ? { search } : {}),
+          ...(categories ? { categories } : {}),
+          ...(startDate ? { startDate } : {}),
+          ...(endDate ? { endDate } : {}),
+        }),
+      )
       const ordered =
         sortBy === "amountDesc"
           ? rows.toSorted((left, right) => Math.abs(right.amountMinor) - Math.abs(left.amountMinor))
@@ -518,10 +525,12 @@ export async function executeAssistantTool(
       const search = asString(record.search)
       const fromCategory = asString(record.fromCategory)
       const limit = asLimit(record.limit)
-      const matches = await repositories.transactions.list({
-        ...(search ? { search } : {}),
-        ...(fromCategory ? { categories: [fromCategory] } : {}),
-      })
+      const matches = onlyActiveTransactions(
+        await repositories.transactions.list({
+          ...(search ? { search } : {}),
+          ...(fromCategory ? { categories: [fromCategory] } : {}),
+        }),
+      )
       const totalCount = matches.length
       const affectedIds = matches
         .slice(0, limit)
@@ -803,7 +812,7 @@ export async function buildFinanceSnapshot(
   let dailySeries: SnapshotDayPoint[] = []
   let recentTransactions: SnapshotTransaction[] = []
   try {
-    const all = await repositories.transactions.list()
+    const all = (await repositories.transactions.list()).filter(countsInTotals)
     const ninetyDaysAgo = (() => {
       const date = new Date()
       date.setDate(date.getDate() - 90)
@@ -1378,19 +1387,16 @@ export async function detectSpendingAnomalies(
   for (let offset = 1; offset <= options.trailingMonths; offset += 1) {
     trailingMonths.push(shiftISOMonth(options.referenceDate, -offset).slice(0, 7))
   }
-  const transactions = await repositories.transactions.list()
+  const transactions = onlyActiveTransactions(await repositories.transactions.list())
   const byCategory = new Map<string, Map<string, number>>()
   for (const transaction of transactions) {
-    const normalized = normalizeTransactionAmountMinor(
-      transaction.amountMinor,
-      transaction.transactionType,
-    )
-    if (normalized >= 0) continue
+    const spentMinor = spendingAmountMinor(transaction)
+    if (spentMinor === 0) continue
     const month = transaction.date.slice(0, 7)
     if (month !== currentMonth && !trailingMonths.includes(month)) continue
     const category = transaction.category ?? "Uncategorized"
     const months = byCategory.get(category) ?? new Map<string, number>()
-    months.set(month, (months.get(month) ?? 0) + Math.abs(normalized))
+    months.set(month, (months.get(month) ?? 0) + spentMinor)
     byCategory.set(category, months)
   }
   const anomalies: SpendingAnomaly[] = []
@@ -1465,7 +1471,7 @@ export async function comparePeriodSpend(
   const currentMonth = referenceDate.slice(0, 7)
   const previousMonth = shiftISOMonth(referenceDate, -1).slice(0, 7)
   const wanted = rawCategory.toLowerCase()
-  const transactions = await repositories.transactions.list()
+  const transactions = onlyActiveTransactions(await repositories.transactions.list())
   let currentMinor = 0
   let previousMinor = 0
   let matchedTransactions = 0
@@ -1473,6 +1479,7 @@ export async function comparePeriodSpend(
     const category = transaction.category ?? "Uncategorized"
     if (category.toLowerCase() !== wanted) continue
     matchedTransactions += 1
+    if (!countsInTotals(transaction)) continue
     const normalized = normalizeTransactionAmountMinor(
       transaction.amountMinor,
       transaction.transactionType,

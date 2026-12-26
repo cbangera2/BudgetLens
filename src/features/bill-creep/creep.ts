@@ -17,6 +17,7 @@
 // Decreases and flat renewals never flag.
 
 import type { Transaction } from "@/domain/models"
+import { countsInTotals } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 import { detectSubscriptions, normalizeMerchant } from "@/features/subscriptions/detect"
 
@@ -97,6 +98,7 @@ export function detectBillCreep(
     // mirroring the grouping in the reused detector).
     const amountsByDate = new Map<string, number>()
     for (const transaction of transactions) {
+      if (!countsInTotals(transaction)) continue
       if (normalizeMerchant(transaction.description) !== subscription.key) continue
       const signed = normalizeTransactionAmountMinor(
         transaction.amountMinor,

@@ -233,9 +233,15 @@ export function filterAndSortTransactions(
   const query = parsed.text.trim().toLocaleLowerCase()
   const merchantOperator = parsed.merchant?.toLocaleLowerCase() ?? null
   const categoryOperator = parsed.category?.toLocaleLowerCase() ?? null
+  // A bare number such as "$1,234.50" also finds that exact amount.
+  const typedAmount = query.replace(/[$,]/g, "")
+  const amountQuery = /^-?\d+(\.\d{1,2})?$/.test(typedAmount)
+    ? Math.abs(Math.round(Number(typedAmount) * 100))
+    : null
   const result = transactions.filter((transaction) => {
     const matchesSearch =
       !query ||
+      (amountQuery !== null && Math.abs(transaction.amountMinor) === amountQuery) ||
       [
         transaction.description,
         transaction.category,
@@ -250,7 +256,7 @@ export function filterAndSortTransactions(
       if (filters.merchant) return merchantValue === filters.merchant
       return true
     })()
-    const categoryValue = transaction.category ?? ""
+    const categoryValue = transaction.category?.trim() || "Uncategorized"
     const matchesCategory = (() => {
       if (filters.excludedCategories.includes(categoryValue)) return false
       if (filters.categories.length) return filters.categories.includes(categoryValue)

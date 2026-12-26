@@ -1,4 +1,5 @@
 import type { Transaction } from "@/domain/models"
+import { countsInTotals } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 
 export const SUBSCRIPTION_MIN_OCCURRENCES = 3
@@ -69,6 +70,7 @@ export function detectSubscriptions(transactions: readonly Transaction[]): Subsc
   const nameCounts = new Map<string, Map<string, number>>()
 
   for (const transaction of transactions) {
+    if (!countsInTotals(transaction)) continue
     const key = normalizeMerchant(transaction.description)
     if (!key) continue
     const signed = normalizeTransactionAmountMinor(

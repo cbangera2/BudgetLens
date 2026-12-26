@@ -82,7 +82,7 @@ test("import batch filter isolates rows from other imports", async ({ page }) =>
 
 test("representative empty states show guidance", async ({ page }) => {
   await page.goto("/imports")
-  await expect(page.getByRole("heading", { name: "Import Credit Karma data" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Imports", exact: true })).toBeVisible()
   await expect(
     page.getByText("Select CSV or JSON files above to preview your first import."),
   ).toBeVisible()

@@ -24,10 +24,10 @@ describe("dashboard customization model", () => {
   })
 
   it("moves and drag-reorders modules without losing state", () => {
-    const moved = moveDashboardModule(defaultDashboardCustomization, "filters", -1)
-    expect(moved.order.slice(0, 2)).toEqual(["filters", "metrics"])
+    const moved = moveDashboardModule(defaultDashboardCustomization, "transactions", -1)
+    expect(moved.order.slice(0, 3)).toEqual(["metrics", "transactions", "safeToSpend"])
 
-    const reordered = reorderDashboardModules(moved, "netWorth", "filters")
+    const reordered = reorderDashboardModules(moved, "netWorth", "metrics")
     expect(reordered.order[0]).toBe("netWorth")
     expect(reordered.order).toHaveLength(defaultDashboardCustomization.order.length)
   })
@@ -45,5 +45,30 @@ describe("dashboard customization model", () => {
     expect(restored.order.at(-1)).toBe("netWorth")
     expect(restored.removed).not.toContain("netWorth")
     expect(restored.hidden).not.toContain("netWorth")
+  })
+
+  it("moves an untouched earlier layout to the new default but keeps a customized one", () => {
+    const earlier = {
+      version: 2,
+      order: [
+        "metrics",
+        "customCharts",
+        "categories",
+        "totals",
+        "monthlyTrends",
+        "transactions",
+        "budgetGoals",
+        "imports",
+        "netWorth",
+        "yearReview",
+      ],
+      hidden: [],
+      removed: [],
+    }
+    expect(normalizeDashboardCustomization(earlier)).toEqual(defaultDashboardCustomization)
+    const customized = normalizeDashboardCustomization({ ...earlier, hidden: ["imports"] })
+    expect(customized.hidden).toEqual(["imports"])
+    // The cash flow diagram is new, so it slots in under the headline numbers.
+    expect(customized.order.slice(0, 3)).toEqual(["metrics", "safeToSpend", "cashflow"])
   })
 })

@@ -1,4 +1,5 @@
 import type { Transaction } from "@/domain/models"
+import { countsInTotals, spendingAmountMinor } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 
 export const TRANSFER_AMOUNT_TOLERANCE_MINOR = 100
@@ -12,6 +13,32 @@ export interface TransferPair {
   dateGapDays: number
   fromAccount: string
   toAccount: string
+  /** High: exact amounts, both legs look like transfers, close together. */
+  confidence: "high" | "low"
+}
+
+// Only these categories can be one side of a move between your own accounts.
+// Anything else is a purchase or income and is never paired.
+const TRANSFER_LEG_CATEGORIES = new Set([
+  "",
+  "uncategorized",
+  "transfer",
+  "transfers",
+  "credit card payment",
+  "credit card payments",
+])
+const TRANSFER_WORDS = /transfer|xfer|\bpayment\b|\bpymt\b|\bpmt\b|autopay|auto pay|epay/i
+
+function legCategory(transaction: Pick<Transaction, "category">): string {
+  return transaction.category?.trim().toLocaleLowerCase() ?? ""
+}
+
+function looksLikeTransfer(transaction: Pick<Transaction, "category" | "description">): boolean {
+  const category = legCategory(transaction)
+  return (
+    (category !== "uncategorized" && category !== "" && TRANSFER_LEG_CATEGORIES.has(category)) ||
+    TRANSFER_WORDS.test(transaction.description)
+  )
 }
 
 export interface TransferDetectionOptions {
@@ -77,6 +104,11 @@ export function isPotentialTransferPair(
   const gap = dateGapDays(left.date, right.date)
   if (gap === null || gap > dateWindowDays) return false
 
+  if (!TRANSFER_LEG_CATEGORIES.has(legCategory(left))) return false
+  if (!TRANSFER_LEG_CATEGORIES.has(legCategory(right))) return false
+  const exact = Math.abs(leftSigned) === Math.abs(rightSigned)
+  if (!exact && !looksLikeTransfer(left) && !looksLikeTransfer(right)) return false
+
   const leftAccount = normalizedAccountName(left)
   const rightAccount = normalizedAccountName(right)
   if (!leftAccount || !rightAccount) return false
@@ -100,6 +132,7 @@ export function detectTransferPairs(
   const incomes: Transaction[] = []
 
   for (const transaction of transactions) {
+    if (!countsInTotals(transaction)) continue
     const signed = signedAmount(transaction)
     if (signed < 0) expenses.push(transaction)
     else if (signed > 0) incomes.push(transaction)
@@ -147,6 +180,13 @@ export function detectTransferPairs(
       dateGapDays: candidate.gap,
       fromAccount: expenseAccount,
       toAccount: incomeAccount,
+      confidence:
+        candidate.amountDiff === 0 &&
+        candidate.gap <= 2 &&
+        looksLikeTransfer(candidate.expense) &&
+        looksLikeTransfer(candidate.income)
+          ? "high"
+          : "low",
     })
   }
 
@@ -178,6 +218,7 @@ export function excludeConfirmedTransfers(
 export function sumSpendingMinor(transactions: readonly Transaction[]): number {
   let total = 0
   for (const transaction of transactions) {
+    if (!countsInTotals(transaction)) continue
     const signed = signedAmount(transaction)
     if (signed < 0) total += Math.abs(signed)
   }
@@ -190,7 +231,11 @@ export function spendingExcludingTransfers(
 ): SpendingExcludingTransfers {
   const excluded = transactions.filter((transaction) => confirmedIds.has(transaction.id))
   return {
-    spendingMinor: sumSpendingMinor(excludeConfirmedTransfers(transactions, confirmedIds)),
+    // Same definition of spending as Overview, so the two figures agree.
+    spendingMinor: excludeConfirmedTransfers(transactions, confirmedIds).reduce(
+      (sum, transaction) => sum + spendingAmountMinor(transaction),
+      0,
+    ),
     excludedMinor: sumSpendingMinor(excluded),
     excludedCount: excluded.length,
   }

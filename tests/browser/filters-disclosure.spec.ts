@@ -26,10 +26,8 @@ test("filter bar collapses by default, expands, and still narrows results", asyn
 
   // Collapsed by default: essentials visible, advanced controls hidden.
   await expect(page.getByLabel("Search")).toBeVisible()
-  await expect(page.getByRole("button", { name: "Last 30 days" })).toBeVisible()
-  await expect(page.getByRole("button", { name: "YTD" })).toBeVisible()
-  await expect(page.getByRole("button", { name: "All" })).toBeVisible()
-  const toggle = page.getByRole("button", { name: "More filters" })
+  await expect(page.getByRole("combobox", { name: "Date range" })).toBeHidden()
+  const toggle = page.getByRole("button", { name: /^Filters/ })
   await expect(toggle).toBeVisible()
   await expect(toggle).toHaveAttribute("aria-expanded", "false")
   await expect(page.getByLabel("Saved views")).toBeHidden()
@@ -40,8 +38,9 @@ test("filter bar collapses by default, expands, and still narrows results", asyn
 
   // Expand: every control becomes reachable.
   await toggle.click()
-  const collapseToggle = page.getByRole("button", { name: "Fewer filters" })
+  const collapseToggle = page.getByRole("button", { name: /^Filters/ })
   await expect(collapseToggle).toHaveAttribute("aria-expanded", "true")
+  await expect(page.getByRole("combobox", { name: "Date range" })).toBeVisible()
   await expect(page.getByLabel("Saved views")).toBeVisible()
   await expect(page.getByRole("button", { name: "Merchant", exact: true })).toBeVisible()
   await expect(page.getByRole("button", { name: "Category", exact: true })).toBeVisible()
@@ -52,8 +51,8 @@ test("filter bar collapses by default, expands, and still narrows results", asyn
   // Apply a filter while expanded: results narrow and disclosure stays open.
   await page.getByLabel("Search").fill("Corner Deli")
   await expect(page).toHaveURL(/q=Corner/)
-  await expect(page.getByRole("rowheader", { name: "Corner Deli", exact: true })).toBeVisible()
-  await expect(page.getByRole("rowheader", { name: "Old Corner Deli", exact: true })).toBeVisible()
+  await expect(page.getByRole("rowheader", { name: /^Corner Deli/ })).toBeVisible()
+  await expect(page.getByRole("rowheader", { name: /^Old Corner Deli/ })).toBeVisible()
   await expect(page.getByRole("rowheader", { name: "Big Box Mart" })).toBeHidden()
   await expect(collapseToggle).toHaveAttribute("aria-expanded", "true")
   await expect(page.getByLabel("Saved views")).toBeVisible()

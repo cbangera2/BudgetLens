@@ -56,6 +56,9 @@ describe("widget refresh triggers", () => {
   let repositories: BudgetLensRepositories
 
   beforeEach(() => {
+    // The snapshot reads the real clock for "this month", so pin it to the fixtures.
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(NOW)
     db = new BudgetLensDatabase(`budgetlens-widget-test-${crypto.randomUUID()}`)
     repositories = createRepositories(db)
   })
@@ -63,6 +66,7 @@ describe("widget refresh triggers", () => {
   afterEach(async () => {
     cancelScheduledWidgetRefresh()
     await db.delete()
+    vi.useRealTimers()
   })
 
   it("writes a versioned snapshot for a manual transaction add", async () => {

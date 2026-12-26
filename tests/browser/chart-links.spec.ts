@@ -39,10 +39,10 @@ test("donut drilldown links are keyboard operable", async ({ page }) => {
 
   await page.goto("/")
   await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible()
-  const nav = page.getByRole("navigation", { name: "View transactions for Spending by category" })
-  await expect(nav).toBeVisible()
+  const table = page.getByRole("table").filter({ hasText: "Share" })
+  await expect(table).toBeVisible()
 
-  const link = nav.getByRole("link", { name: "Groceries" })
+  const link = table.getByRole("button", { name: "Groceries" })
   await link.focus()
   await expect(link).toBeFocused()
   await page.keyboard.press("Enter")

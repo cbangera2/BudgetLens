@@ -1,0 +1,13 @@
+export const SETTINGS_SECTIONS = [
+  ["appearance", "Appearance"],
+  ["categories", "Categories"],
+  ["rules", "Rules"],
+  ["profiles", "Import profiles"],
+  ["data", "Data & backup"],
+  ["advanced", "Advanced"],
+  ["about", "About"],
+] as const
+
+export type SettingsSection = (typeof SETTINGS_SECTIONS)[number][0]
+
+export const SETTINGS_SECTION_IDS = SETTINGS_SECTIONS.map(([id]) => id)

@@ -11,7 +11,7 @@ export interface MobileTabItem {
   icon: ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>
 }
 
-const TAB_BAR_GRID_CLASS = "grid grid-cols-6"
+const TAB_BAR_GRID_CLASS = "grid grid-cols-5"
 
 /**
  * Bottom tab bar for small viewports. Lives inside the single Primary `<nav>`
@@ -22,14 +22,20 @@ const TAB_BAR_GRID_CLASS = "grid grid-cols-6"
  * in environments without `matchMedia`, which keeps jsdom unit tests and
  * desktop screenshots free of duplicate links.
  */
-export function MobileTabs({ navigation }: { navigation: readonly MobileTabItem[] }) {
+export function MobileTabs({
+  navigation,
+  tabs,
+}: {
+  navigation: readonly MobileTabItem[]
+  tabs?: readonly string[]
+}) {
   const isMobileLayout = useIsMobileLayout()
   const [moreOpen, setMoreOpen] = useState(false)
   const moreButtonRef = useRef<HTMLButtonElement>(null)
   const sheetRef = useRef<HTMLDialogElement>(null)
   const sheetCloseRef = useRef<HTMLButtonElement>(null)
 
-  const { primary, more } = useMemo(() => splitNavigation(navigation), [navigation])
+  const { primary, more } = useMemo(() => splitNavigation(navigation, tabs), [navigation, tabs])
 
   // A mobile-to-desktop transition unmounts the sheet; drop the open state
   // with it so resizing back does not reopen a stale sheet.
@@ -98,7 +104,7 @@ export function MobileTabs({ navigation }: { navigation: readonly MobileTabItem[
             <Link
               to={to}
               activeOptions={{ exact: to === "/" }}
-              className="flex min-h-11 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] leading-tight font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [&.active]:text-primary"
+              className="flex min-h-11 flex-col items-center justify-center gap-0.5 px-0 py-1.5 text-xs leading-tight font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [&.active]:text-primary"
             >
               <Icon className="size-5 shrink-0" aria-hidden="true" />
               <span className="max-w-full truncate">{label}</span>
@@ -112,7 +118,7 @@ export function MobileTabs({ navigation }: { navigation: readonly MobileTabItem[
             aria-expanded={moreOpen}
             aria-controls="mobile-more-sheet"
             onClick={() => setMoreOpen((open) => !open)}
-            className="flex min-h-11 w-full flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] leading-tight font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-expanded:text-primary"
+            className="flex min-h-11 w-full flex-col items-center justify-center gap-0.5 px-0 py-1.5 text-xs leading-tight font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-expanded:text-primary"
           >
             <MoreHorizontal className="size-5 shrink-0" aria-hidden="true" />
             <span className="max-w-full truncate">More</span>
@@ -134,7 +140,7 @@ export function MobileTabs({ navigation }: { navigation: readonly MobileTabItem[
             open
             aria-modal="true"
             aria-label="More destinations"
-            className="absolute inset-x-0 bottom-0 max-h-[70svh] overflow-y-auto rounded-t-3xl border-t bg-card pb-[env(safe-area-inset-bottom)] text-card-foreground shadow-2xl"
+            className="absolute inset-x-0 bottom-0 m-0 max-h-[70svh] w-full max-w-none overflow-y-auto rounded-t-3xl border-t bg-card pb-[env(safe-area-inset-bottom)] text-card-foreground shadow-2xl"
           >
             <span
               aria-hidden="true"

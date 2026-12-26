@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import type { Transaction, TransactionDraft } from "@/domain/models"
+import { buildTransaction } from "@/test/factories"
 
 import { TransactionForm } from "./transaction-form"
 import { valuesToDraft } from "./transaction-form"
@@ -38,6 +39,22 @@ describe("transaction form validation", () => {
 })
 
 describe("TransactionForm", () => {
+  it("keeps existing labels when an edit is saved", async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn<(draft: TransactionDraft) => Promise<void>>().mockResolvedValue()
+    const transaction = buildTransaction({ labels: ["weekly"] })
+    render(
+      <TransactionForm
+        transaction={transaction}
+        onSubmit={onSubmit}
+        onCancel={vi.fn<() => void>()}
+      />,
+    )
+
+    await user.click(screen.getByRole("button", { name: "Save changes" }))
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ labels: ["weekly"] }))
+  })
+
   it("reports invalid input without calling the repository action", async () => {
     const user = userEvent.setup()
     const onSubmit = vi.fn<(draft: TransactionDraft) => Promise<void>>()
@@ -54,6 +71,8 @@ describe("TransactionForm", () => {
       .fn<(draft: TransactionDraft) => Promise<void>>()
       .mockResolvedValue(undefined)
     render(<TransactionForm onSubmit={onSubmit} onCancel={vi.fn<() => void>()} />)
+
+    await user.clear(screen.getByLabelText("Date"))
 
     await user.type(screen.getByLabelText("Date"), "2026-07-22")
     await user.type(screen.getByLabelText("Description"), "Lunch")
@@ -153,6 +172,7 @@ describe("TransactionForm smart defaults", () => {
     await user.type(categoryInput, "Dining")
     // Interacting with other fields must not restore the stored default.
     await user.type(screen.getByLabelText("Description"), "Lunch")
+    await user.clear(screen.getByLabelText("Date"))
     await user.type(screen.getByLabelText("Date"), "2026-07-22")
     await user.type(screen.getByLabelText("Amount"), "-18.50")
     expect(screen.getByLabelText("Category custom value")).toHaveValue("Dining")

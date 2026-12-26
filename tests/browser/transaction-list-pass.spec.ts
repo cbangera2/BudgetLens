@@ -31,6 +31,10 @@ test("bulk recategorize updates every selected transaction", async ({ page }) =>
 
   await page.getByLabel("Recategorize").click()
   await page.getByRole("option", { name: "Income", exact: true }).click()
+  await page
+    .getByRole("alertdialog", { name: "Update 2 transactions?" })
+    .getByRole("button", { name: "Apply" })
+    .click()
   await expect(page.getByLabel("Bulk actions")).toHaveCount(0)
 
   await page.goto("/transactions?category=Income")
@@ -102,6 +106,12 @@ test("rows show relative dates, running balances, and receipt badges", async ({ 
   // Per-account running balance: Everyday Checking holds -42.50 then +1250.00,
   // so the newer row carries 1207.50 regardless of viewport (cell may be
   // responsive-hidden on mobile, so assert DOM presence, not visibility).
+  await expect(page.locator("th", { hasText: "Balance" })).toHaveCount(0)
+  // The toggle only renders where the extra columns can show (md and up).
+  await page.evaluate(() =>
+    localStorage.setItem("budgetlens.transactions.extra-columns.v1", "shown"),
+  )
+  await page.reload()
   await expect(page.locator("th", { hasText: "Balance" })).toHaveCount(1)
   await expect(page.locator("span[title^='Running balance']")).toHaveCount(2)
   await expect(

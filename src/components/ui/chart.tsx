@@ -79,6 +79,10 @@ function ChartStyle({ id, config }: { id: string; config: ChartConfig }) {
   return <style>{css}</style>
 }
 
+/** The hover card every chart shares. */
+export const chartTooltipClass =
+  "grid gap-2 rounded-xl border bg-card p-3 text-xs text-card-foreground shadow-xl"
+
 export const ChartTooltip = RechartsTooltip
 
 export function ChartTooltipContent({
@@ -87,43 +91,43 @@ export function ChartTooltipContent({
   label,
   className,
   valueFormatter = defaultValueFormatter,
+  hideZero = false,
 }: Partial<TooltipContentProps<number, string>> & {
   className?: string
   valueFormatter?: (value: number, name: string) => React.ReactNode
+  /** For stacks, where most series are often empty. */
+  hideZero?: boolean
 }) {
   const config = useChart()
   if (!active || !payload?.length) return null
 
   return (
-    <div
-      className={cn(
-        "grid min-w-40 gap-2 rounded-xl border bg-card p-3 text-xs shadow-xl",
-        className,
-      )}
-    >
+    <div className={cn(chartTooltipClass, "min-w-40", className)}>
       {label !== undefined && <p className="font-medium">{String(label)}</p>}
       <div className="grid gap-1.5">
-        {payload.map((item) => {
-          const key = String(item.dataKey ?? item.name ?? "value")
-          const name = typeof item.name === "string" ? item.name : key
-          const displayName = config[key]?.label ?? name
-          const value = typeof item.value === "number" ? item.value : Number(item.value ?? 0)
-          return (
-            <div key={key} className="flex items-center justify-between gap-6">
-              <span className="flex items-center gap-2 text-muted-foreground">
-                <span
-                  className="size-2.5 rounded-[3px]"
-                  style={{ backgroundColor: item.color ?? `var(--color-${key})` }}
-                  aria-hidden="true"
-                />
-                {displayName}
-              </span>
-              <span className="font-mono font-medium tabular-nums">
-                {valueFormatter(value, name)}
-              </span>
-            </div>
-          )
-        })}
+        {payload
+          .filter((item) => !hideZero || Number(item.value) !== 0)
+          .map((item) => {
+            const key = String(item.dataKey ?? item.name ?? "value")
+            const name = typeof item.name === "string" ? item.name : key
+            const displayName = config[key]?.label ?? name
+            const value = typeof item.value === "number" ? item.value : Number(item.value ?? 0)
+            return (
+              <div key={key} className="flex items-center justify-between gap-6">
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  <span
+                    className="size-2.5 rounded-[3px]"
+                    style={{ backgroundColor: item.color ?? `var(--color-${key})` }}
+                    aria-hidden="true"
+                  />
+                  {displayName}
+                </span>
+                <span className="font-mono font-medium tabular-nums">
+                  {valueFormatter(value, name)}
+                </span>
+              </div>
+            )
+          })}
       </div>
     </div>
   )

@@ -7,6 +7,10 @@
         {
           "name": "budgetlens.onboarding.v1",
           "value": "{\"version\":1,\"choice\":\"empty\",\"completedAt\":\"2026-01-01T00:00:00.000Z\"}"
+        },
+        {
+          "name": "budgetlens.dashboard.customization.v2",
+          "value": "{\"version\":3,\"order\":[\"metrics\",\"monthlyTrends\",\"categories\",\"transactions\",\"forecast\",\"insights\",\"customCharts\",\"totals\",\"budgetGoals\",\"imports\",\"netWorth\",\"yearReview\"],\"hidden\":[],\"removed\":[]}"
         }
       ]
     }

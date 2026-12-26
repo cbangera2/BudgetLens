@@ -42,18 +42,16 @@ export interface BudgetLensChartSpec {
 const MAX_SLICES = 12
 
 const PALETTE: readonly string[] = [
-  "#2563eb",
-  "#16a34a",
-  "#d97706",
-  "#dc2626",
-  "#9333ea",
-  "#0891b2",
-  "#db2777",
-  "#65a30d",
-  "#ca8a04",
-  "#4f46e5",
-  "#0d9488",
-  "#ea580c",
+  "var(--cat-violet)",
+  "var(--cat-sage)",
+  "var(--cat-rose)",
+  "var(--cat-sky)",
+  "var(--cat-indigo)",
+  "var(--cat-magenta)",
+  "var(--cat-brick)",
+  "var(--cat-amber)",
+  "var(--cat-teal)",
+  "var(--cat-slate)",
 ]
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -61,7 +59,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function colorFor(index: number): string {
-  return PALETTE[index % PALETTE.length] ?? "#2563eb"
+  return PALETTE[index % PALETTE.length] ?? "var(--cat-violet)"
 }
 
 function formatChartValue(value: number, unit: string | undefined): string {
@@ -128,7 +126,7 @@ function ChartDataTable({ spec }: { spec: BudgetLensChartSpec }) {
       <summary className="cursor-pointer px-4 py-2 text-sm font-medium">
         View chart data as a table
       </summary>
-      <div className="overflow-x-auto border-t">
+      <div className="relative overflow-x-auto border-t">
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">Data shown in {spec.title}</caption>
           <thead>

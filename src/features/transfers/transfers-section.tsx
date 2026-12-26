@@ -4,7 +4,9 @@ import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import type { Transaction } from "@/domain/models"
+import { maskMoney } from "@/lib/money"
 import { UNDO_TTL_MS } from "@/lib/undo-buffer"
 
 import {
@@ -16,8 +18,10 @@ import {
 import type { TransferFlagActions, TransferFlags } from "./store"
 
 function formatMoney(amountMinor: number): string {
-  return new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(
-    amountMinor / 100,
+  return maskMoney(
+    new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(
+      amountMinor / 100,
+    ),
   )
 }
 
@@ -25,10 +29,12 @@ export function pairSelectionKey(pair: TransferPair): string {
   return `${pair.expenseId}::${pair.incomeId}`
 }
 
+const SUGGESTION_PREVIEW = 5
+
 /**
  * Dismiss-all scoping, mirroring the approve-all selection model: when any
  * suggested pair is checked only the checked subset is targeted, otherwise
- * every visible suggestion is targeted.
+ * every suggestion is targeted.
  */
 export function resolveDismissTargets(
   suggested: readonly TransferPair[],
@@ -89,6 +95,25 @@ export function TransfersSection({
       ),
     [pairs, confirmedIds, dismissedIds],
   )
+  const [showAll, setShowAll] = useState(false)
+  // Likely matches first so the short list is the useful one.
+  const ranked = useMemo(
+    () =>
+      suggested.toSorted(
+        (left, right) => Number(right.confidence === "high") - Number(left.confidence === "high"),
+      ),
+    [suggested],
+  )
+  const shown = showAll ? ranked : ranked.slice(0, SUGGESTION_PREVIEW)
+  const highKeys = useMemo(
+    () => ranked.filter((pair) => pair.confidence === "high").map(pairSelectionKey),
+    [ranked],
+  )
+  const dismissedPairs = useMemo(
+    () =>
+      pairs.filter((pair) => dismissedIds.has(pair.expenseId) && dismissedIds.has(pair.incomeId)),
+    [pairs, dismissedIds],
+  )
   const confirmed = useMemo(
     () =>
       pairs.filter((pair) => confirmedIds.has(pair.expenseId) && confirmedIds.has(pair.incomeId)),
@@ -115,7 +140,8 @@ export function TransfersSection({
 
   const selectedSuggested = suggested.filter((pair) => selectedKeys.has(pairSelectionKey(pair)))
   const selectedCount = selectedSuggested.length
-  const allSelected = suggested.length > 0 && selectedCount === suggested.length
+  // "Select all" never picks low-confidence matches; those are checked one by one.
+  const allSelected = highKeys.length > 0 && highKeys.every((key) => selectedKeys.has(key))
   const someSelected = selectedCount > 0 && !allSelected
 
   useEffect(() => {
@@ -124,7 +150,7 @@ export function TransfersSection({
 
   const toggleSelectAll = () => {
     if (allSelected) setSelectedKeys(new Set())
-    else setSelectedKeys(new Set(suggestedKeyList))
+    else setSelectedKeys(new Set(highKeys))
   }
 
   const togglePairSelected = (key: string, checked: boolean) => {
@@ -201,7 +227,7 @@ export function TransfersSection({
         <CardContent>
           <div className="grid gap-4">
             <p className="text-sm" aria-live="polite">
-              Spending excluding transfers:{" "}
+              All-time spending excluding transfers:{" "}
               <span className="font-semibold tabular-nums">
                 {formatMoney(totals.spendingMinor)}
               </span>{" "}
@@ -230,9 +256,10 @@ export function TransfersSection({
                           className="size-4 accent-primary"
                           checked={allSelected}
                           onChange={toggleSelectAll}
-                          aria-label="Select all suggested transfers"
+                          disabled={highKeys.length === 0}
+                          aria-label="Select all likely transfers"
                         />
-                        Select all
+                        Select all likely
                       </label>
                       <Button
                         size="sm"
@@ -240,7 +267,7 @@ export function TransfersSection({
                         disabled={selectedCount === 0}
                         onClick={approveSelected}
                       >
-                        Approve all {selectedCount}
+                        Approve selected ({selectedCount})
                       </Button>
                       <Button
                         size="sm"
@@ -252,7 +279,7 @@ export function TransfersSection({
                       </Button>
                     </div>
                     <ul className="divide-y rounded-xl border">
-                      {suggested.map((pair) => {
+                      {shown.map((pair) => {
                         const { title, detail } = pairLabel(pair, byId)
                         const key = pairSelectionKey(pair)
                         return (
@@ -269,7 +296,14 @@ export function TransfersSection({
                                 aria-label={`Select transfer ${title}`}
                               />
                               <span>
-                                <span className="block font-medium">{title}</span>
+                                <span data-private-name className="block font-medium">
+                                  {title}
+                                </span>
+                                {pair.confidence === "low" && (
+                                  <Badge variant="outline" className="mr-2">
+                                    Check this one
+                                  </Badge>
+                                )}
                                 <span className="text-xs text-muted-foreground">{detail}</span>
                               </span>
                             </span>
@@ -295,6 +329,16 @@ export function TransfersSection({
                         )
                       })}
                     </ul>
+                    {ranked.length > SUGGESTION_PREVIEW && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="justify-self-start"
+                        onClick={() => setShowAll((value) => !value)}
+                      >
+                        {showAll ? "Show fewer" : `Show all ${ranked.length}`}
+                      </Button>
+                    )}
                   </div>
                 )}
                 {confirmed.length > 0 && (
@@ -310,7 +354,7 @@ export function TransfersSection({
                           >
                             <span>
                               <span className="flex items-center gap-2 font-medium">
-                                {title} <TransferBadge />
+                                <span data-private-name>{title}</span> <TransferBadge />
                               </span>
                               <span className="text-xs text-muted-foreground">{detail}</span>
                             </span>
@@ -331,6 +375,42 @@ export function TransfersSection({
                     </ul>
                   </div>
                 )}
+                {dismissedPairs.length > 0 && (
+                  <details className="text-sm">
+                    <summary className="cursor-pointer text-muted-foreground">
+                      Dismissed ({dismissedPairs.length})
+                    </summary>
+                    <ul className="mt-2 divide-y rounded-xl border">
+                      {dismissedPairs.map((pair) => {
+                        const { title, detail } = pairLabel(pair, byId)
+                        return (
+                          <li
+                            key={`dismissed-${pair.expenseId}-${pair.incomeId}`}
+                            className="flex flex-wrap items-center justify-between gap-3 p-3"
+                          >
+                            <span>
+                              <span data-private-name className="block font-medium">
+                                {title}
+                              </span>
+                              <span className="text-xs text-muted-foreground">{detail}</span>
+                            </span>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              aria-label={`Restore transfer ${title}`}
+                              onClick={() => {
+                                clearFlag(pair.expenseId)
+                                clearFlag(pair.incomeId)
+                              }}
+                            >
+                              Restore
+                            </Button>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </details>
+                )}
                 {suggested.length === 0 && confirmed.length === 0 && (
                   <p className="text-sm text-muted-foreground">
                     All detected transfers were dismissed.
@@ -342,45 +422,39 @@ export function TransfersSection({
         </CardContent>
       </Card>
       {dismissConfirmOpen && dismissCount > 0 && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-foreground/35 p-4 backdrop-blur-[2px]"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setDismissConfirmOpen(false)
-          }}
-        >
-          <dialog
-            open
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="dismiss-all-title"
-            aria-describedby="dismiss-all-description"
-            className="relative m-0 w-full max-w-md rounded-2xl border bg-background p-0 text-foreground shadow-2xl"
-          >
-            <Card className="border-0 shadow-none">
-              <CardHeader>
-                <CardTitle id="dismiss-all-title">
+        <Dialog size="sm" alert onClose={() => setDismissConfirmOpen(false)}>
+          <Card className="border-0 shadow-none">
+            <CardHeader>
+              <DialogTitle asChild>
+                <CardTitle>
                   Dismiss {dismissCount} suggested {dismissCount === 1 ? "transfer" : "transfers"}?
                 </CardTitle>
-                <CardDescription id="dismiss-all-description">
+              </DialogTitle>
+              <DialogDescription asChild>
+                <CardDescription>
                   {selectedCount > 0
                     ? "Only the checked suggestions will be hidden."
                     : "Every visible suggestion will be hidden."}{" "}
                   Dismissed transfers stay dismissed in this browser, but you can undo for a few
                   seconds after dismissing.
                 </CardDescription>
-              </CardHeader>
-              <CardContent className="flex justify-end gap-2">
-                <Button variant="ghost" autoFocus onClick={() => setDismissConfirmOpen(false)}>
-                  Cancel
-                </Button>
-                <Button variant="destructive" onClick={confirmDismissAll}>
-                  Dismiss
-                </Button>
-              </CardContent>
-            </Card>
-          </dialog>
-        </div>
+              </DialogDescription>
+            </CardHeader>
+            <CardContent className="flex justify-end gap-2">
+              <Button
+                variant="ghost"
+                // oxlint-disable-next-line jsx-a11y/no-autofocus -- initial dialog focus
+                autoFocus
+                onClick={() => setDismissConfirmOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button variant="destructive" onClick={confirmDismissAll}>
+                Dismiss
+              </Button>
+            </CardContent>
+          </Card>
+        </Dialog>
       )}
     </section>
   )

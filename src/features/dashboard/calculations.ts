@@ -1,4 +1,5 @@
 import type { BudgetGoal, Transaction } from "@/domain/models"
+import { cashFlowKind, incomeAmountMinor, spendingAmountMinor } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 
 export interface FinancialMetrics {
@@ -6,6 +7,8 @@ export interface FinancialMetrics {
   expenseMinor: number
   savingsMinor: number
   savingsRate: number | null
+  /** Net money moved into investments; part of savings, not of expenses. */
+  investedMinor: number
   transactionCount: number
 }
 
@@ -30,14 +33,17 @@ export interface BudgetProgress {
 export function calculateMetrics(transactions: readonly Transaction[]): FinancialMetrics {
   let incomeMinor = 0
   let expenseMinor = 0
+  let investedMinor = 0
 
   for (const transaction of transactions) {
-    const amountMinor = normalizeTransactionAmountMinor(
-      transaction.amountMinor,
-      transaction.transactionType,
-    )
-    if (amountMinor > 0) incomeMinor += amountMinor
-    if (amountMinor < 0) expenseMinor += Math.abs(amountMinor)
+    incomeMinor += incomeAmountMinor(transaction)
+    expenseMinor += spendingAmountMinor(transaction)
+    if (cashFlowKind(transaction) === "invested") {
+      investedMinor -= normalizeTransactionAmountMinor(
+        transaction.amountMinor,
+        transaction.transactionType,
+      )
+    }
   }
 
   const savingsMinor = incomeMinor - expenseMinor
@@ -46,6 +52,7 @@ export function calculateMetrics(transactions: readonly Transaction[]): Financia
     expenseMinor,
     savingsMinor,
     savingsRate: incomeMinor === 0 ? null : savingsMinor / incomeMinor,
+    investedMinor,
     transactionCount: transactions.length,
   }
 }
@@ -67,13 +74,10 @@ export function calculateCategorySpending(
 ): CategorySpending[] {
   const totals = new Map<string, number>()
   for (const transaction of transactions) {
-    const amountMinor = normalizeTransactionAmountMinor(
-      transaction.amountMinor,
-      transaction.transactionType,
-    )
-    if (amountMinor >= 0) continue
+    const amountMinor = spendingAmountMinor(transaction)
+    if (amountMinor === 0) continue
     const category = transaction.category?.trim() || "Uncategorized"
-    totals.set(category, (totals.get(category) ?? 0) + Math.abs(amountMinor))
+    totals.set(category, (totals.get(category) ?? 0) + amountMinor)
   }
 
   const total = [...totals.values()].reduce((sum, amount) => sum + amount, 0)
@@ -99,18 +103,9 @@ export function calculateBudgetProgress(
   const spentMinor = transactions
     .filter(
       (transaction) =>
-        normalizeTransactionAmountMinor(transaction.amountMinor, transaction.transactionType) < 0 &&
-        transaction.category === goal.category &&
-        transaction.date.startsWith(periodPrefix),
+        transaction.category === goal.category && transaction.date.startsWith(periodPrefix),
     )
-    .reduce(
-      (sum, transaction) =>
-        sum +
-        Math.abs(
-          normalizeTransactionAmountMinor(transaction.amountMinor, transaction.transactionType),
-        ),
-      0,
-    )
+    .reduce((sum, transaction) => sum + spendingAmountMinor(transaction), 0)
   const progress = goal.amountMinor <= 0 ? 0 : spentMinor / goal.amountMinor
 
   return {

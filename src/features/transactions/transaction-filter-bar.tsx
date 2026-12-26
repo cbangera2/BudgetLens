@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label"
 import { Select } from "@/components/ui/select"
 import { cn } from "@/lib/cn"
 
+import { activeFilters } from "./active-filter-chips"
 import { DatePresetChips } from "./date-preset-chips"
 import type { TransactionViewFilters } from "./filtering"
 import { isTransactionSort } from "./filtering"
@@ -35,12 +36,11 @@ interface TransactionFilterBarProps {
 /**
  * Progressive-disclosure wrapper for the Transactions filter controls.
  *
- * The essentials (search box, date presets, disclosure toggle) stay visible;
+ * One compact row (search, Filters, sort) stays visible; date presets,
  * operator hints, saved views, and every facet select live behind the
- * "More filters" disclosure. Open state is session-only React state on
- * purpose: it survives filter interactions within the session but resets on
- * reload instead of persisting. Filtering behavior itself is untouched — this
- * component only reorganizes presentation and forwards patches.
+ * "Filters" disclosure so results start above the fold. Open state is
+ * session-only React state on purpose. Filtering behavior itself is untouched —
+ * this component only reorganizes presentation and forwards patches.
  */
 export function TransactionFilterBar({
   filters,
@@ -56,39 +56,71 @@ export function TransactionFilterBar({
 }: TransactionFilterBarProps) {
   const [moreFiltersOpen, setMoreFiltersOpen] = useState(false)
 
+  // Search and sort have their own visible controls, so they are not counted.
+  const filterCount = activeFilters(filters, groups).filter(
+    (chip) => chip.key !== "search" && chip.key !== "sort",
+  ).length
+
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-        <div className="grid min-w-52 flex-1 gap-1.5">
-          <Label htmlFor="transaction-search">Search</Label>
+    <div className="grid min-w-0 gap-4">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="min-w-0 basis-full sm:flex-1 sm:basis-64">
+          <Label className="sr-only" htmlFor="transaction-search">
+            Search
+          </Label>
           <Input
             id="transaction-search"
             type="search"
-            placeholder="Description, category, account, provider, or notes"
+            className="h-9"
+            placeholder="Search description, category, account…"
             value={filters.search}
             onChange={(event) => onPatch({ search: event.target.value })}
           />
         </div>
-        <DatePresetChips from={filters.from} to={filters.to} onChange={(range) => onPatch(range)} />
-        <div className="ms-auto">
-          <Button
-            type="button"
-            variant="outline"
-            aria-expanded={moreFiltersOpen}
-            aria-controls="more-filters"
-            onClick={() => setMoreFiltersOpen((open) => !open)}
-          >
-            {moreFiltersOpen ? "Fewer filters" : "More filters"}
-            <ChevronDown
-              className={cn("size-4 transition-transform", moreFiltersOpen && "rotate-180")}
-              aria-hidden="true"
-            />
-          </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-9 flex-1 sm:flex-none"
+          aria-expanded={moreFiltersOpen}
+          aria-controls="more-filters"
+          onClick={() => setMoreFiltersOpen((open) => !open)}
+        >
+          Filters{filterCount > 0 ? ` (${filterCount})` : ""}
+          <ChevronDown
+            className={cn("size-4 transition-transform", moreFiltersOpen && "rotate-180")}
+            aria-hidden="true"
+          />
+        </Button>
+        <div className="min-w-0 flex-1 sm:w-48 sm:flex-none">
+          <Select
+            id="transaction-sort"
+            className="h-9"
+            aria-label="Sort"
+            value={filters.sort}
+            onValueChange={(value) => {
+              if (isTransactionSort(value)) onPatch({ sort: value })
+            }}
+            options={[
+              { value: "date-desc", label: "Newest first" },
+              { value: "date-asc", label: "Oldest first" },
+              { value: "amount-desc", label: "Amount: high to low" },
+              { value: "amount-asc", label: "Amount: low to high" },
+              { value: "description", label: "Description" },
+            ]}
+          />
         </div>
       </div>
 
       {moreFiltersOpen && (
         <div id="more-filters" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="min-w-0 sm:col-span-2 xl:col-span-3">
+            <DatePresetChips
+              from={filters.from}
+              to={filters.to}
+              onChange={(range) => onPatch(range)}
+            />
+          </div>
           <div className="sm:col-span-2 xl:col-span-3">
             <SearchHintChips search={filters.search} />
           </div>
@@ -143,24 +175,6 @@ export function TransactionFilterBar({
               options={[
                 { value: "__all__", label: "All" },
                 ...groups.map((group) => ({ value: group.id, label: group.name })),
-              ]}
-            />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="transaction-sort">Sort</Label>
-            <Select
-              id="transaction-sort"
-              aria-label="Sort"
-              value={filters.sort}
-              onValueChange={(value) => {
-                if (isTransactionSort(value)) onPatch({ sort: value })
-              }}
-              options={[
-                { value: "date-desc", label: "Newest first" },
-                { value: "date-asc", label: "Oldest first" },
-                { value: "amount-desc", label: "Amount: high to low" },
-                { value: "amount-asc", label: "Amount: low to high" },
-                { value: "description", label: "Description" },
               ]}
             />
           </div>
