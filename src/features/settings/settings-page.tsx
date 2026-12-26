@@ -29,6 +29,7 @@ import { DesktopUpdateCard } from "@/features/settings/desktop-update-card"
 import { ImportProfileSettings, RuleSettings } from "@/features/settings/rule-settings"
 import { SETTINGS_SECTIONS, type SettingsSection } from "@/features/settings/sections"
 import { SyncSettings } from "@/features/sync/sync-settings"
+import { WebUpdateCard } from "@/features/updates/web-update-card"
 import { cn } from "@/lib/cn"
 import {
   backupFilename,
@@ -451,6 +452,7 @@ export function SettingsPage({ section = "appearance" }: { section?: SettingsSec
           {section === "about" && (
             <>
               <DesktopUpdateCard />
+              <WebUpdateCard />
               <AboutCard />
             </>
           )}

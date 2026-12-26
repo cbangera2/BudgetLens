@@ -68,6 +68,12 @@ Storage is local to the current browser profile or app install — clearing site
 keep a JSON backup somewhere private. Never commit real exports, credentials, backups, or
 screenshots with personal data.
 
+## Updating
+
+- **budgetlens.cbangera.com:** an open tab offers **Reload to update** after a new release.
+- **Your own copy:** run `pnpm update:app` (pull, install and build). **Settings → About → Check for updates** tells you how far behind you are.
+- **Desktop app:** updates itself from **Settings → About**.
+
 ## Development
 
 ```bash

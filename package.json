@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "update:app": "git pull --ff-only && pnpm install --frozen-lockfile && pnpm build",
     "dev": "vite",
     "assistant:claude": "node scripts/claude-bridge.mjs",
     "build": "tsc -b && vite build",
