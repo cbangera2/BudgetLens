@@ -6,6 +6,8 @@ import { useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import { MenuItem } from "@/components/ui/menu"
+import { PageHeader, PageLayout } from "@/components/ui/page-header"
 import { repositories } from "@/db/repositories"
 import { categoryName } from "@/domain/category-style"
 import type { Transaction } from "@/domain/models"
@@ -98,6 +100,7 @@ function Row({
     <li className="flex items-center gap-2 border-b py-2 last:border-0">
       <div className="min-w-0 flex-1">
         <Link
+          data-private-name
           to="/transactions/$transactionId"
           params={{ transactionId: transaction.id }}
           className="block truncate text-sm font-medium hover:underline"
@@ -219,9 +222,11 @@ export function TripDetailPageContent({ tripId }: { tripId: string }) {
 
   if (!data) return <output>Loading trip…</output>
   const back = (
-    <Link to="/trips" className="flex items-center gap-1 text-sm text-muted-foreground">
-      <ArrowLeft className="size-4" aria-hidden="true" /> All trips
-    </Link>
+    <Button asChild variant="ghost" size="sm" className="-ml-3 justify-self-start">
+      <Link to="/trips">
+        <ArrowLeft className="size-4" aria-hidden="true" /> All trips
+      </Link>
+    </Button>
   )
   if (!summary)
     return (
@@ -248,26 +253,27 @@ export function TripDetailPageContent({ tripId }: { tripId: string }) {
   }
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
-      {back}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-3xl font-semibold tracking-tight break-words">{trip.name}</h1>
-          <p className="mt-1 text-muted-foreground">
-            {dateRange(trip)}
-            {trip.trip.destinations.length > 0 && ` · ${trip.trip.destinations.join(" · ")}`}
-            {trip.trip.status === "planned" && " · Planned"}
-          </p>
-          {trip.trip.notes && <p className="mt-1 text-sm whitespace-pre-line">{trip.trip.notes}</p>}
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setEditing(true)}>
-            <Pencil className="size-4" aria-hidden="true" /> Edit
-          </Button>
-          <Button variant="outline" onClick={() => void remove()}>
-            <Trash2 className="size-4" aria-hidden="true" /> Delete
-          </Button>
-        </div>
+    <PageLayout>
+      <div className="grid gap-2">
+        {back}
+        <PageHeader
+          title={trip.name}
+          meta={`${dateRange(trip)}${trip.trip.status === "planned" ? " · Planned" : ""}`}
+          secondaryActions={
+            <MenuItem onSelect={() => void remove()}>
+              <Trash2 aria-hidden="true" /> Delete trip
+            </MenuItem>
+          }
+          primaryAction={
+            <Button variant="outline" onClick={() => setEditing(true)}>
+              <Pencil className="size-4" aria-hidden="true" /> Edit
+            </Button>
+          }
+        />
+        {trip.trip.destinations.length > 0 && (
+          <p className="text-sm text-muted-foreground">{trip.trip.destinations.join(" · ")}</p>
+        )}
+        {trip.trip.notes && <p className="text-sm whitespace-pre-line">{trip.trip.notes}</p>}
       </div>
       {editing && <TripForm trip={trip} onClose={() => setEditing(false)} />}
 
@@ -374,6 +380,6 @@ export function TripDetailPageContent({ tripId }: { tripId: string }) {
         transactions={data.transactions}
         tripNames={new Map(data.groups.map((group) => [group.id, group.name]))}
       />
-    </div>
+    </PageLayout>
   )
 }

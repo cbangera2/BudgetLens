@@ -6,6 +6,7 @@ const navigation = [
   { to: "/net-worth", label: "Net worth" },
   { to: "/budgets", label: "Budgets" },
   { to: "/groups", label: "Groups" },
+  { to: "/trips", label: "Trips" },
   { to: "/settings", label: "Settings" },
 ] as const
 const routes = navigation.map((item) => item.to)
@@ -14,12 +15,12 @@ describe("mobile tab membership", () => {
   it("shows the four default tabs and puts the rest in More", () => {
     const { primary, more } = splitNavigation(navigation)
     expect(primary.map((item) => item.to)).toEqual(["/", "/transactions", "/net-worth", "/budgets"])
-    expect(more.map((item) => item.to)).toEqual(["/groups", "/settings"])
+    expect(more.map((item) => item.to)).toEqual(["/groups", "/trips", "/settings"])
   })
 
   it("uses the chosen tabs and keeps every destination reachable", () => {
-    const { primary, more } = splitNavigation(navigation, ["/groups", "/settings"])
-    expect(primary.map((item) => item.to)).toEqual(["/groups", "/settings"])
+    const { primary, more } = splitNavigation(navigation, ["/trips", "/settings"])
+    expect(primary.map((item) => item.to)).toEqual(["/trips", "/settings"])
     expect([...primary, ...more]).toHaveLength(navigation.length)
   })
 

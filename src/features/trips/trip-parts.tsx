@@ -1,10 +1,12 @@
 import { useId, useState, type FormEvent } from "react"
 
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { DatePicker } from "@/components/ui/date-picker"
+import { Dialog, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Select } from "@/components/ui/select"
 import type { TripStatus } from "@/domain/models"
 import { useCategoryStyles } from "@/features/categories/store"
 import { formatMoney } from "@/features/dashboard/format"
@@ -120,11 +122,11 @@ export function TripForm({ trip, onClose }: { trip?: Trip; onClose: () => void }
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{trip ? "Edit trip" : "New trip"}</CardTitle>
-      </CardHeader>
-      <CardContent>
+    <Dialog onClose={onClose}>
+      <div className="grid gap-4 p-4 sm:p-6">
+        <DialogTitle className="text-lg font-semibold">
+          {trip ? "Edit trip" : "New trip"}
+        </DialogTitle>
         <form
           className="grid gap-4 sm:grid-cols-2"
           noValidate
@@ -177,17 +179,15 @@ export function TripForm({ trip, onClose }: { trip?: Trip; onClose: () => void }
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor={`${id}-status`}>Status</Label>
-            <select
+            <Select
               id={`${id}-status`}
-              className={fieldClass}
               value={status}
-              onChange={(event) =>
-                setStatus(event.target.value === "planned" ? "planned" : "taken")
-              }
-            >
-              <option value="taken">Taken</option>
-              <option value="planned">Planned</option>
-            </select>
+              onValueChange={(value) => setStatus(value === "planned" ? "planned" : "taken")}
+              options={[
+                { value: "taken", label: "Taken" },
+                { value: "planned", label: "Planned" },
+              ]}
+            />
           </div>
           <div className="flex items-end justify-end gap-2">
             <Button type="button" variant="ghost" onClick={onClose}>
@@ -196,7 +196,7 @@ export function TripForm({ trip, onClose }: { trip?: Trip; onClose: () => void }
             <Button type="submit">Save trip</Button>
           </div>
         </form>
-      </CardContent>
-    </Card>
+      </div>
+    </Dialog>
   )
 }

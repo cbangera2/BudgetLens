@@ -133,6 +133,10 @@ export async function wipeBrowserData(storage: Storage = localStorage): Promise<
   for (const key of keys) {
     if (key && /^budgetlens[.:_-]/.test(key) && !KEPT_ON_WIPE.has(key)) storage.removeItem(key)
   }
+  // Tab-scoped secrets, such as the Claude Code pairing token.
+  for (const key of Object.keys(window.sessionStorage)) {
+    if (/^budgetlens[.:_-]/.test(key)) window.sessionStorage.removeItem(key)
+  }
   // Without this the welcome choice is asked again, and "demo" would reseed data.
   if (storage.getItem(ONBOARDING_STORAGE_KEY) === null) recordOnboardingChoice(storage, "empty")
   syncConfirmedTransfers()

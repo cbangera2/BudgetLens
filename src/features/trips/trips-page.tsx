@@ -1,10 +1,14 @@
 import { Link } from "@tanstack/react-router"
 import { useLiveQuery } from "dexie-react-hooks"
-import { Plus, Upload } from "lucide-react"
+import { Plane, Plus, Upload } from "lucide-react"
 import { useMemo, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { EmptyState } from "@/components/ui/empty-state"
+import { MenuItem } from "@/components/ui/menu"
+import { PageHeader, PageLayout } from "@/components/ui/page-header"
+import { Select } from "@/components/ui/select"
 import { repositories } from "@/db/repositories"
 import { formatMoney } from "@/features/dashboard/format"
 
@@ -41,7 +45,7 @@ const SORTS: Record<string, SortOption> = {
   },
 }
 
-const selectClass = "h-9 w-full min-w-0 rounded-lg border bg-background px-2 text-sm"
+const ALL = "all"
 
 function RollupCard({ title, rows }: { title: string; rows: TripRollup[] }) {
   const [all, setAll] = useState(false)
@@ -73,8 +77,8 @@ function RollupCard({ title, rows }: { title: string; rows: TripRollup[] }) {
 export function TripsPageContent() {
   const data = useLiveQuery(() => Promise.all([repositories.transactions.list(), listTrips()]), [])
   const [adding, setAdding] = useState(false)
-  const [year, setYear] = useState("")
-  const [destination, setDestination] = useState("")
+  const [year, setYear] = useState(ALL)
+  const [destination, setDestination] = useState(ALL)
   const [sort, setSort] = useState("newest")
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -104,43 +108,41 @@ export function TripsPageContent() {
   const visible = summaries
     .filter(
       (row) =>
-        (!year || row.trip.startDate.startsWith(year)) &&
-        (!destination || row.trip.trip.destinations.includes(destination)),
+        (year === ALL || row.trip.startDate.startsWith(year)) &&
+        (destination === ALL || row.trip.trip.destinations.includes(destination)),
     )
     .toSorted(SORTS[sort]?.compare)
   const overview = tripOverview(visible)
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Trips</h1>
-          <p className="mt-1 text-muted-foreground">
-            What each trip cost, including travel booked ahead of time.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".json,application/json"
-            aria-label="Trips file"
-            className="sr-only"
-            tabIndex={-1}
-            onChange={(event) => {
-              const file = event.target.files?.[0]
-              event.target.value = ""
-              if (file) void importFile(file)
-            }}
-          />
-          <Button variant="outline" onClick={() => fileInput.current?.click()}>
-            <Upload className="size-4" aria-hidden="true" /> Import trips
-          </Button>
+    <PageLayout>
+      <PageHeader
+        title="Trips"
+        meta="What each trip cost, including travel booked ahead."
+        secondaryActions={
+          <MenuItem onSelect={() => fileInput.current?.click()}>
+            <Upload aria-hidden="true" /> Import trips
+          </MenuItem>
+        }
+        primaryAction={
           <Button onClick={() => setAdding(true)}>
             <Plus className="size-4" aria-hidden="true" /> New trip
           </Button>
-        </div>
-      </div>
+        }
+      />
+      <input
+        ref={fileInput}
+        type="file"
+        accept=".json,application/json"
+        aria-label="Trips file"
+        className="sr-only"
+        tabIndex={-1}
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+          event.target.value = ""
+          if (file) void importFile(file)
+        }}
+      />
 
       {message && (
         <p
@@ -153,52 +155,50 @@ export function TripsPageContent() {
       {adding && <TripForm onClose={() => setAdding(false)} />}
 
       {summaries.length === 0 ? (
-        <Card>
-          <CardContent className="p-8 text-center">
-            <p className="font-medium">No trips yet</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Add a trip by hand or import a BudgetLens trips JSON file. Matching transactions are
-              suggested automatically.
-            </p>
-          </CardContent>
-        </Card>
+        <EmptyState
+          icon={Plane}
+          title="No trips yet"
+          action={
+            <Button variant="outline" onClick={() => fileInput.current?.click()}>
+              <Upload className="size-4" aria-hidden="true" /> Import trips
+            </Button>
+          }
+        >
+          Add a trip by hand or import a BudgetLens trips JSON file. Matching transactions are
+          suggested automatically.
+        </EmptyState>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-2 sm:flex">
-            <select
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <Select
               aria-label="Year"
-              className={selectClass}
               value={year}
-              onChange={(event) => setYear(event.target.value)}
-            >
-              <option value="">All years</option>
-              {years.map((value) => (
-                <option key={value}>{value}</option>
-              ))}
-            </select>
-            <select
+              onValueChange={setYear}
+              options={[
+                { value: ALL, label: "All years" },
+                ...years.map((value) => ({ value, label: value })),
+              ]}
+            />
+            <Select
               aria-label="Destination"
-              className={selectClass}
               value={destination}
-              onChange={(event) => setDestination(event.target.value)}
-            >
-              <option value="">All destinations</option>
-              {places.map((value) => (
-                <option key={value}>{value}</option>
-              ))}
-            </select>
-            <select
-              aria-label="Sort trips"
-              className={`${selectClass} col-span-2`}
-              value={sort}
-              onChange={(event) => setSort(event.target.value)}
-            >
-              {Object.entries(SORTS).map(([value, option]) => (
-                <option key={value} value={value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+              onValueChange={setDestination}
+              options={[
+                { value: ALL, label: "All destinations" },
+                ...places.map((value) => ({ value, label: value })),
+              ]}
+            />
+            <div className="col-span-2 sm:col-span-1">
+              <Select
+                aria-label="Sort trips"
+                value={sort}
+                onValueChange={setSort}
+                options={Object.entries(SORTS).map(([value, option]) => ({
+                  value,
+                  label: option.label,
+                }))}
+              />
+            </div>
           </div>
 
           <section aria-label="Trip summary" className="grid grid-cols-2 gap-3 lg:grid-cols-3">
@@ -275,6 +275,6 @@ export function TripsPageContent() {
           </p>
         </>
       )}
-    </div>
+    </PageLayout>
   )
 }
