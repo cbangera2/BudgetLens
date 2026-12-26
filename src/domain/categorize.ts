@@ -7,7 +7,7 @@ const PEOPLE_APPS = /\bzelle\b|\bvenmo\b|\bcash ?app\b|\bapple cash\b/i
 // PayPal also fronts ordinary merchant purchases, so it only counts on transfers.
 const PAYPAL = /\bpaypal\b/i
 const TRANSIT =
-  /\blyft\b|\buber\b(?![\s*]*eats)|\bwaymo\b|\bmta\b|\bnyct\b|\bnj ?transit\b|\bnjt\b|\bmetro\b|\bsmartrip\b|\bpabt\b|\bflyaway\b|\bamtrak\b|\bgreyhound\b|\btrain\b|\brail|\bbus\b|\btransit\b|\bsubway\b|\bcaltrain\b|\bbart\b|\bwmata\b|\bsepta\b/i
+  /\blyft\b|\bomny|\buber\b(?![\s*]*eats)|\bwaymo\b|\bmta\b|\bnyct\b|\bnj ?transit\b|\bnjt\b|\bmetro\b|\bsmartrip\b|\bpabt\b|\bflyaway\b|\bamtrak\b|\bgreyhound\b|\btrain\b|\brail|\bbus\b|\btransit\b|\bsubway\b|\bcaltrain\b|\bbart\b|\bwmata\b|\bsepta\b/i
 const CAR_INSURANCE = /\bgeico\b|\bprogressive\b|\b(auto|car|vehicle) ?ins/i
 
 /**

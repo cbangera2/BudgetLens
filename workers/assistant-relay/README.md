@@ -16,7 +16,7 @@ carries no secret once the app points at this Worker.
   Other statuses pass straight through. The app's own transport also retries
   dropped connections and 5xx (never 4xx/429/aborts).
 - `GET /healthz` returns `{ "ok": true }` with no key (monitoring).
-- CORS: `https://cbangera2.github.io` plus `http://localhost:*` for dev,
+- CORS: `https://budgetlens.cbangera.com`, `https://cbangera2.github.io`, plus `http://localhost:*` for dev,
   via `ALLOWED_ORIGINS`.
 - Privacy: logs carry counts/metadata only (event, status, latency, client
   IP for abuse triage). Never request/response bodies, prompts, or keys.

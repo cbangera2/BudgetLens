@@ -4,6 +4,6 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-08-01",
   "vars": {
-    "ALLOWED_ORIGINS": "https://cbangera2.github.io,http://localhost:*"
+    "ALLOWED_ORIGINS": "https://budgetlens.cbangera.com,https://cbangera2.github.io,http://localhost:*"
   }
 }

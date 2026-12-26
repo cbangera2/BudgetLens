@@ -41,7 +41,14 @@ describe("refineImportedCategory", () => {
     for (const description of ["Sample Gas Station", "City Parking Meter", "Sample Auto Repair"]) {
       expect(refineImportedCategory("Auto & transport", description)).toBe("Auto")
     }
-    for (const description of ["Lyft", "UBER *TRIP", "Waymo", "NJ Transit", "Metro Bus Pass"]) {
+    for (const description of [
+      "Lyft",
+      "UBER *TRIP",
+      "Waymo",
+      "NJ Transit",
+      "Metro Bus Pass",
+      "OMNY CHARGE",
+    ]) {
       expect(refineImportedCategory("Auto & transport", description)).toBe("Transit & rideshare")
     }
     expect(refineImportedCategory("Insurance", "GEICO premium")).toBe("Auto")

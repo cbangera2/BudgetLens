@@ -18,7 +18,8 @@ import {
 // ip for abuse triage). NEVER log request/response bodies, prompts, or keys.
 
 const OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
-const DEFAULT_ALLOWED_ORIGINS = "https://cbangera2.github.io,http://localhost:*"
+const DEFAULT_ALLOWED_ORIGINS =
+  "https://budgetlens.cbangera.com,https://cbangera2.github.io,http://localhost:*"
 const RATE_LIMIT_PER_MINUTE = 30
 const RATE_WINDOW_MS = 60_000
 const MAX_BODY_BYTES = 256_000
