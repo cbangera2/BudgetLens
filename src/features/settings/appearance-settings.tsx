@@ -11,16 +11,16 @@ import { usePrivacy } from "@/lib/money"
 
 const COLOR_THEMES = [
   {
-    value: "neutral",
-    label: "Neutral",
-    description: "Plain greys with muted chart colours.",
-    swatches: ["#171717", "#a993dc", "#93b896", "#e091a5"],
-  },
-  {
     value: "classic",
     label: "Classic",
     description: "The original blue-tinted look with a green accent.",
     swatches: ["#171a24", "#2fbf85", "#818cf8", "#fbbf24"],
+  },
+  {
+    value: "neutral",
+    label: "Neutral",
+    description: "Plain greys with muted chart colours.",
+    swatches: ["#171717", "#a993dc", "#93b896", "#e091a5"],
   },
 ] as const
 

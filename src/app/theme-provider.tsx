@@ -25,7 +25,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   })
 
   const colorTheme: ColorTheme =
-    usePreference(COLOR_THEME_KEY) === "classic" ? "classic" : "neutral"
+    usePreference(COLOR_THEME_KEY) === "neutral" ? "neutral" : "classic"
 
   // A layout effect, so children reading theme colours in effects see the new values.
   useLayoutEffect(() => {

@@ -125,10 +125,10 @@ test("bill calendar lays recurring charges on the month grid", async ({ page }) 
   await dialog.getByRole("button", { name: "Save bill" }).click()
   await expect(may10.locator("li")).toHaveCount(0)
   await expect(calendar.getByText("Month total $407.48 across 8 bills")).toBeVisible()
-  await expect(calendar.getByText(/1 dismissed/)).toBeVisible()
+  await expect(calendar.getByText(/1 deleted/)).toBeVisible()
 
   // Dismissed merchants restore from the hidden bills list.
-  await expect(calendar.getByRole("heading", { name: "Hidden bills" })).toBeVisible()
+  await expect(calendar.getByRole("heading", { name: "Deleted bills" })).toBeVisible()
   await calendar.getByRole("button", { name: "Restore Harbor News bill" }).click()
   await expect(may10.getByText("Harbor News")).toBeVisible()
   await expect(calendar.getByText("Month total $414.98 across 9 bills")).toBeVisible()

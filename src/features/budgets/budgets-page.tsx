@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router"
 import { useLiveQuery } from "dexie-react-hooks"
-import { Pencil, Plus, Target, Trash2, X } from "lucide-react"
+import { Pencil, Plus, Target, Trash2, Wand2, X } from "lucide-react"
 import { useState, type FormEvent } from "react"
 
 import { Badge } from "@/components/ui/badge"
@@ -22,6 +22,8 @@ import { onlyActiveTransactions } from "@/features/splits/splits"
 import { notifyDeletedWithUndo, toastDeleteFailed } from "@/lib/undo-buffer"
 
 import { loadBudgetFormDefaults, saveBudgetFormDefaults } from "./budget-form-defaults"
+import { BudgetSuggestionsDialog } from "./budget-suggestions"
+import { suggestBudgets } from "./suggest"
 import { TemplatesSection } from "./templates/templates-section"
 
 const selectClass =
@@ -60,6 +62,7 @@ export function BudgetsPageContent() {
   const [month, setMonth] = useState(() => localToday().slice(0, 7))
   const referenceDate = `${month}-01`
   const [templatesOpen, setTemplatesOpen] = useState(false)
+  const [suggesting, setSuggesting] = useState(false)
   const [editing, setEditing] = useState<BudgetGoal | "new" | null>(null)
   const [category, setCategory] = useState("")
   const [amount, setAmount] = useState("")
@@ -115,12 +118,26 @@ export function BudgetsPageContent() {
     ),
   ].toSorted()
 
+  // What the typed category has been costing, to fill the amount from.
+  const typed = category.trim().toLocaleLowerCase()
+  const average = editing
+    ? suggestBudgets(transactions, localToday(), 3).find(
+        (item) => item.category.toLocaleLowerCase() === typed,
+      )
+    : undefined
+
   return (
     <PageLayout>
       <PageHeader
         title="Budgets"
         secondaryActions={
           <MenuItem onSelect={() => setTemplatesOpen(true)}>Start from a template</MenuItem>
+        }
+        controls={
+          <Button type="button" variant="outline" onClick={() => setSuggesting(true)}>
+            <Wand2 className="size-4" aria-hidden="true" />
+            <span className="sr-only sm:not-sr-only">Fill from spending</span>
+          </Button>
         }
         primaryAction={
           <Button onClick={() => begin("new")}>
@@ -143,6 +160,15 @@ export function BudgetsPageContent() {
           resetLabel="Today"
         />
       </PageHeader>
+
+      {suggesting && (
+        <BudgetSuggestionsDialog
+          transactions={transactions}
+          goals={goals}
+          today={localToday()}
+          onClose={() => setSuggesting(false)}
+        />
+      )}
 
       {templatesOpen && (
         <Dialog label="Start from a template" onClose={() => setTemplatesOpen(false)}>
@@ -212,6 +238,19 @@ export function BudgetsPageContent() {
                   value={amount}
                   onChange={(event) => setAmount(event.target.value)}
                 />
+                {average && (
+                  <button
+                    type="button"
+                    className="justify-self-start text-left text-xs text-primary underline underline-offset-4"
+                    onClick={() =>
+                      setAmount(
+                        String((average.amountMinor * (period === "yearly" ? 12 : 1)) / 100),
+                      )
+                    }
+                  >
+                    Use recent average: {formatMoney(average.averageMinor)} a month
+                  </button>
+                )}
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="goal-period">Period</Label>
@@ -247,7 +286,10 @@ export function BudgetsPageContent() {
               title="No budget goals yet"
               action={
                 <>
-                  <Button onClick={() => setTemplatesOpen(true)}>Start from a template</Button>
+                  <Button onClick={() => setSuggesting(true)}>Fill from spending</Button>
+                  <Button variant="outline" onClick={() => setTemplatesOpen(true)}>
+                    Start from a template
+                  </Button>
                   <Button variant="outline" onClick={() => begin("new")}>
                     Add a goal
                   </Button>

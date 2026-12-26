@@ -2,7 +2,7 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Neutral (default): greys with no blue tint. Classic: the original look. */
+/* Classic (default): the original look. Neutral: greys with no blue tint. */
 :root {
   --background: #f7f7f7;
   --foreground: #171717;

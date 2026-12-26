@@ -3,7 +3,6 @@ import { useState, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogTitle } from "@/components/ui/dialog"
-import { ActionMenu, MenuItem } from "@/components/ui/menu"
 
 import { DashboardCustomizationPanel } from "./customization-panel"
 import { defaultDashboardCustomization } from "./model"
@@ -14,7 +13,7 @@ export interface DashboardCustomizerProps {
   renderModule: (context: DashboardModuleRenderContext) => ReactNode
   storage?: Storage | undefined
   className?: string | undefined
-  /** Draws the page header, receiving this dashboard's menu items. */
+  /** Draws the page header, receiving this dashboard's layout buttons. */
   renderHeader?: (actions: ReactNode) => ReactNode
 }
 
@@ -34,25 +33,26 @@ export function DashboardCustomizer({
 
   const actions = (
     <>
-      <MenuItem onSelect={() => setCatalogOpen(true)}>
-        <Plus aria-hidden="true" />
-        Add or hide modules
-      </MenuItem>
-      <MenuItem onSelect={() => setEditing((current) => !current)}>
-        <GripVertical aria-hidden="true" />
-        {editing ? "Done rearranging" : "Rearrange"}
-      </MenuItem>
+      <Button type="button" variant="outline" onClick={() => setCatalogOpen(true)}>
+        <Plus className="size-4" aria-hidden="true" />
+        <span className="sr-only md:not-sr-only">Add or hide</span>
+      </Button>
+      <Button
+        type="button"
+        variant={editing ? "secondary" : "outline"}
+        aria-pressed={editing}
+        onClick={() => setEditing((current) => !current)}
+      >
+        <GripVertical className="size-4" aria-hidden="true" />
+        <span className="sr-only md:not-sr-only">Rearrange</span>
+      </Button>
     </>
   )
 
   return (
     <div className="grid grid-cols-1 gap-(--page-gap)">
       {renderHeader?.(actions)}
-      {!renderHeader && (
-        <div className="flex justify-end">
-          <ActionMenu label="Page actions">{actions}</ActionMenu>
-        </div>
-      )}
+      {!renderHeader && <div className="flex justify-end gap-2">{actions}</div>}
       {editing && (
         <div className="sticky top-16 z-30 flex flex-wrap items-center gap-2 rounded-xl border bg-card px-3 py-2 shadow-sm">
           <output className="mr-auto text-sm font-medium">Rearranging dashboard</output>

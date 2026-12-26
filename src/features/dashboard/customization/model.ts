@@ -10,7 +10,7 @@ import {
 export const DASHBOARD_CUSTOMIZATION_STORAGE_KEY = "budgetlens.dashboard.customization.v2"
 
 export interface DashboardCustomization {
-  version: 3
+  version: 4
   order: DashboardModuleId[]
   hidden: DashboardModuleId[]
   removed: DashboardModuleId[]
@@ -18,15 +18,25 @@ export interface DashboardCustomization {
   spans?: Partial<Record<DashboardModuleId, DashboardModuleSpan>>
 }
 
-/** Modules that start hidden, to keep the first screen about the essentials. */
+/** Modules that start hidden: they repeat another one or are rarely wanted. */
 const HIDDEN_BY_DEFAULT: readonly DashboardModuleId[] = [
   "forecast",
   "insights",
   "customCharts",
   "totals",
-  "budgetGoals",
   "imports",
+  "yearReview",
+]
+
+// Hidden by default in version 3; a layout still matching it was never changed.
+const PREVIOUS_HIDDEN = [
+  "budgetGoals",
+  "customCharts",
+  "forecast",
+  "imports",
+  "insights",
   "netWorth",
+  "totals",
   "yearReview",
 ]
 
@@ -45,7 +55,7 @@ const PREVIOUS_DEFAULT_ORDER = [
 ].join()
 
 export const defaultDashboardCustomization: DashboardCustomization = {
-  version: 3,
+  version: 4,
   order: [...DASHBOARD_MODULE_IDS],
   hidden: [...HIDDEN_BY_DEFAULT],
   removed: [],
@@ -67,6 +77,15 @@ export function normalizeDashboardCustomization(value: unknown): DashboardCustom
     !candidate.hidden?.length &&
     !candidate.removed?.length &&
     candidate.order?.join() === PREVIOUS_DEFAULT_ORDER
+  ) {
+    return defaultDashboardCustomization
+  }
+  if (
+    candidate.version === 3 &&
+    !candidate.removed?.length &&
+    !candidate.spans &&
+    candidate.hidden?.length === PREVIOUS_HIDDEN.length &&
+    PREVIOUS_HIDDEN.join() === candidate.hidden.toSorted().join()
   ) {
     return defaultDashboardCustomization
   }
@@ -95,7 +114,7 @@ export function normalizeDashboardCustomization(value: unknown): DashboardCustom
     ),
   )
   return {
-    version: 3,
+    version: 4,
     order,
     hidden,
     removed,

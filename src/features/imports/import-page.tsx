@@ -45,6 +45,8 @@ import {
 } from "@/features/imports/types"
 import { useTransactionRules } from "@/features/rules/store"
 import { transactionsByImportBatchPath } from "@/features/transactions/links"
+import { importTrips } from "@/features/trips/store"
+import { parseTripFile, TRIP_FILE_FORMAT } from "@/features/trips/trip-file"
 import { maskMoney } from "@/lib/money"
 
 function kindLabel(kind: ImportBatch["kind"]): string {
@@ -180,6 +182,24 @@ export async function readFilesIndependently(
   return { inputs, failures }
 }
 
+/** Trip lists are recognised by their `format` field. */
+async function isTripFile(file: File): Promise<boolean> {
+  if (importFileType(file.name) !== "json" || file.size > DEFAULT_IMPORT_LIMITS.maxFileBytes)
+    return false
+  try {
+    const payload: unknown = JSON.parse(await file.text())
+    return (
+      typeof payload === "object" &&
+      payload !== null &&
+      "format" in payload &&
+      payload.format === TRIP_FILE_FORMAT
+    )
+  } catch {
+    // Unreadable or invalid JSON is left to the normal import to report.
+    return false
+  }
+}
+
 export function ImportPage() {
   const inputId = useId()
   const demoPresent = useIsDemoData()
@@ -194,6 +214,7 @@ export function ImportPage() {
   const [status, setStatus] = useState("")
   const [importError, setImportError] = useState("")
   const [busy, setBusy] = useState(false)
+  const [tripResult, setTripResult] = useState<{ text: string; error: boolean } | null>(null)
   const [rules] = useTransactionRules()
   const [categoryOverrides, setCategoryOverrides] = useState<Record<number, string>>({})
   const [mappingFile, setMappingFile] = useState<PendingMappingFile | null>(null)
@@ -235,7 +256,7 @@ export function ImportPage() {
     }
   }
 
-  async function selectFiles(files: File[], policy = duplicatePolicy, effectiveRules = rules) {
+  async function selectFiles(chosen: File[], policy = duplicatePolicy, effectiveRules = rules) {
     setPreview(null)
     setCollection(null)
     setCategoryOverrides({})
@@ -251,7 +272,29 @@ export function ImportPage() {
     setLastImportedBatches([])
     setImportError("")
     setSelectedFile(null)
+    // Trips are saved at once (re-importing updates them); the rest is previewed.
+    const trips = await Promise.all(chosen.map(isTripFile))
+    const files = chosen.filter((_, index) => !trips[index])
     setSelectedFiles(files)
+    if (files.length < chosen.length) {
+      try {
+        let added = 0
+        let updated = 0
+        for (const file of chosen.filter((_, index) => trips[index])) {
+          const result = await importTrips(parseTripFile(await file.text()))
+          added += result.added
+          updated += result.updated
+        }
+        setTripResult({ text: `Trips: ${added} added, ${updated} updated.`, error: false })
+      } catch (error) {
+        setTripResult({
+          text: error instanceof Error ? error.message : "The trips could not be imported.",
+          error: true,
+        })
+      }
+    } else if (chosen.length > 0) {
+      setTripResult(null)
+    }
     if (files.length === 0) return
     const fileTypes = files.map((file) => importFileType(file.name))
     if (fileTypes.some((type) => type === null)) {
@@ -589,9 +632,9 @@ export function ImportPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Select Credit Karma exports</CardTitle>
+          <CardTitle>Select files</CardTitle>
           <CardDescription>
-            Import BudgetLens bundles, CSV exports, and transaction JSON responses together.
+            Import BudgetLens bundles, Credit Karma exports, CSV files, and trip lists together.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -644,6 +687,19 @@ export function ImportPage() {
               <p className="font-medium">That import did not work</p>
               <p className="mt-1">{importError}</p>
             </div>
+          ) : null}
+          {tripResult ? (
+            <p
+              role={tripResult.error ? "alert" : "status"}
+              className={tripResult.error ? "text-sm text-destructive" : "text-sm"}
+            >
+              {tripResult.text}{" "}
+              {tripResult.error ? null : (
+                <Link to="/trips" className="underline underline-offset-4">
+                  View trips
+                </Link>
+              )}
+            </p>
           ) : null}
           <output aria-live="polite" className="block text-sm">
             {(importError && status.startsWith("Reading") ? "" : status) ||

@@ -12,7 +12,6 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { PageHeader, PageLayout } from "@/components/ui/page-header"
-import { monthBounds, PeriodControl, shiftMonth } from "@/components/ui/period-control"
 import { Select } from "@/components/ui/select"
 import { repositories } from "@/db/repositories"
 import type { BudgetGoal, Transaction, WealthSnapshot } from "@/domain/models"
@@ -32,6 +31,15 @@ import { YearReviewSection } from "@/features/year-review/year-review-section"
 import { usePreference, writePreference } from "@/lib/preference"
 
 import {
+  CategoryChangesModule,
+  LargestPurchasesModule,
+  RecurringModule,
+  SpendingPaceModule,
+  SpendingPatternsModule,
+  TopMerchantsModule,
+  TripsModule,
+} from "./analytics-modules"
+import {
   calculateBudgetProgress,
   calculateCategorySpending,
   calculateMetrics,
@@ -41,6 +49,7 @@ import { CashFlowSankey } from "./cashflow-sankey"
 import { CategoryFocusView } from "./category-focus-view"
 import { formatMoney, formatMonth } from "./format"
 import { MetricsStrip } from "./metrics-strip"
+import { PeriodSwitcher } from "./period-switcher"
 import { SpendingBreakdown } from "./spending-breakdown"
 
 function today(): string {
@@ -232,8 +241,22 @@ function TotalMetricsWidget({ transactions }: { transactions: readonly Transacti
   )
 }
 
-function MonthlyTrendsWidget({ transactions }: { transactions: readonly Transaction[] }) {
-  const data = calculateMonthlyCashFlow(transactions).map((point) => ({
+function MonthlyTrendsWidget({
+  transactions,
+  allDates,
+}: {
+  transactions: readonly Transaction[]
+  allDates: readonly Transaction[]
+}) {
+  // A single month is not a trend, so show the year leading up to it.
+  const chosen = calculateMonthlyCashFlow(transactions)
+  const only = chosen.length === 1 ? chosen[0]!.month : null
+  const points = only
+    ? calculateMonthlyCashFlow(allDates)
+        .filter((point) => point.month <= only)
+        .slice(-12)
+    : chosen
+  const data = points.map((point) => ({
     id: point.month,
     label: formatMonth(point.month),
     values: {
@@ -521,20 +544,6 @@ function periodLabel(transactions: readonly Transaction[], filters: DashboardFil
   return `${format(from)} – ${format(to)}`
 }
 
-const monthTitle = new Intl.DateTimeFormat(undefined, {
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-})
-
-/** The single month the bounds cover, or null for any other range. */
-function chosenMonth({ startDate, endDate }: DashboardFilters): string | null {
-  const month = startDate.slice(0, 7)
-  if (!month) return null
-  const bounds = monthBounds(month)
-  return bounds.startDate === startDate && bounds.endDate === endDate ? month : null
-}
-
 export function DashboardPage({
   notice,
   extraModules,
@@ -571,7 +580,17 @@ export function DashboardPage({
     to: filters.endDate,
   }
 
+  const latestDate = transactions.reduce((max, row) => (row.date > max ? row.date : max), "")
+  const compared = { allDates: withoutDates, range: filters, latestDate }
+
   const modules: Record<DashboardModuleId, React.ReactNode> = {
+    spendingPace: <SpendingPaceModule {...compared} />,
+    categoryChanges: <CategoryChangesModule {...compared} />,
+    topMerchants: <TopMerchantsModule transactions={visibleTransactions} scope={scope} />,
+    largestPurchases: <LargestPurchasesModule transactions={visibleTransactions} />,
+    habits: <SpendingPatternsModule transactions={visibleTransactions} range={filters} />,
+    recurring: <RecurringModule transactions={withoutDates} latestDate={latestDate} />,
+    trips: <TripsModule transactions={transactions} range={filters} />,
     metrics: (
       <MetricsStrip transactions={visibleTransactions} allDates={withoutDates} range={filters} />
     ),
@@ -580,7 +599,9 @@ export function DashboardPage({
     cashflow: <CashFlowSankey transactions={visibleTransactions} scope={scope} />,
     categories: <CategoryModule transactions={visibleTransactions} scope={scope} />,
     totals: <TotalMetricsWidget transactions={visibleTransactions} />,
-    monthlyTrends: <MonthlyTrendsWidget transactions={visibleTransactions} />,
+    monthlyTrends: (
+      <MonthlyTrendsWidget transactions={visibleTransactions} allDates={withoutDates} />
+    ),
     transactions: <RecentWidget transactions={visibleTransactions} />,
     budgetGoals: <BudgetsWidget goals={goals} transactions={visibleTransactions} />,
     imports: <ImportWidget />,
@@ -590,11 +611,6 @@ export function DashboardPage({
     insights: extraModules?.insights ?? null,
   }
 
-  const month = chosenMonth(filters)
-  const latestMonth =
-    transactions.reduce((latest, row) => (row.date > latest ? row.date : latest), "").slice(0, 7) ||
-    today().slice(0, 7)
-  const dated = Boolean(filters.startDate || filters.endDate)
   const activeCount = Object.values(filters).filter(Boolean).length
   const chips = [
     filters.query && { key: "query", label: `“${filters.query}”`, clear: { query: "" } },
@@ -604,60 +620,45 @@ export function DashboardPage({
       label: filters.transactionType,
       clear: { transactionType: "" },
     },
-    dated && {
-      key: "dates",
-      label: periodLabel(visibleTransactions, filters),
-      clear: { startDate: "", endDate: "" },
-    },
   ].filter((chip) => !!chip)
 
   const header = (actions?: React.ReactNode) => (
     <PageHeader
       title="Overview"
       meta={periodLabel(visibleTransactions, filters)}
-      secondaryActions={actions}
       controls={
-        <Popover.Root>
-          <Popover.Trigger asChild>
-            <Button type="button" variant="outline">
-              <SlidersHorizontal className="size-4" aria-hidden="true" />
-              <span>Filters{activeCount > 0 ? ` (${activeCount})` : ""}</span>
-            </Button>
-          </Popover.Trigger>
-          <Popover.Portal>
-            <Popover.Content
-              align="end"
-              sideOffset={4}
-              className="z-50 max-h-(--radix-popover-content-available-height) w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border bg-card p-3 text-card-foreground shadow-lg outline-none"
-            >
-              <DashboardFilterPanel
-                transactions={transactions}
-                filters={filters}
-                onChange={setFilters}
-              />
-            </Popover.Content>
-          </Popover.Portal>
-        </Popover.Root>
+        <>
+          {actions}
+          <Popover.Root>
+            <Popover.Trigger asChild>
+              <Button type="button" variant="outline">
+                <SlidersHorizontal className="size-4" aria-hidden="true" />
+                <span>Filters{activeCount > 0 ? ` (${activeCount})` : ""}</span>
+              </Button>
+            </Popover.Trigger>
+            <Popover.Portal>
+              <Popover.Content
+                align="end"
+                sideOffset={4}
+                className="z-50 max-h-(--radix-popover-content-available-height) w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border bg-card p-3 text-card-foreground shadow-lg outline-none"
+              >
+                <DashboardFilterPanel
+                  transactions={transactions}
+                  filters={filters}
+                  onChange={setFilters}
+                />
+              </Popover.Content>
+            </Popover.Portal>
+          </Popover.Root>
+        </>
       }
     >
       <div className="flex flex-wrap items-center gap-2">
-        <PeriodControl
-          unit="month"
-          label={
-            month
-              ? monthTitle.format(Date.parse(`${month}-01T00:00:00Z`))
-              : dated
-                ? "Custom"
-                : "All time"
-          }
-          onStep={(direction) =>
-            setFilters({
-              ...filters,
-              ...monthBounds(month ? shiftMonth(month, direction) : latestMonth),
-            })
-          }
-          onReset={dated ? () => setFilters({ ...filters, startDate: "", endDate: "" }) : undefined}
-          resetLabel="All time"
+        <PeriodSwitcher
+          range={filters}
+          latestDate={latestDate || today()}
+          today={today()}
+          onChange={(range) => setFilters({ ...filters, ...range })}
         />
         {chips.map((chip) => (
           <Button

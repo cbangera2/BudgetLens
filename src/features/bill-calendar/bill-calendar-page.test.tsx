@@ -372,7 +372,7 @@ describe("bill overrides", () => {
 
     expect(document.querySelector('[data-date="2026-05-15"] li')).toBeNull()
     expect(screen.getByText(/No bills expected between/)).toBeInTheDocument()
-    expect(screen.getByText(/1 dismissed/)).toBeInTheDocument()
+    expect(screen.getByText(/1 deleted/)).toBeInTheDocument()
   })
 })
 
@@ -408,12 +408,12 @@ describe("dismissed bill restoration", () => {
     await user.click(screen.getByRole("button", { name: "Save bill" }))
     expect(document.querySelector('[data-date="2026-05-15"] li')).toBeNull()
 
-    expect(screen.getByRole("heading", { name: "Hidden bills" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Deleted bills" })).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Restore Beacon Streaming bill" }))
 
     expect(document.querySelector('[data-date="2026-05-15"]')).toHaveTextContent("Beacon Streaming")
     expect(screen.getByText(/Month total \$12\.99/)).toBeInTheDocument()
-    expect(screen.queryByRole("heading", { name: "Hidden bills" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("heading", { name: "Deleted bills" })).not.toBeInTheDocument()
   })
 })
 

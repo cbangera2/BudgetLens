@@ -14,13 +14,11 @@ describe("DashboardCustomizer", () => {
       screen.queryByRole("button", { name: "Drag Key metrics to reorder" }),
     ).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole("button", { name: "Page actions" }))
-    await user.click(screen.getByRole("menuitem", { name: "Add or hide modules" }))
+    await user.click(screen.getByRole("button", { name: "Add or hide" }))
     expect(screen.getByRole("dialog", { name: "Dashboard modules" })).toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: "Close dashboard modules" }))
-    await user.click(screen.getByRole("button", { name: "Page actions" }))
-    await user.click(screen.getByRole("menuitem", { name: "Rearrange" }))
+    await user.click(screen.getByRole("button", { name: "Rearrange" }))
     expect(screen.getByText("Rearranging dashboard")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Drag Key metrics to reorder" })).toBeInTheDocument()
 

@@ -153,15 +153,13 @@ test("shows dashboard content before customization controls", async ({ page }) =
 
   await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible()
   await expect(page.getByLabel("Financial summary")).toBeVisible()
-  await expect(page.getByRole("button", { name: "Page actions" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Add or hide" })).toBeVisible()
   await expect(page.getByRole("heading", { name: "Dashboard modules" })).toHaveCount(0)
 
-  await page.getByRole("button", { name: "Page actions" }).click()
-  await page.getByRole("menuitem", { name: "Add or hide modules" }).click()
+  await page.getByRole("button", { name: "Add or hide" }).click()
   await expect(page.getByRole("dialog", { name: "Dashboard modules" })).toBeVisible()
   await page.getByRole("button", { name: "Close dashboard modules" }).click()
-  await page.getByRole("button", { name: "Page actions" }).click()
-  await page.getByRole("menuitem", { name: "Rearrange" }).click()
+  await page.getByRole("button", { name: "Rearrange" }).click()
   await expect(page.getByText("Rearranging dashboard")).toBeVisible()
   await page.getByRole("button", { name: "Done" }).click()
 
