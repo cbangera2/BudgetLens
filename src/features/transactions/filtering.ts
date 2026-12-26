@@ -256,7 +256,7 @@ export function filterAndSortTransactions(
       if (filters.merchant) return merchantValue === filters.merchant
       return true
     })()
-    const categoryValue = transaction.category ?? ""
+    const categoryValue = transaction.category?.trim() || "Uncategorized"
     const matchesCategory = (() => {
       if (filters.excludedCategories.includes(categoryValue)) return false
       if (filters.categories.length) return filters.categories.includes(categoryValue)

@@ -69,6 +69,11 @@ export function normalizeDashboardCustomization(value: unknown): DashboardCustom
     ...ordered,
     ...DASHBOARD_MODULE_IDS.filter((id) => !removed.includes(id) && !ordered.includes(id)),
   ]
+  // Layouts saved before the cash flow diagram get it near the top, not last.
+  if (!ordered.includes("cashflow") && !removed.includes("cashflow")) {
+    order.splice(order.indexOf("cashflow"), 1)
+    order.splice(order.indexOf("metrics") + 1, 0, "cashflow")
+  }
   const hidden = uniqueModuleIds(candidate.hidden).filter(
     (id) => !removed.includes(id) && order.includes(id),
   )

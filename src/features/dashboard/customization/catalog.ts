@@ -12,6 +12,7 @@ import {
 
 export const DASHBOARD_MODULE_IDS = [
   "metrics",
+  "cashflow",
   "monthlyTrends",
   "categories",
   "transactions",
@@ -48,6 +49,15 @@ export const DASHBOARD_MODULE_CATALOG: readonly DashboardModuleDefinition[] = [
     defaultSpan: "full",
     icon: Activity,
     searchTerms: ["summary", "income", "expenses", "savings"],
+  },
+  {
+    id: "cashflow",
+    title: "Cash flow diagram",
+    description: "Income sources flowing into spending categories and surplus.",
+    category: "Analyze",
+    defaultSpan: "full",
+    icon: ChartNoAxesCombined,
+    searchTerms: ["sankey", "income", "surplus", "flow"],
   },
   {
     id: "forecast",

@@ -15,6 +15,7 @@ import type { BudgetGoal, Transaction, WealthSnapshot } from "@/domain/models"
 import { cashFlowKind } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 import { CategoryName } from "@/features/categories/category-icon"
+import { useCategoryStyles } from "@/features/categories/store"
 import { ChartWorkspace } from "@/features/charts/chart-workspace"
 import {
   EditableChartRenderer,
@@ -22,8 +23,11 @@ import {
   type ChartPresentationSettings,
 } from "@/features/charts/render"
 import { DashboardCustomizer, type DashboardModuleId } from "@/features/dashboard/customization"
+import { onlyActiveTransactions } from "@/features/splits/splits"
+import type { TransactionViewFilters } from "@/features/transactions/filtering"
 import { YearReviewSection } from "@/features/year-review/year-review-section"
 import { cn } from "@/lib/cn"
+import { usePreference, writePreference } from "@/lib/preference"
 
 import {
   calculateBudgetProgress,
@@ -31,8 +35,10 @@ import {
   calculateMetrics,
   calculateMonthlyCashFlow,
 } from "./calculations"
+import { CashFlowSankey } from "./cashflow-sankey"
 import { CategoryFocusView } from "./category-focus-view"
 import { formatMoney, formatMonth } from "./format"
+import { SpendingBreakdown } from "./spending-breakdown"
 
 function today(): string {
   const date = new Date()
@@ -361,12 +367,47 @@ function MonthlyTrendsWidget({ transactions }: { transactions: readonly Transact
   )
 }
 
+const SPENDING_VIEW_KEY = "budgetlens.spending-view.v1"
+
+function CategoryModule({
+  transactions,
+  scope,
+}: {
+  transactions: readonly Transaction[]
+  scope: Partial<TransactionViewFilters>
+}) {
+  if (usePreference(SPENDING_VIEW_KEY) !== "chart") {
+    return (
+      <SpendingBreakdown
+        transactions={transactions}
+        scope={scope}
+        onCustomize={() => writePreference(SPENDING_VIEW_KEY, "chart")}
+      />
+    )
+  }
+  return (
+    <div className="grid gap-1">
+      <Button
+        variant="ghost"
+        size="sm"
+        className="justify-self-end"
+        onClick={() => writePreference(SPENDING_VIEW_KEY, null)}
+      >
+        Donut and table
+      </Button>
+      <CategoryChartWidget transactions={transactions} />
+    </div>
+  )
+}
+
 function CategoryChartWidget({ transactions }: { transactions: readonly Transaction[] }) {
+  const { colorFor } = useCategoryStyles()
   const data = calculateCategorySpending(transactions)
     .slice(0, 10)
     .map((category) => ({
       id: category.category,
       label: category.category,
+      color: colorFor(category.category),
       values: { expenses: category.amountMinor / 100 },
     }))
   return (
@@ -380,7 +421,6 @@ function CategoryChartWidget({ transactions }: { transactions: readonly Transact
         grid: "none",
         labelDisplay: "percent",
         pieLabelPosition: "outside",
-        palette: "rainbow",
       })}
     />
   )
@@ -646,13 +686,23 @@ export function DashboardPage({
   )
   const [filters, setFilters] = useState(defaultFilters)
   if (!data) return <output>Loading overview…</output>
-  const [transactions, goals, wealth] = data
+  const [allTransactions, goals, wealth] = data
+  // A split purchase counts through its parts, never the original row as well.
+  const transactions = onlyActiveTransactions(allTransactions)
   const visibleTransactions = filterDashboardTransactions(transactions, filters)
+
+  const scope: Partial<TransactionViewFilters> = {
+    search: filters.query,
+    transactionType: filters.transactionType,
+    from: filters.startDate,
+    to: filters.endDate,
+  }
 
   const modules: Record<DashboardModuleId, React.ReactNode> = {
     metrics: <MetricsModule transactions={visibleTransactions} />,
     customCharts: <ChartWorkspace transactions={visibleTransactions} wealth={wealth} />,
-    categories: <CategoryChartWidget transactions={visibleTransactions} />,
+    cashflow: <CashFlowSankey transactions={visibleTransactions} scope={scope} />,
+    categories: <CategoryModule transactions={visibleTransactions} scope={scope} />,
     totals: <TotalMetricsWidget transactions={visibleTransactions} />,
     monthlyTrends: <MonthlyTrendsWidget transactions={visibleTransactions} />,
     transactions: <RecentWidget transactions={visibleTransactions} />,
