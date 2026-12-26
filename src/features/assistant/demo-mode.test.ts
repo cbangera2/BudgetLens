@@ -256,7 +256,7 @@ describe("public demo build", () => {
     vi.stubEnv("VITE_PUBLIC_DEMO", "")
     vi.stubEnv("VITE_OPENROUTER_DEMO_KEY", SYNTHETIC_DEMO_KEY)
     expect(defaultProvider()).toBe("opencode-bridge")
-    expect(visibleAssistantPresets()).toHaveLength(8)
+    expect(visibleAssistantPresets()).toHaveLength(9)
     expect(readAssistantSettings({ getItem: () => null }).provider).toBe("opencode-bridge")
   })
 })
