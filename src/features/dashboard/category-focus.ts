@@ -1,4 +1,5 @@
 import type { Transaction } from "@/domain/models"
+import { countsInTotals } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 import { summarizeTransactions, type TransactionSummary } from "@/features/transactions/summary"
 
@@ -36,6 +37,7 @@ export function topMerchants(
 ): MerchantTotal[] {
   const totals = new Map<string, MerchantTotal>()
   for (const transaction of transactions) {
+    if (!countsInTotals(transaction)) continue
     const amount = normalizeTransactionAmountMinor(
       transaction.amountMinor,
       transaction.transactionType,

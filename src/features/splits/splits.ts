@@ -212,6 +212,7 @@ export function validateSplitParts(
   if (isSupersededSplitParent(parent) || existingChildren.length > 0) {
     return "This transaction is already split. Unsplit it first."
   }
+  if (parent.reimbursementId) return "Unlink the work reimbursement before splitting."
   if (isSplitChild(parent)) return "A split part cannot be split further. Unsplit it first."
   const sign = Math.sign(parent.amountMinor)
   for (const [index, part] of parts.entries()) {
@@ -257,6 +258,7 @@ export function buildSplitChildren(
     // Children are ordinary rows: the shared-cost divisor never propagates.
     shared: false,
     shareCount: DEFAULT_SHARE_COUNT,
+    ...(parent.excluded ? { excluded: true } : {}),
   }))
   return { children, parentLabels: [...inheritedLabels, SPLIT_PARENT_LABEL] }
 }

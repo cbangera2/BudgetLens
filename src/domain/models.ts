@@ -26,6 +26,10 @@ export interface Transaction {
   groupId: string | null
   shared: boolean
   shareCount: number
+  /** One-time or reimbursed money, left out of every total and chart. */
+  excluded?: boolean | undefined
+  /** Shared by the two sides of a work reimbursement. */
+  reimbursementId?: string | null | undefined
   importBatchId: string
   fingerprint: string
   createdAt: IsoDateTime

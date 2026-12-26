@@ -6,10 +6,11 @@ import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
  * accounts (`transfer`, including credit-card payments) is neither spending nor
  * income, and money put into investments is saved rather than spent.
  */
-export type CashFlowKind = "income" | "expense" | "invested" | "transfer"
+export type CashFlowKind = "income" | "expense" | "invested" | "transfer" | "excluded"
 
 type CashFlowInput = Pick<Transaction, "amountMinor" | "transactionType" | "category"> & {
   id?: string
+  excluded?: boolean | undefined
 }
 
 let confirmedTransferIds: ReadonlySet<string> = new Set()
@@ -31,6 +32,7 @@ const TRANSFER_CATEGORIES = new Set([
 const INVESTMENT_CATEGORIES = new Set(["investment", "investments"])
 
 export function cashFlowKind(transaction: CashFlowInput): CashFlowKind {
+  if (transaction.excluded) return "excluded"
   if (transaction.id && confirmedTransferIds.has(transaction.id)) return "transfer"
   const category = transaction.category?.trim().toLocaleLowerCase() ?? ""
   if (TRANSFER_CATEGORIES.has(category)) return "transfer"
@@ -40,6 +42,11 @@ export function cashFlowKind(transaction: CashFlowInput): CashFlowKind {
     transaction.transactionType,
   )
   return amount > 0 ? "income" : "expense"
+}
+
+/** False for rows the user excluded; use it wherever raw amounts are added up. */
+export function countsInTotals(transaction: { excluded?: boolean | undefined }): boolean {
+  return !transaction.excluded
 }
 
 /** Positive amount spent, or 0 for income, transfers, and investments. */

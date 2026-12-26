@@ -1,5 +1,5 @@
 import type { Transaction } from "@/domain/models"
-import { spendingAmountMinor } from "@/domain/spending"
+import { countsInTotals, spendingAmountMinor } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 
 export const TRANSFER_AMOUNT_TOLERANCE_MINOR = 100
@@ -132,6 +132,7 @@ export function detectTransferPairs(
   const incomes: Transaction[] = []
 
   for (const transaction of transactions) {
+    if (!countsInTotals(transaction)) continue
     const signed = signedAmount(transaction)
     if (signed < 0) expenses.push(transaction)
     else if (signed > 0) incomes.push(transaction)
@@ -217,6 +218,7 @@ export function excludeConfirmedTransfers(
 export function sumSpendingMinor(transactions: readonly Transaction[]): number {
   let total = 0
   for (const transaction of transactions) {
+    if (!countsInTotals(transaction)) continue
     const signed = signedAmount(transaction)
     if (signed < 0) total += Math.abs(signed)
   }

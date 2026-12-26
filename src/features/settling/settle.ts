@@ -1,5 +1,6 @@
 import type { Transaction } from "@/domain/models"
 import { effectiveTransactionAmountMinor } from "@/domain/models"
+import { countsInTotals } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 
 export interface SettlementBalance {
@@ -176,7 +177,8 @@ export function simplifyBalances(balances: readonly SettlementBalance[]): Settle
  * every transaction (shared or not) establishes membership via the payer
  * inference rule. Single-member (or empty) groups settle to no transfers.
  */
-export function settleGroupTransactions(transactions: readonly Transaction[]): SettlementResult {
+export function settleGroupTransactions(rows: readonly Transaction[]): SettlementResult {
+  const transactions = rows.filter(countsInTotals)
   const members = sortedMembers(transactions)
   const sharedCount = transactions.filter((transaction) => transaction.shared).length
   if (members.length <= 1) {

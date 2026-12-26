@@ -11,6 +11,7 @@
 // independent of sibling agents' zones.
 
 import type { BudgetGoal, Transaction } from "@/domain/models"
+import { countsInTotals } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 
 /** Budget spend thresholds (percent of the monthly goal) that fire reminders. */
@@ -65,7 +66,10 @@ function monthLabel(month: string): string {
 }
 
 function isExpense(transaction: Transaction): boolean {
-  return normalizeTransactionAmountMinor(transaction.amountMinor, transaction.transactionType) < 0
+  return (
+    countsInTotals(transaction) &&
+    normalizeTransactionAmountMinor(transaction.amountMinor, transaction.transactionType) < 0
+  )
 }
 
 function expenseMinor(transaction: Transaction): number {

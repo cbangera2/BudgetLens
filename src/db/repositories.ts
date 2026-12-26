@@ -105,6 +105,8 @@ function mergeTransactionChanges(
     provider: "provider" in changes ? (changes.provider ?? null) : existing.provider,
     labels: changes.labels ?? existing.labels,
     notes: "notes" in changes ? (changes.notes ?? null) : existing.notes,
+    ...("excluded" in changes ? { excluded: Boolean(changes.excluded) } : {}),
+    ...("reimbursementId" in changes ? { reimbursementId: changes.reimbursementId ?? null } : {}),
     ...normalizeGroupFields({
       groupId: "groupId" in changes ? (changes.groupId ?? null) : existing.groupId,
       shared: "shared" in changes ? (changes.shared ?? false) : existing.shared,
@@ -151,6 +153,14 @@ export function createRepositories(db: BudgetLensDatabase): BudgetLensRepositori
           ...draft,
           fingerprint: await transactionFingerprint(draft),
           updatedAt: new Date().toISOString(),
+        }
+        // Counting one side of a reimbursement again breaks the pair.
+        const link = existing.reimbursementId
+        if (changes.excluded === false && link) {
+          updated.reimbursementId = null
+          await db.transactions
+            .filter((row) => row.reimbursementId === link && row.id !== id)
+            .modify({ excluded: false, reimbursementId: null, updatedAt: updated.updatedAt })
         }
         await db.transactions.put(updated)
         return updated

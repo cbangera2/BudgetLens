@@ -1,4 +1,5 @@
 import type { Transaction } from "@/domain/models"
+import { countsInTotals } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 import { normalizeMerchant } from "@/features/subscriptions/detect"
 
@@ -26,6 +27,7 @@ export function transferExcludedMerchantKeys(
 
   const expenseIdsByMerchant = new Map<string, Set<string>>()
   for (const transaction of transactions) {
+    if (!countsInTotals(transaction)) continue
     const signed = normalizeTransactionAmountMinor(
       transaction.amountMinor,
       transaction.transactionType,

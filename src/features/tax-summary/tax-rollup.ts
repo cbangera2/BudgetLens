@@ -1,6 +1,7 @@
 import Papa from "papaparse"
 
 import type { Transaction } from "@/domain/models"
+import { countsInTotals } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 import { onlyActiveTransactions } from "@/features/splits/splits"
 
@@ -120,7 +121,7 @@ export function buildTaxSummary(
   let transactionCount = 0
 
   for (const transaction of onlyActiveTransactions(transactions)) {
-    if (!isYearDate(transaction.date, year)) continue
+    if (!countsInTotals(transaction) || !isYearDate(transaction.date, year)) continue
     const role = resolveTaxRole(transaction.category, flags)
     if (role === null) continue
     transactionCount += 1

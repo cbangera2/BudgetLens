@@ -36,6 +36,7 @@ export interface TransactionFormValues {
   groupId: string
   shared: boolean
   shareCount: number
+  excluded?: boolean
 }
 
 function initialValues(
@@ -63,6 +64,7 @@ function initialValues(
     groupId: transaction?.groupId ?? "",
     shared: transaction?.shared ?? false,
     shareCount: transaction?.shareCount ?? DEFAULT_SHARE_COUNT,
+    excluded: transaction?.excluded ?? false,
   }
 }
 export function valuesToDraft(
@@ -98,6 +100,7 @@ export function valuesToDraft(
     groupId: values.groupId || null,
     shared: values.shared,
     shareCount: values.shared ? shareCount : DEFAULT_SHARE_COUNT,
+    ...(values.excluded ? { excluded: true } : {}),
   }
 }
 
@@ -169,7 +172,10 @@ export function TransactionForm({
     setSaving(true)
     setError("")
     try {
-      await onSubmit(draft)
+      // Unticking must be explicit, since an absent flag means "leave as is".
+      await onSubmit(
+        transaction?.excluded && !values.excluded ? { ...draft, excluded: false } : draft,
+      )
       // Remember the last-created transaction's account + category (+ type) for
       // the next create form. Create-only: edits never touch the defaults.
       if (!transaction) {
@@ -329,6 +335,14 @@ export function TransactionForm({
           </select>
         </div>
         <div className="grid content-end gap-2">
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={values.excluded ?? false}
+              onChange={(event) => set("excluded", event.target.checked)}
+            />
+            Exclude from totals (one-time)
+          </label>
           <label className="flex items-center gap-2 text-sm font-medium" htmlFor={`${id}-shared`}>
             <input
               id={`${id}-shared`}

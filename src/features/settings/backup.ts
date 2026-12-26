@@ -80,6 +80,8 @@ const backupTransactionSchema = z.object({
   groupId: nullableString,
   shared: z.boolean(),
   shareCount: z.number().int(),
+  excluded: z.boolean().optional(),
+  reimbursementId: nullableString.optional(),
   importBatchId: z.string().min(1),
   fingerprint: z.string().min(1),
   createdAt: z.string().min(1),
