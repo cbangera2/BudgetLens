@@ -342,7 +342,14 @@ export function TransactionsPageContent() {
   async function bulkApply({ changes }: PendingBulkChange) {
     const ids = [...selected]
     const before = ids.flatMap((id) => transactionsById.get(id) ?? [])
-    await repositories.transactions.updateMany(ids, changes)
+    try {
+      await repositories.transactions.updateMany(ids, changes)
+    } catch {
+      // Put back whatever was written before the failure.
+      await repositories.transactions.restore(before)
+      toast.error("Could not update the selected transactions")
+      return
+    }
     if (changes.shareCount && Number.isInteger(changes.shareCount)) {
       setLastSplit(changes.shareCount)
     }
@@ -708,7 +715,9 @@ export function TransactionsPageContent() {
                 }}
                 options={[
                   { value: "__placeholder__", label: "Recategorize…", disabled: true },
-                  ...categoryOptions.map((category) => ({ value: category, label: category })),
+                  ...categoryOptions
+                    .filter((category) => category !== "Uncategorized")
+                    .map((category) => ({ value: category, label: category })),
                   { value: "__uncategorized__", label: "Uncategorized" },
                 ]}
                 placeholder="Recategorize…"
