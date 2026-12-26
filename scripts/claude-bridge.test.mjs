@@ -182,6 +182,16 @@ describe("claude bridge: locked-down CLI run", () => {
     expect(calls.map((entry) => entry.function.name)).toEqual(["budget_status"])
   })
 
+  it("turns a direct attempt at an app tool into a tool call and stops the run", async () => {
+    const port = await start("native")
+    const response = await call(port, { body: chat({ tools: [TOOL] }) })
+    const [requested] = response.body.choices[0].message.tool_calls
+    expect(requested.function).toEqual({
+      name: "budget_status",
+      arguments: '{"period":"monthly"}',
+    })
+  })
+
   it.each(["--add-dir", "-x", "a b", "sonnet;rm", "a".repeat(80)])(
     "rejects the model name %s",
     async (model) => {
@@ -228,6 +238,27 @@ describe("claude bridge: locked-down CLI run", () => {
     await new Promise((resolve) => setTimeout(resolve, 300))
     expect((await call(port, { body: chat() })).status).toBe(429)
     expect((await first).status).toBe(504)
+  })
+
+  it("stops the CLI and frees the slot when the app cancels", async () => {
+    const port = await start("hang", { maxConcurrent: 1 })
+    const controller = new AbortController()
+    const pending = fetch(`http://${BRIDGE_HOST}:${port}/v1/chat/completions`, {
+      method: "POST",
+      signal: controller.signal,
+      headers: {
+        origin: ORIGIN,
+        authorization: `Bearer ${TOKEN}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(chat()),
+    }).catch((error) => error.name)
+    await vi.waitFor(() => expect(existsSync(logFile)).toBe(true), { timeout: 5000 })
+    const { cwd } = await runLog()
+    controller.abort()
+    expect(await pending).toBe("AbortError")
+    // The working directory is removed only once the child has exited.
+    await vi.waitFor(() => expect(existsSync(cwd)).toBe(false), { timeout: 5000 })
   })
 
   it("limits requests per minute", async () => {

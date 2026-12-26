@@ -38,7 +38,16 @@ if (mode === "hang") {
       mode === "unsafe" ? ["Bash"] : args.includes("--json-schema") ? ["StructuredOutput"] : [],
     mcp_servers: [],
   })
-  if (mode === "error") {
+  if (mode === "native") {
+    emit({
+      type: "assistant",
+      message: {
+        content: [{ type: "tool_use", name: "budget_status", input: { period: "monthly" } }],
+      },
+    })
+    emit({ type: "user", message: { content: [{ type: "tool_result", is_error: true }] } })
+    setInterval(() => {}, 1000)
+  } else if (mode === "error") {
     emit({ type: "result", is_error: true, result: "Not logged in" })
   } else if (args.includes("--json-schema")) {
     emit({

@@ -76,7 +76,7 @@ export const ASSISTANT_PRESETS: readonly AssistantProviderPreset[] = [
   },
   {
     id: CLAUDE_CODE_PROVIDER_ID,
-    label: "Your Claude Code (local bridge)",
+    label: "Your Claude Code",
     baseURL: "http://127.0.0.1:8765/v1",
     model: "sonnet",
     needsKey: true,

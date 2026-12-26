@@ -164,7 +164,7 @@ export function buildPrompt({ messages, tools }, today = new Date().toISOString(
     "You have no file, shell or network access.",
     ...(tools.length > 0
       ? [
-          `To read or draft data, fill tool_calls with up to ${MAX_TOOL_CALLS} of the app tools below and leave content empty; the app runs them and sends the results back. Otherwise answer in content and leave tool_calls empty.`,
+          `The app tools below are NOT functions you can call: calling one by name fails. The app runs them for you. To read or draft data, call StructuredOutput once with up to ${MAX_TOOL_CALLS} entries of {name, arguments} in its tool_calls field and an empty content; the results come back in the next request. To answer without them, call StructuredOutput with your answer in content and no tool_calls.`,
           `App tools: ${JSON.stringify(tools)}`,
         ]
       : ["No further tools are available this turn: answer from the results in the transcript."]),
@@ -250,8 +250,21 @@ function killTree(child) {
   }
 }
 
-/** One locked-down CLI run in a fresh empty directory. Resolves the result event. */
-async function runClaude(options, args, stdin, signal) {
+/** App tools the model tried to call natively, which the CLI cannot execute. */
+function nativeCalls(event, appTools) {
+  const content = isRecord(event.message) ? event.message.content : null
+  if (!Array.isArray(content)) return []
+  return content
+    .filter((block) => isRecord(block) && block.type === "tool_use" && appTools.has(block.name))
+    .map((block) => ({ name: block.name, arguments: block.input }))
+}
+
+/**
+ * One locked-down CLI run in a fresh empty directory. Resolves the result event.
+ * Models sometimes call an app tool directly despite the instructions; the CLI
+ * has no such tool, so take that as the request and stop the run there.
+ */
+async function runClaude(options, args, stdin, signal, appTools) {
   const cwd = await mkdtemp(path.join(tmpdir(), "budgetlens-claude-"))
   try {
     return await new Promise((resolve, reject) => {
@@ -272,6 +285,7 @@ async function runClaude(options, args, stdin, signal) {
       let result = null
       let failure = null
       let verified = false
+      const attempted = []
 
       const fail = (error) => {
         failure ??= error
@@ -301,7 +315,14 @@ async function runClaude(options, args, stdin, signal) {
           }
           verified = true
         }
-        if (event.type === "result") result = event
+        if (!verified) return
+        if (event.type === "assistant") attempted.push(...nativeCalls(event, appTools))
+        // The CLI's "no such tool" reply closes the attempt: nothing more is needed.
+        if (event.type === "user" && attempted.length > 0 && !result) {
+          result = { structured_output: { content: "", tool_calls: attempted } }
+          killTree(child)
+        }
+        if (event.type === "result") result ??= event
       }
 
       child.stdout.setEncoding("utf8")
@@ -468,6 +489,7 @@ export function createBridge({
           claudeArgs({ model: chat.model, system, schema }),
           stdin,
           controller.signal,
+          new Set(chat.tools.map((tool) => tool.name)),
         )
         const message = toMessage(result, schema, chat.tools)
         // Metadata only: prompts and answers are never logged.
