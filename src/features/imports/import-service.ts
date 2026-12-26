@@ -15,6 +15,7 @@ import type {
 } from "@/domain/models"
 import { DEFAULT_SHARE_COUNT } from "@/domain/models"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
+import { readCategoryStyles, writeCategoryStyles } from "@/features/categories/store"
 import { clearDemoManifest, readDemoManifest } from "@/features/demo/demo-manifest"
 import { isDemoSourceName } from "@/features/demo/demo-templates"
 import type { CsvColumnMapping } from "@/features/imports/csv-mapping"
@@ -731,6 +732,11 @@ export class ImportService {
         return batch
       },
     )
+
+    // Written only after the rows are saved, so a failed import changes nothing.
+    if (preview.categoryStyles && Object.keys(preview.categoryStyles).length > 0) {
+      writeCategoryStyles({ ...readCategoryStyles(), ...preview.categoryStyles })
+    }
 
     return { batch: result }
   }

@@ -12,6 +12,7 @@ import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 import { CategoryName } from "@/features/categories/category-icon"
 import { formatMoney } from "@/features/dashboard/format"
 import { ReceiptSection } from "@/features/receipts/receipt-section"
+import { TotalsCard } from "@/features/reimbursement/totals-card"
 import { SplitDialog } from "@/features/splits/split-dialog"
 import { splitTransaction, unsplitTransaction } from "@/features/splits/split-operations"
 import {
@@ -383,6 +384,8 @@ export function TransactionDetailPageContent({ transactionId }: { transactionId:
           ) : null}
         </CardContent>
       </Card>
+
+      <TotalsCard transaction={transaction} transactions={allTransactions} />
 
       <Card>
         <CardHeader>

@@ -1,6 +1,7 @@
 import Papa from "papaparse"
 import { z } from "zod"
 
+import { parseCategoryStyles } from "@/domain/category-style"
 import type {
   TransactionDraft,
   WealthAccountSnapshotDraft,
@@ -57,6 +58,7 @@ const budgetLensBundleSchema = z.object({
   investmentHistory: z.array(z.unknown()),
   netWorthBreakdown: z.array(z.unknown()),
   wealthAccounts: z.array(z.unknown()),
+  categoryStyles: z.unknown().optional(),
 })
 const dateSchema = z.string().transform((value, context) => {
   const trimmed = value.trim()
@@ -354,6 +356,10 @@ function parseJsonTransaction(value: unknown): TransactionDraft {
     ),
     labels,
     notes: nullable(typeof candidate.notes === "string" ? candidate.notes : undefined),
+    ...(candidate.excluded === true ? { excluded: true } : {}),
+    ...(typeof candidate.reimbursementId === "string" && candidate.reimbursementId.trim()
+      ? { reimbursementId: candidate.reimbursementId.trim() }
+      : {}),
   }
 }
 
@@ -455,6 +461,7 @@ async function parseBudgetLensBundle(
     wealth,
     wealthBreakdown,
     wealthAccounts,
+    categoryStyles: parseCategoryStyles(parsed.data.categoryStyles),
     issues,
   }
 }

@@ -29,6 +29,7 @@ import { CategoryPill } from "@/features/categories/category-pill"
 import { formatMoney } from "@/features/dashboard/format"
 import { pruneReceiptsAfterUndo } from "@/features/receipts/receipts"
 import { readReceiptSidecar } from "@/features/receipts/sidecar"
+import { linkedCounterparts, REIMBURSEMENT_LABEL } from "@/features/reimbursement/reimbursement"
 import { SplitDialog } from "@/features/splits/split-dialog"
 import { splitTransaction } from "@/features/splits/split-operations"
 import {
@@ -347,7 +348,8 @@ export function TransactionsPageContent() {
 
   async function bulkApply({ changes }: PendingBulkChange) {
     const ids = [...selected]
-    const before = ids.flatMap((id) => transactionsById.get(id) ?? [])
+    const chosen = ids.flatMap((id) => transactionsById.get(id) ?? [])
+    const before = [...chosen, ...linkedCounterparts(chosen, transactions ?? [])]
     try {
       await repositories.transactions.updateMany(ids, changes)
     } catch {
@@ -785,6 +787,25 @@ export function TransactionsPageContent() {
                 className="h-9 w-36"
               />
             </div>
+            <Select
+              id="bulk-totals"
+              aria-label="Totals"
+              value=""
+              onValueChange={(value) => {
+                if (value === "exclude") {
+                  setPendingBulk({ label: "exclude from totals", changes: { excluded: true } })
+                } else if (value === "include") {
+                  setPendingBulk({ label: "include in totals", changes: { excluded: false } })
+                }
+              }}
+              options={[
+                { value: "__placeholder__", label: "Totals…", disabled: true },
+                { value: "exclude", label: "Exclude from totals" },
+                { value: "include", label: "Include in totals" },
+              ]}
+              placeholder="Totals…"
+              className="h-9 w-32"
+            />
             <Button
               variant="ghost"
               size="sm"
@@ -1034,12 +1055,18 @@ export function TransactionsPageContent() {
                               </span>
                             )}
                             {(group ||
+                              transaction.excluded ||
                               transaction.shared ||
                               splitParentIds.has(transaction.id) ||
                               isSplitChild(transaction) ||
                               flaggedTransferIds.has(transaction.id) ||
                               receiptCounts.has(transaction.id)) && (
                               <span className="mt-1 flex flex-wrap items-center gap-1">
+                                {transaction.excluded && (
+                                  <Badge variant="secondary">
+                                    {transaction.reimbursementId ? REIMBURSEMENT_LABEL : "Excluded"}
+                                  </Badge>
+                                )}
                                 {splitParentIds.has(transaction.id) && (
                                   <Badge variant="secondary">Split</Badge>
                                 )}

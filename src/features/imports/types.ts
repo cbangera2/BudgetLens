@@ -1,3 +1,4 @@
+import type { CategoryStyles } from "@/domain/category-style"
 import type {
   ImportBatch,
   ImportKind,
@@ -38,6 +39,8 @@ export interface ParsedImport {
   wealth: WealthSnapshotDraft[]
   wealthBreakdown: WealthBreakdownSnapshotDraft[]
   wealthAccounts: WealthAccountSnapshotDraft[]
+  /** Category colours and icons carried by a BudgetLens bundle. */
+  categoryStyles?: CategoryStyles
   issues: ImportIssue[]
 }
 
