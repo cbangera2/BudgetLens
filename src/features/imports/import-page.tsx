@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { MenuItem } from "@/components/ui/menu"
 import { PageHeader, PageLayout } from "@/components/ui/page-header"
+import { ReviewActions } from "@/components/ui/review-actions"
 import { repositories } from "@/db/repositories"
 import type { ImportBatch } from "@/domain/models"
 import { useIsDemoData } from "@/features/demo/demo-seed"
@@ -439,6 +440,7 @@ export function ImportPage() {
       setStatus(error instanceof Error ? error.message : "The imports were not saved.")
     } finally {
       setBusy(false)
+      showOutcome()
     }
   }
 
@@ -488,6 +490,7 @@ export function ImportPage() {
       setStatus(error instanceof Error ? error.message : "The import was not saved.")
     } finally {
       setBusy(false)
+      showOutcome()
     }
   }
 
@@ -605,6 +608,17 @@ export function ImportPage() {
     }
   }
 
+  // A review card opens below the file picker, so bring it to the top when it appears.
+  const reviewRef = useRef<HTMLElement>(null)
+  const outcomeRef = useRef<HTMLOutputElement>(null)
+  const reviewKey = preview?.sourceName ?? mappingFile?.file.name ?? (collection ? "files" : "")
+  useEffect(() => {
+    if (reviewKey) reviewRef.current?.scrollIntoView({ block: "start" })
+  }, [reviewKey])
+  // The result message sits above the review, so return to it after saving.
+  const showOutcome = () =>
+    requestAnimationFrame(() => outcomeRef.current?.scrollIntoView({ block: "center" }))
+
   const appliedProfile = mappingFile
     ? (profiles.find((profile) => profile.id === appliedProfileId) ?? null)
     : null
@@ -704,7 +718,7 @@ export function ImportPage() {
               )}
             </p>
           ) : null}
-          <output aria-live="polite" className="block text-sm">
+          <output ref={outcomeRef} aria-live="polite" className="block text-sm">
             {(importError && status.startsWith("Reading") ? "" : status) ||
               (busy ? "Reading and validating the file…" : "")}
           </output>
@@ -741,7 +755,11 @@ export function ImportPage() {
       ) : null}
 
       {collection ? (
-        <Card aria-labelledby="collection-import-preview-title">
+        <Card
+          ref={reviewRef}
+          className="scroll-mt-20"
+          aria-labelledby="collection-import-preview-title"
+        >
           <CardHeader>
             <CardTitle id="collection-import-preview-title">Multi-file import preview</CardTitle>
             <CardDescription>
@@ -832,7 +850,9 @@ export function ImportPage() {
                 </tbody>
               </table>
             </div>
-            <div className="flex flex-wrap gap-3">
+            <ReviewActions
+              summary={`${collection.importableCount.toLocaleString()} to import · ${collection.duplicateCount.toLocaleString()} duplicates`}
+            >
               <Button
                 type="button"
                 disabled={busy || collection.importableCount === 0}
@@ -848,7 +868,7 @@ export function ImportPage() {
               >
                 Cancel
               </Button>
-            </div>
+            </ReviewActions>
             <p className="text-xs text-muted-foreground">
               Transaction rules were applied automatically to transaction files. Open a single file
               to review per-row categories before confirming.
@@ -858,7 +878,7 @@ export function ImportPage() {
       ) : null}
 
       {mappingFile ? (
-        <Card aria-labelledby="csv-mapping-title">
+        <Card ref={reviewRef} className="scroll-mt-20" aria-labelledby="csv-mapping-title">
           <CardHeader>
             <CardTitle id="csv-mapping-title">Map CSV columns</CardTitle>
             <CardDescription>
@@ -1008,20 +1028,20 @@ export function ImportPage() {
                 </div>
               ) : null}
             </div>
-            <div className="flex flex-wrap gap-3">
+            <ReviewActions summary={undefined}>
               <Button type="button" disabled={busy} onClick={() => void previewWithMapping()}>
                 Preview with mapping
               </Button>
               <Button type="button" variant="outline" disabled={busy} onClick={cancelMapping}>
                 Cancel
               </Button>
-            </div>
+            </ReviewActions>
           </CardContent>
         </Card>
       ) : null}
 
       {preview ? (
-        <Card aria-labelledby="import-preview-title">
+        <Card ref={reviewRef} className="scroll-mt-20" aria-labelledby="import-preview-title">
           <CardHeader>
             <CardTitle id="import-preview-title">Import preview</CardTitle>
             <CardDescription>
@@ -1200,7 +1220,9 @@ export function ImportPage() {
               </div>
             ) : null}
 
-            <div className="flex flex-wrap gap-3">
+            <ReviewActions
+              summary={`${preview.importableCount.toLocaleString()} to import · ${preview.duplicateCount.toLocaleString()} duplicates`}
+            >
               <Button
                 type="button"
                 disabled={
@@ -1223,7 +1245,7 @@ export function ImportPage() {
               >
                 Cancel
               </Button>
-            </div>
+            </ReviewActions>
           </CardContent>
         </Card>
       ) : null}
