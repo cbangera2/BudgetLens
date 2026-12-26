@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { Toaster } from "sonner"
 
@@ -325,6 +325,10 @@ describe("transfers section", () => {
     ).toBeVisible()
     expect(window.localStorage.getItem(TRANSFER_FLAGS_STORAGE_KEY)).toBeNull()
     window.localStorage.clear()
+    // Sonner removes a closed toast on a timer; let it run before the test ends.
+    await waitFor(() =>
+      expect(screen.queryByText("All detected transfers were dismissed.")).not.toBeInTheDocument(),
+    )
   })
 })
 
