@@ -40,16 +40,18 @@ export function BudgetSuggestionsDialog({
   async function create() {
     setSaving(true)
     const now = new Date().toISOString()
-    for (const item of chosen) {
-      await repositories.budgets.put({
-        id: crypto.randomUUID(),
-        category: item.category,
-        amountMinor: Math.round(Number(amountOf(item)) * 100),
-        period: "monthly",
-        createdAt: now,
-        updatedAt: now,
-      })
-    }
+    await Promise.all(
+      chosen.map((item) =>
+        repositories.budgets.put({
+          id: crypto.randomUUID(),
+          category: item.category,
+          amountMinor: Math.round(Number(amountOf(item)) * 100),
+          period: "monthly",
+          createdAt: now,
+          updatedAt: now,
+        }),
+      ),
+    )
     onClose()
   }
 

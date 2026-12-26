@@ -284,6 +284,8 @@ export function ImportPage() {
         let added = 0
         let updated = 0
         for (const file of chosen.filter((_, index) => trips[index])) {
+          // One at a time: a later file may update trips an earlier one added.
+          // oxlint-disable-next-line no-await-in-loop
           const result = await importTrips(parseTripFile(await file.text()))
           added += result.added
           updated += result.updated

@@ -32,10 +32,11 @@ describe("Claude Code provider", () => {
     expect(readAssistantSettings({ getItem: () => stored }).claudeCodeConsent).toBe(true)
   })
 
-  it("keeps the pairing token for the tab only", () => {
+  it("never writes the pairing token to storage", () => {
     savePairingToken("abc")
     expect(loadPairingToken()).toBe("abc")
     expect(window.localStorage.length).toBe(0)
+    expect(window.sessionStorage.length).toBe(0)
     savePairingToken("")
     expect(loadPairingToken()).toBe("")
   })

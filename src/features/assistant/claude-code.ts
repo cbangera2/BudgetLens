@@ -8,27 +8,19 @@ export const CLAUDE_CODE_PROVIDER_ID = "claude-code"
 /** Errors raised by the bridge carry this marker; they are never auto-retried. */
 export const CLAUDE_BRIDGE_ERROR_MARKER = "claude-bridge:"
 
-const PAIRING_TOKEN_KEY = "budgetlens.assistant.claude-pairing.v1"
-
 /** A developer option: only for an app served from this computer. */
 export function isClaudeCodeBridgeAvailable(hostname = window.location.hostname): boolean {
   return ["localhost", "127.0.0.1", "[::1]"].includes(hostname)
 }
 
-/** Tab-scoped, so closing the panel or reloading does not lose the pairing. */
+// Never written to storage. Held here so closing the panel does not lose it; a
+// reload asks for it again.
+let pairingToken = ""
+
 export function loadPairingToken(): string {
-  try {
-    return window.sessionStorage.getItem(PAIRING_TOKEN_KEY) ?? ""
-  } catch {
-    return ""
-  }
+  return pairingToken
 }
 
 export function savePairingToken(token: string): void {
-  try {
-    if (token) window.sessionStorage.setItem(PAIRING_TOKEN_KEY, token)
-    else window.sessionStorage.removeItem(PAIRING_TOKEN_KEY)
-  } catch {
-    // Storage blocked: the token lasts as long as the panel is open.
-  }
+  pairingToken = token
 }

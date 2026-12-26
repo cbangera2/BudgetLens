@@ -3,12 +3,13 @@ import { cn } from "@/lib/cn"
 import { DATE_PRESETS } from "@/lib/date-ranges"
 
 const CUSTOM = "Custom"
+const NO_EXTRA: readonly never[] = []
 
 /** The range dropdown shared by every page that filters by date. */
 export function DateRangeSelect<T extends string = never>({
   value,
   onChange,
-  extra = [],
+  extra = NO_EXTRA,
   className,
 }: {
   /** Null when the dates were picked by hand. */

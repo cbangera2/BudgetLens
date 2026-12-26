@@ -15,7 +15,8 @@ no hosted relay, and BudgetLens never sees your Claude sign-in.
 2. `pnpm dev`
 3. In a second terminal: `pnpm assistant:claude`
 4. In the app, open the assistant settings, pick **Your Claude Code**, and paste
-   the pairing token the bridge printed.
+   the pairing token the bridge printed. It is not stored, so paste it again
+   after reloading the page.
 
 Options: `--port 8765`, `--origin http://localhost:5208` (if the app runs on
 another port), `--model sonnet`. The token changes on every start.
