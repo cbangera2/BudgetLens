@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { SegmentedControl } from "@/components/ui/segmented-control"
 import { repositories } from "@/db/repositories"
 import type { BudgetGoal, Transaction } from "@/domain/models"
 import { CategoryName } from "@/features/categories/category-icon"
@@ -11,7 +12,7 @@ import { formatMoney } from "@/features/dashboard/format"
 
 import { suggestBudgets, type BudgetSuggestion } from "./suggest"
 
-const WINDOWS = [3, 6, 12]
+const WINDOWS = [3, 6, 12].map((value) => ({ value, label: `${value} months` }))
 
 export function BudgetSuggestionsDialog({
   transactions,
@@ -60,25 +61,18 @@ export function BudgetSuggestionsDialog({
           <X className="size-4" />
         </Button>
       </div>
-      <fieldset className="mt-2 flex flex-wrap items-center gap-1">
-        <legend className="sr-only">Months to average</legend>
-        <span className="mr-2 text-sm text-muted-foreground">Average of the last</span>
-        {WINDOWS.map((count) => (
-          <Button
-            key={count}
-            type="button"
-            size="sm"
-            variant={window === count ? "secondary" : "ghost"}
-            aria-pressed={window === count}
-            onClick={() => {
-              setWindow(count)
-              setAmounts({})
-            }}
-          >
-            {count} months
-          </Button>
-        ))}
-      </fieldset>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <span className="text-sm text-muted-foreground">Average of the last</span>
+        <SegmentedControl
+          label="Months to average"
+          options={WINDOWS}
+          value={window}
+          onChange={(count) => {
+            setWindow(count)
+            setAmounts({})
+          }}
+        />
+      </div>
       {suggestions.length === 0 ? (
         <p className="py-6 text-sm text-muted-foreground">
           Nothing to suggest. Every category with regular spending has a monthly budget, or there is

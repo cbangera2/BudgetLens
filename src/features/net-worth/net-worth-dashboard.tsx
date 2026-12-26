@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react"
 
-import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Disclosure } from "@/components/ui/disclosure"
 import { PageHeader } from "@/components/ui/page-header"
+import { SegmentedControl } from "@/components/ui/segmented-control"
 import type {
   WealthAccountSnapshot,
   WealthBreakdownSnapshot,
@@ -329,20 +329,12 @@ export function NetWorthDashboard({
   return (
     <section className="space-y-6" aria-labelledby="net-worth-title">
       <PageHeader title="Net worth" titleId="net-worth-title">
-        <div className="flex flex-wrap gap-2" aria-label="Date range">
-          {RANGE_PRESETS.map((preset) => (
-            <Button
-              key={preset}
-              type="button"
-              size="sm"
-              variant={range === preset ? "default" : "outline"}
-              aria-pressed={range === preset}
-              onClick={() => setRange(preset)}
-            >
-              {preset}
-            </Button>
-          ))}
-        </div>
+        <SegmentedControl
+          label="Date range"
+          options={RANGE_PRESETS.map((preset) => ({ value: preset, label: preset }))}
+          value={range}
+          onChange={setRange}
+        />
       </PageHeader>
 
       {filtered.length === 0 && filteredBreakdown.length === 0 && filteredAccounts.length === 0 ? (

@@ -51,6 +51,7 @@ import { formatMoney, formatMonth } from "./format"
 import { MetricsStrip } from "./metrics-strip"
 import { PeriodSwitcher } from "./period-switcher"
 import { SpendingBreakdown } from "./spending-breakdown"
+import { TransactionRows } from "./transaction-rows"
 
 function today(): string {
   const date = new Date()
@@ -106,6 +107,25 @@ function BudgetsWidget({
   )
 }
 
+function recentMeta(transaction: Transaction) {
+  return (
+    <>
+      {transaction.date} ·{" "}
+      {transaction.category ? (
+        <Link
+          to="/transactions"
+          search={{ category: transaction.category }}
+          className="underline-offset-4 hover:underline"
+        >
+          <CategoryName category={transaction.category} />
+        </Link>
+      ) : (
+        "Uncategorized"
+      )}
+    </>
+  )
+}
+
 function RecentWidget({ transactions }: { transactions: readonly Transaction[] }) {
   const recent = transactions.toSorted((a, b) => b.date.localeCompare(a.date)).slice(0, 6)
   return (
@@ -122,44 +142,16 @@ function RecentWidget({ transactions }: { transactions: readonly Transaction[] }
             </Link>
           </p>
         ) : (
-          <ul className="divide-y">
-            {recent.map((transaction) => (
-              <li className="flex justify-between gap-4 py-3 text-sm" key={transaction.id}>
-                <span>
-                  <Link
-                    data-private-name
-                    to="/transactions/$transactionId"
-                    params={{ transactionId: transaction.id }}
-                    className="block font-medium underline-offset-4 hover:underline"
-                  >
-                    {transaction.description}
-                  </Link>
-                  <span className="text-xs text-muted-foreground">
-                    {transaction.date} ·{" "}
-                    {transaction.category ? (
-                      <Link
-                        to="/transactions"
-                        search={{ category: transaction.category }}
-                        className="underline-offset-4 hover:underline"
-                      >
-                        <CategoryName category={transaction.category} />
-                      </Link>
-                    ) : (
-                      "Uncategorized"
-                    )}
-                  </span>
-                </span>
-                <span className="font-medium tabular-nums">
-                  {formatMoney(
-                    normalizeTransactionAmountMinor(
-                      transaction.amountMinor,
-                      transaction.transactionType,
-                    ),
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <TransactionRows
+            rows={recent.map((transaction) => ({
+              transaction,
+              amountMinor: normalizeTransactionAmountMinor(
+                transaction.amountMinor,
+                transaction.transactionType,
+              ),
+            }))}
+            meta={recentMeta}
+          />
         )}
       </CardContent>
     </Card>

@@ -1,20 +1,15 @@
-import { Button } from "@/components/ui/button"
 import { monthBounds, PeriodControl, shiftMonth } from "@/components/ui/period-control"
+import { SegmentedControl, type Segment } from "@/components/ui/segmented-control"
 
+import { formatMonth } from "./format"
 import { periodModeOf, rangeFor, type PeriodMode, type PeriodRange } from "./period"
 
-const MODES: readonly { mode: PeriodMode; label: string }[] = [
-  { mode: "month", label: "Month" },
-  { mode: "year", label: "Year" },
-  { mode: "ytd", label: "YTD" },
-  { mode: "all", label: "All" },
+const MODES: readonly Segment<PeriodMode>[] = [
+  { value: "month", label: "Month" },
+  { value: "year", label: "Year" },
+  { value: "ytd", label: "YTD" },
+  { value: "all", label: "All" },
 ]
-
-const monthTitle = new Intl.DateTimeFormat(undefined, {
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-})
 
 /** One tap between a month, a year, the year so far and everything. */
 export function PeriodSwitcher({
@@ -35,26 +30,16 @@ export function PeriodSwitcher({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <fieldset className="flex rounded-lg border bg-muted/50 p-0.5">
-        <legend className="sr-only">Period</legend>
-        {MODES.map((item) => (
-          <Button
-            key={item.mode}
-            type="button"
-            size="sm"
-            variant="ghost"
-            aria-pressed={mode === item.mode}
-            className="aria-pressed:bg-background aria-pressed:shadow-sm pointer-coarse:h-11"
-            onClick={() => onChange(rangeFor(item.mode, range, latestDate, today))}
-          >
-            {item.label}
-          </Button>
-        ))}
-      </fieldset>
+      <SegmentedControl
+        label="Period"
+        options={MODES}
+        value={mode === "custom" ? null : mode}
+        onChange={(next) => onChange(rangeFor(next, range, latestDate, today))}
+      />
       {mode === "month" && (
         <PeriodControl
           unit="month"
-          label={monthTitle.format(Date.parse(`${month}-01T00:00:00Z`))}
+          label={formatMonth(month)}
           onStep={(direction) => onChange(monthBounds(shiftMonth(month, direction)))}
         />
       )}

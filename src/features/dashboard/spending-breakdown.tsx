@@ -3,23 +3,17 @@ import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { useChartTip } from "@/components/ui/chart-tip"
 import type { Transaction } from "@/domain/models"
 import { CategoryIcon } from "@/features/categories/category-icon"
 import { useCategoryStyles } from "@/features/categories/store"
 import type { TransactionViewFilters } from "@/features/transactions/filtering"
 
 import { calculateCategorySpending } from "./calculations"
-import { useChartTip } from "./chart-tip"
-import { formatMoney, formatMoneyRounded } from "./format"
+import { formatMoney, formatMoneyRounded, formatShare } from "./format"
 import { useOpenTransactions } from "./use-open-transactions"
 
 const VISIBLE_ROWS = 8
-
-export function formatShare(share: number): string {
-  const percent = share * 100
-  if (percent > 0 && percent < 1) return "<1%"
-  return `${Math.round(percent)}%`
-}
 
 /** Spending ring with the total in the middle, beside a ranked table. */
 export function SpendingBreakdown({
@@ -78,8 +72,8 @@ export function SpendingBreakdown({
                       show({
                         title: item.category,
                         color: colorFor(item.category),
-                        valueMinor: item.amountMinor,
-                        share: item.share,
+                        value: formatMoney(item.amountMinor),
+                        detail: formatShare(item.share),
                       })
                     }}
                     onMouseLeave={() => show(null)}

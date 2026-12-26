@@ -3,6 +3,7 @@ import { useMemo, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { StatTile } from "@/components/ui/stat-tile"
 import type { Transaction } from "@/domain/models"
 import { formatMoney } from "@/features/dashboard/format"
 import { cn } from "@/lib/cn"
@@ -20,17 +21,6 @@ function readChartOpen(): boolean {
   } catch {
     return false
   }
-}
-
-export function StatTile({ label, value, tone }: { label: string; value: string; tone?: string }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className={cn("text-sm font-semibold break-words tabular-nums sm:text-xl", tone)}>
-        {value}
-      </dd>
-    </div>
-  )
 }
 
 /** Totals and monthly bars over every filtered match, not only the current page. */

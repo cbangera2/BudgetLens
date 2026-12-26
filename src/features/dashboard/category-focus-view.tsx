@@ -1,9 +1,9 @@
 import { Link } from "@tanstack/react-router"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { StatTile } from "@/components/ui/stat-tile"
 import type { Transaction } from "@/domain/models"
 import { CategoryIcon } from "@/features/categories/category-icon"
-import { StatTile } from "@/features/transactions/filtered-summary"
 import { MonthlyTotalsChart } from "@/features/transactions/monthly-totals-chart"
 import { summarizeTransactions } from "@/features/transactions/summary"
 

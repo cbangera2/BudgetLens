@@ -79,6 +79,10 @@ function ChartStyle({ id, config }: { id: string; config: ChartConfig }) {
   return <style>{css}</style>
 }
 
+/** The hover card every chart shares. */
+export const chartTooltipClass =
+  "grid gap-2 rounded-xl border bg-card p-3 text-xs text-card-foreground shadow-xl"
+
 export const ChartTooltip = RechartsTooltip
 
 export function ChartTooltipContent({
@@ -95,12 +99,7 @@ export function ChartTooltipContent({
   if (!active || !payload?.length) return null
 
   return (
-    <div
-      className={cn(
-        "grid min-w-40 gap-2 rounded-xl border bg-card p-3 text-xs shadow-xl",
-        className,
-      )}
-    >
+    <div className={cn(chartTooltipClass, "min-w-40", className)}>
       {label !== undefined && <p className="font-medium">{String(label)}</p>}
       <div className="grid gap-1.5">
         {payload.map((item) => {

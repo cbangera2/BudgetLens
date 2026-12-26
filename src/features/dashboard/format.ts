@@ -28,3 +28,10 @@ export function formatMonth(month: string): string {
     timeZone: "UTC",
   }).format(new Date(Date.UTC(year, monthNumber - 1, 1)))
 }
+
+/** A part of a whole, 0 to 1, as a percentage. */
+export function formatShare(share: number): string {
+  const percent = share * 100
+  if (percent > 0 && percent < 1) return "<1%"
+  return `${Math.round(percent)}%`
+}

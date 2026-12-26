@@ -1,5 +1,5 @@
-import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { SegmentedControl } from "@/components/ui/segmented-control"
 
 import { DATE_PRESETS, getDatePresetRange, matchDatePreset, type DateRange } from "./date-presets"
 
@@ -14,23 +14,12 @@ export function DatePresetChips({ from, to, onChange }: DatePresetChipsProps) {
   const active = matchDatePreset(from, to)
   return (
     <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
-      <fieldset>
-        <legend className="sr-only">Date range presets</legend>
-        <div className="flex flex-wrap gap-1.5">
-          {DATE_PRESETS.map((preset) => (
-            <Button
-              key={preset.id}
-              type="button"
-              size="sm"
-              variant={active === preset.id ? "default" : "outline"}
-              aria-pressed={active === preset.id}
-              onClick={() => onChange(getDatePresetRange(preset.id))}
-            >
-              {preset.label}
-            </Button>
-          ))}
-        </div>
-      </fieldset>
+      <SegmentedControl
+        label="Date range presets"
+        options={DATE_PRESETS.map((preset) => ({ value: preset.id, label: preset.label }))}
+        value={active}
+        onChange={(id) => onChange(getDatePresetRange(id))}
+      />
       <div className="grid gap-1 text-xs text-muted-foreground">
         <label htmlFor="transaction-from-date">From</label>
         <Input

@@ -4,14 +4,14 @@ import { ResponsiveContainer, Sankey } from "recharts"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { useChartTip } from "@/components/ui/chart-tip"
 import type { Transaction } from "@/domain/models"
 import { useCategoryStyles } from "@/features/categories/store"
 import type { TransactionViewFilters } from "@/features/transactions/filtering"
 
 import { buildCashFlowGraph, type FlowChoice, type FlowNode } from "./cashflow-flow"
 import { useCashFlowView } from "./cashflow-view"
-import { useChartTip } from "./chart-tip"
-import { formatMoney, formatMoneyRounded } from "./format"
+import { formatMoney, formatMoneyRounded, formatShare } from "./format"
 import { useOpenTransactions } from "./use-open-transactions"
 
 const ROW_HEIGHT = 44
@@ -83,8 +83,8 @@ export function CashFlowSankey({
     show({
       title: node.name,
       color: colorOf(node),
-      valueMinor: node.valueMinor,
-      share: total > 0 ? node.valueMinor / total : 0,
+      value: formatMoney(node.valueMinor),
+      detail: formatShare(total > 0 ? node.valueMinor / total : 0),
     })
   }
   const leave = () => {

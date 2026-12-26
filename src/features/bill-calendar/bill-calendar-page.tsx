@@ -166,24 +166,28 @@ function BillChip({
         <span>{formatBillMoney(occurrence.amountMinor)}</span>
         {overdue ? <span className="font-semibold tracking-wide uppercase">Overdue</span> : null}
         <span className="ml-auto flex">
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon"
             aria-label={`Edit ${occurrence.displayName} bill`}
             title="Edit bill"
             onClick={() => onEdit(occurrence.subscriptionKey)}
             className="grid size-5 shrink-0 place-items-center rounded text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Pencil className="size-3" aria-hidden="true" />
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="ghost"
+            size="icon"
             aria-label={`Delete ${occurrence.displayName} bill`}
             title="Delete bill"
             onClick={() => onDelete(occurrence.subscriptionKey)}
             className="grid size-5 shrink-0 place-items-center rounded text-muted-foreground outline-none hover:bg-accent hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Trash2 className="size-3" aria-hidden="true" />
-          </button>
+          </Button>
         </span>
       </span>
     </li>

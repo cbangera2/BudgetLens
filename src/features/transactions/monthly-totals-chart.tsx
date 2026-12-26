@@ -8,8 +8,15 @@ import {
   type TooltipContentProps,
 } from "recharts"
 
-import { ChartContainer, ChartLegend, ChartTooltip, type ChartConfig } from "@/components/ui/chart"
+import {
+  ChartContainer,
+  ChartLegend,
+  ChartTooltip,
+  chartTooltipClass,
+  type ChartConfig,
+} from "@/components/ui/chart"
 import { formatMoney, formatMonth } from "@/features/dashboard/format"
+import { cn } from "@/lib/cn"
 
 import type { MonthTotals } from "./summary"
 
@@ -38,7 +45,7 @@ function MonthTooltip({
   if (!active || !payload?.length) return null
   const row: Partial<Record<SeriesKey, number>> = payload[0]?.payload ?? {}
   return (
-    <div className="bg-popover rounded-lg border px-2.5 py-1.5 shadow-md">
+    <div className={cn(chartTooltipClass, "gap-0.5")}>
       <p className="font-medium">{formatMonth(String(label))}</p>
       {series.map((key) => (
         <p key={key} className="tabular-nums">
