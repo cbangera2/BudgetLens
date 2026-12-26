@@ -13,7 +13,7 @@ import {
   Users,
   X,
 } from "lucide-react"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { Fragment, useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 
 import { Badge } from "@/components/ui/badge"
@@ -25,6 +25,7 @@ import type { Transaction, TransactionDraft } from "@/domain/models"
 import { DEFAULT_SHARE_COUNT, effectiveTransactionAmountMinor } from "@/domain/models"
 import { cashFlowKind } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
+import { CategoryPill } from "@/features/categories/category-pill"
 import { formatMoney } from "@/features/dashboard/format"
 import { pruneReceiptsAfterUndo } from "@/features/receipts/receipts"
 import { readReceiptSidecar } from "@/features/receipts/sidecar"
@@ -49,6 +50,7 @@ import {
   downloadCsvFile,
   serializeTransactionsToCsv,
 } from "./csv-export"
+import { formatDay, totalsByDay } from "./day-groups"
 import { FilteredSummary } from "./filtered-summary"
 import {
   defaultTransactionFilters,
@@ -228,6 +230,10 @@ export function TransactionsPageContent() {
       return next.size === current.size ? current : next
     })
   }, [visible])
+  // Day headers only make sense while rows are in date order.
+  const groupedByDay = columnSort ? columnSort.key === "date" : filters.sort.startsWith("date-")
+  const dayTotals = useMemo(() => totalsByDay(visible), [visible])
+  const columnCount = extraColumns ? 10 : 7
   const balances = useMemo(() => computeRunningBalances(activeTransactions), [activeTransactions])
   const categoryOptions = useMemo(
     () => unique(activeTransactions, "category"),
@@ -462,6 +468,24 @@ export function TransactionsPageContent() {
     })
     if (checked) setLastSplit(transaction.shareCount ?? lastSplit)
   }
+
+  async function recategorize(transaction: Transaction, category: string | null) {
+    await repositories.transactions.update(transaction.id, { category })
+    toast(`Category set to ${category ?? "Uncategorized"}`, {
+      duration: UNDO_TTL_MS,
+      action: {
+        label: "Undo",
+        onClick: () => {
+          void repositories.transactions
+            .restore([transaction])
+            .catch(() => toast.error("Could not undo that change"))
+        },
+      },
+    })
+  }
+
+  const filterByCategory = (value: string) =>
+    setFilters((current) => ({ ...current, categories: [value], category: value }))
 
   async function save(draft: TransactionDraft) {
     if (editing === "new") await repositories.transactions.add(draft)
@@ -898,7 +922,7 @@ export function TransactionsPageContent() {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {pageRows.map((transaction) => {
+                  {pageRows.map((transaction, index) => {
                     const group = transaction.groupId
                       ? groupsById.get(transaction.groupId)
                       : undefined
@@ -911,234 +935,269 @@ export function TransactionsPageContent() {
                       transaction.shared,
                       transaction.shareCount,
                     )
+                    const day = dayTotals.get(transaction.date)
+                    const startsDay = groupedByDay && pageRows[index - 1]?.date !== transaction.date
+                    const pill = {
+                      category: transaction.category,
+                      label: `Category for ${transaction.description}`,
+                      options: categoryOptions,
+                      onChange: (category: string | null) => {
+                        void recategorize(transaction, category)
+                      },
+                      onFilter: filterByCategory,
+                    }
                     return (
-                      <tr
-                        key={transaction.id}
-                        className={
-                          (selected.has(transaction.id) ? "bg-accent " : "") +
-                          "cursor-pointer hover:bg-muted/50"
-                        }
-                        onClick={(event) => handleRowClick(event, transaction.id)}
-                      >
-                        <td className="p-1 sm:p-2 md:p-3">
-                          <input
-                            type="checkbox"
-                            aria-label={`Select ${transaction.description}`}
-                            checked={selected.has(transaction.id)}
-                            onChange={(event) =>
-                              toggleRow(transaction.id, event.target.checked, event)
-                            }
-                            onClick={(event) => event.stopPropagation()}
-                          />
-                        </td>
-                        <td className="p-1 text-xs whitespace-nowrap sm:p-2 md:px-3 md:text-sm">
-                          <span className="hidden sm:block">{transaction.date}</span>
-                          <span className="sm:hidden" aria-hidden="true">
-                            {transaction.date.slice(5)}
-                            <span className="block text-[11px] text-muted-foreground">
-                              {transaction.date.slice(0, 4)}
-                            </span>
-                          </span>
-                          <span className="sr-only sm:hidden">{transaction.date}</span>
-                          {formatRelativeDate(transaction.date) && (
-                            <span className="hidden text-[11px] text-muted-foreground sm:block 2xl:hidden">
-                              {formatRelativeDate(transaction.date)}
-                            </span>
-                          )}
-                        </td>
-                        <th scope="row" className="w-full max-w-0 p-1 font-medium sm:p-2 md:px-3">
-                          <Link
-                            to="/transactions/$transactionId"
-                            params={{ transactionId: transaction.id }}
-                            className="block truncate underline-offset-4 hover:underline"
-                            title={transaction.description}
-                          >
-                            {transaction.description}
-                          </Link>
-                          <span className="block truncate text-[11px] font-normal text-muted-foreground sm:hidden">
-                            {transaction.category ?? "Uncategorized"}
-                          </span>
-                          {(group ||
-                            transaction.shared ||
-                            splitParentIds.has(transaction.id) ||
-                            isSplitChild(transaction) ||
-                            flaggedTransferIds.has(transaction.id) ||
-                            receiptCounts.has(transaction.id)) && (
-                            <span className="mt-1 flex flex-wrap items-center gap-1">
-                              {splitParentIds.has(transaction.id) && (
-                                <Badge variant="secondary">Split</Badge>
-                              )}
-                              {isSplitChild(transaction) && (
-                                <Badge variant="outline">Split part</Badge>
-                              )}
-                              {group && (
-                                <Link
-                                  to="/groups/$groupId"
-                                  params={{ groupId: group.id }}
-                                  className="max-w-40 truncate"
-                                >
-                                  <Badge variant="outline" className="max-w-40 truncate">
-                                    {group.name}
-                                  </Badge>
-                                </Link>
-                              )}
-                              {transaction.shared && (
-                                <Badge variant="secondary">shared ÷{transaction.shareCount}</Badge>
-                              )}
-                              {flaggedTransferIds.has(transaction.id) &&
-                                (transferFlags.confirmedIds.has(transaction.id) ? (
-                                  <TransferBadge />
-                                ) : (
-                                  <Badge variant="outline" title="Confirm or dismiss on Review">
-                                    Possible transfer
-                                  </Badge>
-                                ))}
-                              {receiptCounts.has(transaction.id) && (
-                                <Link
-                                  to="/transactions/$transactionId"
-                                  params={{ transactionId: transaction.id }}
-                                  aria-label={`View receipt for ${transaction.description}`}
-                                  className="inline-flex"
-                                >
-                                  <Badge
-                                    variant="outline"
-                                    className="inline-flex items-center gap-1"
-                                  >
-                                    <Receipt className="size-3" aria-hidden="true" />
-                                    {(receiptCounts.get(transaction.id) ?? 1) > 1
-                                      ? `${receiptCounts.get(transaction.id)} receipts`
-                                      : "Receipt"}
-                                  </Badge>
-                                </Link>
-                              )}
-                            </span>
-                          )}
-                        </th>
-                        <td className="hidden px-3 py-2 sm:table-cell">
-                          {transaction.category ? (
-                            <button
-                              type="button"
-                              className="max-w-40 truncate text-left underline-offset-4 hover:underline"
-                              title={`Filter by ${transaction.category}`}
-                              onClick={() => {
-                                const value = transaction.category
-                                if (value)
-                                  setFilters((current) => ({
-                                    ...current,
-                                    categories: [value],
-                                    category: value,
-                                  }))
-                              }}
-                            >
-                              {transaction.category}
-                            </button>
-                          ) : (
-                            <span className="text-muted-foreground">Uncategorized</span>
-                          )}
-                        </td>
-                        <td className="hidden px-3 py-2 lg:table-cell">
-                          {transaction.accountName ? (
-                            <button
-                              type="button"
-                              className="block max-w-44 truncate text-left text-muted-foreground underline-offset-4 hover:underline"
-                              title={[transaction.accountName, transaction.accountType]
-                                .filter(Boolean)
-                                .join(" · ")}
-                              onClick={() => {
-                                const value = transaction.accountName
-                                if (value)
-                                  setFilters((current) => ({
-                                    ...current,
-                                    accounts: [value],
-                                    account: value,
-                                  }))
-                              }}
-                            >
-                              {transaction.accountName}
-                            </button>
-                          ) : (
-                            <span className="block text-muted-foreground">—</span>
-                          )}
-                        </td>
-                        {extraColumns && (
-                          <td className="hidden px-3 py-2 md:table-cell">
-                            {transaction.provider ? (
-                              <span className="block">{transaction.provider}</span>
-                            ) : transaction.transactionType ? null : (
-                              <span className="block text-muted-foreground">—</span>
-                            )}
-                            {transaction.transactionType && (
-                              <Badge variant="outline">{transaction.transactionType}</Badge>
-                            )}
-                          </td>
-                        )}
-                        <td
-                          className={cn(
-                            "p-2 text-right text-xs font-medium whitespace-nowrap tabular-nums md:px-3 md:text-sm",
-                            amountTone(transaction),
-                          )}
-                        >
-                          {formatMoney(normalized)}
-                          {effective !== normalized && (
-                            <span className="block text-[11px] text-muted-foreground">
-                              your share {formatMoney(effective)}
-                            </span>
-                          )}
-                        </td>
-                        {extraColumns && (
-                          <>
-                            <td className="hidden px-3 py-2 text-right tabular-nums md:table-cell">
-                              <span
-                                title={`Running balance for ${transaction.accountName ?? "unspecified account"}`}
-                              >
-                                {formatMoney(balances.get(transaction.id) ?? normalized)}
+                      <Fragment key={transaction.id}>
+                        {startsDay && day && (
+                          <tr className="bg-muted/60">
+                            <td colSpan={columnCount} className="px-2 py-1.5 md:px-3">
+                              <span className="flex justify-between gap-2 text-xs">
+                                <span>
+                                  <span className="font-semibold">
+                                    {formatDay(transaction.date)}
+                                  </span>
+                                  <span className="text-muted-foreground">
+                                    {" "}
+                                    · {day.count} {day.count === 1 ? "transaction" : "transactions"}
+                                  </span>
+                                </span>
+                                <span className="font-semibold tabular-nums">
+                                  <span className="sr-only">Day total </span>
+                                  {formatMoney(day.netMinor)}
+                                </span>
                               </span>
                             </td>
-                            <td className="hidden px-3 py-2 text-center md:table-cell">
-                              <input
-                                type="checkbox"
-                                aria-label={`Mark ${transaction.description} shared`}
-                                checked={transaction.shared}
-                                onChange={(event) => {
-                                  event.stopPropagation()
-                                  void toggleSharedSingle(transaction, event.target.checked)
-                                }}
-                                onClick={(event) => event.stopPropagation()}
-                              />
-                            </td>
-                          </>
+                          </tr>
                         )}
-                        <td className="p-0 sm:p-1 md:px-2">
-                          <div className="flex justify-end">
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="size-8"
-                              aria-label={`Edit ${transaction.description}`}
-                              disabled={isSplitChild(transaction)}
-                              title={
-                                isSplitChild(transaction) ? "Unsplit to edit parts." : undefined
+                        <tr
+                          className={
+                            (selected.has(transaction.id) ? "bg-accent " : "") +
+                            "cursor-pointer hover:bg-muted/50"
+                          }
+                          onClick={(event) => handleRowClick(event, transaction.id)}
+                        >
+                          <td className="p-1 sm:p-2 md:p-3">
+                            <input
+                              type="checkbox"
+                              aria-label={`Select ${transaction.description}`}
+                              checked={selected.has(transaction.id)}
+                              onChange={(event) =>
+                                toggleRow(transaction.id, event.target.checked, event)
                               }
-                              onClick={() => setEditing(transaction)}
+                              onClick={(event) => event.stopPropagation()}
+                            />
+                          </td>
+                          <td className="p-1 text-xs whitespace-nowrap sm:p-2 md:px-3 md:text-sm">
+                            {groupedByDay ? (
+                              <>
+                                <span
+                                  aria-hidden="true"
+                                  className="grid size-7 place-items-center rounded-full bg-muted text-xs font-semibold uppercase"
+                                >
+                                  {transaction.description.match(/[\p{L}\p{N}]/u)?.[0] ?? "?"}
+                                </span>
+                                <span className="sr-only">{transaction.date}</span>
+                              </>
+                            ) : (
+                              <>
+                                <span className="hidden sm:block">{transaction.date}</span>
+                                <span className="sm:hidden" aria-hidden="true">
+                                  {transaction.date.slice(5)}
+                                  <span className="block text-[11px] text-muted-foreground">
+                                    {transaction.date.slice(0, 4)}
+                                  </span>
+                                </span>
+                                <span className="sr-only sm:hidden">{transaction.date}</span>
+                                {formatRelativeDate(transaction.date) && (
+                                  <span className="hidden text-[11px] text-muted-foreground sm:block 2xl:hidden">
+                                    {formatRelativeDate(transaction.date)}
+                                  </span>
+                                )}
+                              </>
+                            )}
+                          </td>
+                          <th scope="row" className="w-full max-w-0 p-1 font-medium sm:p-2 md:px-3">
+                            <Link
+                              to="/transactions/$transactionId"
+                              params={{ transactionId: transaction.id }}
+                              className="block truncate underline-offset-4 hover:underline"
+                              title={transaction.description}
                             >
-                              <Pencil className="size-4" />
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="size-8"
-                              aria-label={`Delete ${transaction.description}`}
-                              disabled={isSplitChild(transaction)}
-                              title={
-                                isSplitChild(transaction) ? "Unsplit to delete parts." : undefined
-                              }
-                              onClick={() => setDeleting(transaction)}
-                            >
-                              <Trash2 className="size-4" />
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
+                              {transaction.description}
+                            </Link>
+                            <span className="mt-0.5 flex min-w-0 sm:hidden">
+                              <CategoryPill {...pill} />
+                            </span>
+                            {transaction.accountName && (
+                              <span className="block truncate text-[11px] font-normal text-muted-foreground lg:hidden">
+                                {transaction.accountName}
+                              </span>
+                            )}
+                            {(group ||
+                              transaction.shared ||
+                              splitParentIds.has(transaction.id) ||
+                              isSplitChild(transaction) ||
+                              flaggedTransferIds.has(transaction.id) ||
+                              receiptCounts.has(transaction.id)) && (
+                              <span className="mt-1 flex flex-wrap items-center gap-1">
+                                {splitParentIds.has(transaction.id) && (
+                                  <Badge variant="secondary">Split</Badge>
+                                )}
+                                {isSplitChild(transaction) && (
+                                  <Badge variant="outline">Split part</Badge>
+                                )}
+                                {group && (
+                                  <Link
+                                    to="/groups/$groupId"
+                                    params={{ groupId: group.id }}
+                                    className="max-w-40 truncate"
+                                  >
+                                    <Badge variant="outline" className="max-w-40 truncate">
+                                      {group.name}
+                                    </Badge>
+                                  </Link>
+                                )}
+                                {transaction.shared && (
+                                  <Badge variant="secondary">
+                                    shared ÷{transaction.shareCount}
+                                  </Badge>
+                                )}
+                                {flaggedTransferIds.has(transaction.id) &&
+                                  (transferFlags.confirmedIds.has(transaction.id) ? (
+                                    <TransferBadge />
+                                  ) : (
+                                    <Badge variant="outline" title="Confirm or dismiss on Review">
+                                      Possible transfer
+                                    </Badge>
+                                  ))}
+                                {receiptCounts.has(transaction.id) && (
+                                  <Link
+                                    to="/transactions/$transactionId"
+                                    params={{ transactionId: transaction.id }}
+                                    aria-label={`View receipt for ${transaction.description}`}
+                                    className="inline-flex"
+                                  >
+                                    <Badge
+                                      variant="outline"
+                                      className="inline-flex items-center gap-1"
+                                    >
+                                      <Receipt className="size-3" aria-hidden="true" />
+                                      {(receiptCounts.get(transaction.id) ?? 1) > 1
+                                        ? `${receiptCounts.get(transaction.id)} receipts`
+                                        : "Receipt"}
+                                    </Badge>
+                                  </Link>
+                                )}
+                              </span>
+                            )}
+                          </th>
+                          <td className="hidden px-3 py-2 sm:table-cell">
+                            <CategoryPill {...pill} className="max-w-48" />
+                          </td>
+                          <td className="hidden px-3 py-2 lg:table-cell">
+                            {transaction.accountName ? (
+                              <button
+                                type="button"
+                                className="block max-w-44 truncate text-left text-muted-foreground underline-offset-4 hover:underline"
+                                title={[transaction.accountName, transaction.accountType]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                                onClick={() => {
+                                  const value = transaction.accountName
+                                  if (value)
+                                    setFilters((current) => ({
+                                      ...current,
+                                      accounts: [value],
+                                      account: value,
+                                    }))
+                                }}
+                              >
+                                {transaction.accountName}
+                              </button>
+                            ) : (
+                              <span className="block text-muted-foreground">—</span>
+                            )}
+                          </td>
+                          {extraColumns && (
+                            <td className="hidden px-3 py-2 md:table-cell">
+                              {transaction.provider ? (
+                                <span className="block">{transaction.provider}</span>
+                              ) : transaction.transactionType ? null : (
+                                <span className="block text-muted-foreground">—</span>
+                              )}
+                              {transaction.transactionType && (
+                                <Badge variant="outline">{transaction.transactionType}</Badge>
+                              )}
+                            </td>
+                          )}
+                          <td
+                            className={cn(
+                              "p-2 text-right text-xs font-medium whitespace-nowrap tabular-nums md:px-3 md:text-sm",
+                              amountTone(transaction),
+                            )}
+                          >
+                            {formatMoney(normalized)}
+                            {effective !== normalized && (
+                              <span className="block text-[11px] text-muted-foreground">
+                                your share {formatMoney(effective)}
+                              </span>
+                            )}
+                          </td>
+                          {extraColumns && (
+                            <>
+                              <td className="hidden px-3 py-2 text-right tabular-nums md:table-cell">
+                                <span
+                                  title={`Running balance for ${transaction.accountName ?? "unspecified account"}`}
+                                >
+                                  {formatMoney(balances.get(transaction.id) ?? normalized)}
+                                </span>
+                              </td>
+                              <td className="hidden px-3 py-2 text-center md:table-cell">
+                                <input
+                                  type="checkbox"
+                                  aria-label={`Mark ${transaction.description} shared`}
+                                  checked={transaction.shared}
+                                  onChange={(event) => {
+                                    event.stopPropagation()
+                                    void toggleSharedSingle(transaction, event.target.checked)
+                                  }}
+                                  onClick={(event) => event.stopPropagation()}
+                                />
+                              </td>
+                            </>
+                          )}
+                          <td className="p-0 sm:p-1 md:px-2">
+                            <div className="flex justify-end">
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                className="size-8"
+                                aria-label={`Edit ${transaction.description}`}
+                                disabled={isSplitChild(transaction)}
+                                title={
+                                  isSplitChild(transaction) ? "Unsplit to edit parts." : undefined
+                                }
+                                onClick={() => setEditing(transaction)}
+                              >
+                                <Pencil className="size-4" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                className="size-8"
+                                aria-label={`Delete ${transaction.description}`}
+                                disabled={isSplitChild(transaction)}
+                                title={
+                                  isSplitChild(transaction) ? "Unsplit to delete parts." : undefined
+                                }
+                                onClick={() => setDeleting(transaction)}
+                              >
+                                <Trash2 className="size-4" />
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      </Fragment>
                     )
                   })}
                 </tbody>
