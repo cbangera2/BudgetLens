@@ -65,6 +65,8 @@ export interface ChartMetric {
 export interface ChartDataRow {
   id: string
   label: string
+  /** Fixes this row's slice colour, e.g. its category colour. */
+  color?: string
   values: Readonly<Record<string, number | null | undefined>>
 }
 
@@ -558,7 +560,11 @@ function PieChartBody({
           }
         >
           {slices.map((slice, index) => (
-            <Cell fill={colorAt(colors, index)} key={slice.id} stroke="var(--card)" />
+            <Cell
+              fill={rowById.get(slice.rowId)?.color ?? colorAt(colors, index)}
+              key={slice.id}
+              stroke="var(--card)"
+            />
           ))}
         </Pie>
       </PieChart>

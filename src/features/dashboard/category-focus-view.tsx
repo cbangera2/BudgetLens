@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import type { Transaction } from "@/domain/models"
+import { CategoryIcon } from "@/features/categories/category-icon"
 import { StatTile } from "@/features/transactions/filtered-summary"
 import { MonthlyTotalsChart } from "@/features/transactions/monthly-totals-chart"
 import { summarizeTransactions } from "@/features/transactions/summary"
@@ -53,7 +54,10 @@ export function CategoryFocusView({
     <section aria-label={`${category} summary`} className="grid min-w-0 gap-4">
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle>{category}</CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            <CategoryIcon category={category} />
+            {category}
+          </CardTitle>
           <CardDescription>
             <Link
               to="/transactions"

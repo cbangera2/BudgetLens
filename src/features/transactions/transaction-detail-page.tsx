@@ -9,6 +9,7 @@ import { repositories } from "@/db/repositories"
 import type { Transaction } from "@/domain/models"
 import { effectiveTransactionAmountMinor } from "@/domain/models"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
+import { CategoryName } from "@/features/categories/category-icon"
 import { formatMoney } from "@/features/dashboard/format"
 import { ReceiptSection } from "@/features/receipts/receipt-section"
 import { SplitDialog } from "@/features/splits/split-dialog"
@@ -262,7 +263,7 @@ export function TransactionDetailPageContent({ transactionId }: { transactionId:
                     {child.description}
                   </Link>
                   <span className="text-muted-foreground">
-                    {child.category ?? "Uncategorized"} ·{" "}
+                    <CategoryName category={child.category} /> ·{" "}
                     <span className="font-medium text-foreground tabular-nums">
                       {formatMoney(
                         normalizeTransactionAmountMinor(child.amountMinor, child.transactionType),
@@ -312,10 +313,10 @@ export function TransactionDetailPageContent({ transactionId }: { transactionId:
                     search={{ category: transaction.category }}
                     className="text-primary underline underline-offset-4"
                   >
-                    {transaction.category}
+                    <CategoryName category={transaction.category} />
                   </Link>
                 ) : (
-                  <span className="text-muted-foreground">Uncategorized</span>
+                  <CategoryName category={null} className="text-muted-foreground" />
                 )}
               </dd>
             </div>

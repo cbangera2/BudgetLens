@@ -20,6 +20,7 @@ import {
 import { syncConfirmedTransfers } from "@/features/transfers/store"
 import { clearAssistantKey } from "@/lib/apiKeyStore"
 import { deleteStagedDataFiles } from "@/lib/native"
+import { notifyPreferencesChanged } from "@/lib/preference"
 
 /** localStorage entries that hold choices the user made about their finances. */
 export const BACKED_UP_SETTING_KEYS = [
@@ -45,6 +46,10 @@ export const BACKED_UP_SETTING_KEYS = [
   "budgetlens.budget-form-defaults.v1",
   "budgetlens.transaction-form-defaults.v1",
   "budgetlens.receipts.sidecar.v1",
+  "budgetlens.category-styles.v1",
+  "budgetlens.color-theme.v1",
+  "budgetlens.privacy.v1",
+  "budgetlens.spending-view.v1",
 ] as const
 
 // Device preferences with no financial content survive a wipe.
@@ -76,6 +81,7 @@ export function restoreUserSettings(
     else storage.setItem(key, value)
   }
   syncConfirmedTransfers()
+  notifyPreferencesChanged()
 }
 
 function referencedHashes(): string[] {
@@ -125,4 +131,5 @@ export async function wipeBrowserData(storage: Storage = localStorage): Promise<
   // Without this the welcome choice is asked again, and "demo" would reseed data.
   if (storage.getItem(ONBOARDING_STORAGE_KEY) === null) recordOnboardingChoice(storage, "empty")
   syncConfirmedTransfers()
+  notifyPreferencesChanged()
 }

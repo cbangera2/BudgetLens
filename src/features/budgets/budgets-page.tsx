@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { repositories } from "@/db/repositories"
 import type { BudgetGoal } from "@/domain/models"
+import { CategoryName } from "@/features/categories/category-icon"
 import { calculateBudgetProgress } from "@/features/dashboard/calculations"
 import { formatMoney } from "@/features/dashboard/format"
 import { notifyDeletedWithUndo, toastDeleteFailed } from "@/lib/undo-buffer"
@@ -233,7 +234,7 @@ export function BudgetsPageContent() {
                           search={{ category: item.goal.category, q: periodPrefix }}
                           className="underline-offset-4 hover:underline"
                         >
-                          {item.goal.category}
+                          <CategoryName category={item.goal.category} />
                         </Link>
                       </CardTitle>
                       <CardDescription>

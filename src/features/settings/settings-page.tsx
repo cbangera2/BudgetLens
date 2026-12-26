@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { database } from "@/db/database"
 import { repositories } from "@/db/repositories"
+import { CategorySettings } from "@/features/categories/category-settings"
 import { NotificationsSettingsCard } from "@/features/notifications/notifications-toggle"
 import { readAppLockMode, writeAppLockMode, type AppLockMode } from "@/features/security/app-lock"
 import { readAutoBackupEnabled, writeAutoBackupEnabled } from "@/features/settings/auto-backup"
@@ -208,6 +209,7 @@ export function SettingsPage() {
           ))}
         </CardContent>
       </Card>
+      <CategorySettings />
 
       {isNativeShell ? (
         <Card>

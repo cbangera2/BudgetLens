@@ -14,6 +14,7 @@ import { repositories } from "@/db/repositories"
 import type { BudgetGoal, Transaction, WealthSnapshot } from "@/domain/models"
 import { cashFlowKind } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
+import { CategoryName } from "@/features/categories/category-icon"
 import { ChartWorkspace } from "@/features/charts/chart-workspace"
 import {
   EditableChartRenderer,
@@ -98,7 +99,7 @@ function BudgetsWidget({
                     search={{ category: item.goal.category }}
                     className="font-medium underline-offset-4 hover:underline"
                   >
-                    {item.goal.category}
+                    <CategoryName category={item.goal.category} />
                   </Link>{" "}
                   <span className="text-muted-foreground">({item.goal.period})</span>
                 </span>
@@ -150,7 +151,7 @@ function RecentWidget({ transactions }: { transactions: readonly Transaction[] }
                         search={{ category: transaction.category }}
                         className="underline-offset-4 hover:underline"
                       >
-                        {transaction.category}
+                        <CategoryName category={transaction.category} />
                       </Link>
                     ) : (
                       "Uncategorized"

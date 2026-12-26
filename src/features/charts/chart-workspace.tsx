@@ -25,6 +25,7 @@ import { DatePicker } from "@/components/ui/date-picker"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import type { Transaction, WealthSnapshot } from "@/domain/models"
+import { useCategoryStyles } from "@/features/categories/store"
 import {
   CHART_METRICS,
   createChart,
@@ -252,12 +253,14 @@ function rowsFor(
   chart: ChartConfiguration,
   transactions: readonly Transaction[],
   wealth: readonly WealthSnapshot[],
+  colorFor: (category: string) => string,
 ): ChartDataRow[] {
   if (chart.type === "pie") {
     const metric: StoredChartMetric = chart.metrics[0] ?? "expenses"
     return buildCategoryChartData(transactions, chart.filters, metric).map((point) => ({
       id: point.category,
       label: point.category,
+      color: colorFor(point.category),
       values: { [metric]: point.value },
     }))
   }
@@ -480,6 +483,7 @@ export function ChartWorkspace({
   transactions: readonly Transaction[]
   wealth: readonly WealthSnapshot[]
 }) {
+  const { colorFor } = useCategoryStyles()
   const [configuration, setConfiguration] = useState(loadWorkspace)
   const [newTitle, setNewTitle] = useState("")
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -512,9 +516,12 @@ export function ChartWorkspace({
   const renderedRows = useMemo(
     () =>
       new Map(
-        configuration.customCharts.map((chart) => [chart.id, rowsFor(chart, transactions, wealth)]),
+        configuration.customCharts.map((chart) => [
+          chart.id,
+          rowsFor(chart, transactions, wealth, colorFor),
+        ]),
       ),
-    [configuration.customCharts, transactions, wealth],
+    [configuration.customCharts, transactions, wealth, colorFor],
   )
 
   function addChart() {

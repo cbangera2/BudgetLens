@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { repositories } from "@/db/repositories"
+import { CategoryName } from "@/features/categories/category-icon"
 import { formatMoney } from "@/features/dashboard/format"
 import { downloadCsvFile } from "@/features/transactions/csv-export"
 
@@ -147,7 +148,9 @@ export function TaxSummaryPageContent() {
                         key={entry.category}
                         className="flex justify-between gap-4 px-3 py-2 text-sm"
                       >
-                        <dt>{entry.category}</dt>
+                        <dt>
+                          <CategoryName category={entry.category} />
+                        </dt>
                         <dd className="font-medium tabular-nums">
                           {formatMoney(entry.amountMinor)}
                         </dd>
@@ -207,7 +210,9 @@ export function TaxSummaryPageContent() {
             <ul className="grid gap-3 sm:grid-cols-2">
               {categories.map((category) => (
                 <li key={category} className="grid gap-1.5">
-                  <Label htmlFor={`tax-flag-${category}`}>{category}</Label>
+                  <Label htmlFor={`tax-flag-${category}`}>
+                    <CategoryName category={category} />
+                  </Label>
                   <select
                     id={`tax-flag-${category}`}
                     aria-label={`Tax flag for ${category}`}

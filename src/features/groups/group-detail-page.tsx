@@ -11,6 +11,8 @@ import { Label } from "@/components/ui/label"
 import { Select } from "@/components/ui/select"
 import { repositories } from "@/db/repositories"
 import type { TransactionGroupInput } from "@/domain/repositories"
+import { CategoryName } from "@/features/categories/category-icon"
+import { useCategoryStyles } from "@/features/categories/store"
 import { ChartWorkspace } from "@/features/charts/chart-workspace"
 import {
   EditableChartRenderer,
@@ -70,6 +72,7 @@ const dailyChartSettings = {
 
 export function GroupDetailPageContent({ groupId }: { groupId: string }) {
   const navigate = useNavigate()
+  const { colorFor } = useCategoryStyles()
   const data = useLiveQuery(async () => {
     const [group, transactions] = await Promise.all([
       repositories.transactionGroups.get(groupId),
@@ -174,6 +177,7 @@ export function GroupDetailPageContent({ groupId }: { groupId: string }) {
   const categoryRows: ChartDataRow[] = (summary?.byCategory ?? []).map((slice) => ({
     id: slice.category,
     label: slice.category,
+    color: colorFor(slice.category),
     values: { amount: slice.amountMinor / 100 },
   }))
   const categoryMetrics: readonly ChartMetric[] = [
@@ -494,7 +498,7 @@ export function GroupDetailPageContent({ groupId }: { groupId: string }) {
                               search={{ category: member.category }}
                               className="text-primary underline-offset-4 hover:underline"
                             >
-                              {member.category}
+                              <CategoryName category={member.category} />
                             </Link>
                           ) : (
                             <span className="text-muted-foreground">Uncategorized</span>
