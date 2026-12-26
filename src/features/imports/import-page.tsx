@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router"
 import { useEffect, useId, useRef, useState } from "react"
 
 import { Badge } from "@/components/ui/badge"
@@ -6,6 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { MenuItem } from "@/components/ui/menu"
+import { PageHeader, PageLayout } from "@/components/ui/page-header"
 import { repositories } from "@/db/repositories"
 import type { ImportBatch } from "@/domain/models"
 import { useIsDemoData } from "@/features/demo/demo-seed"
@@ -25,7 +28,6 @@ import {
   suggestMappingProfileName,
   useMappingProfiles,
 } from "@/features/imports/mapping-profiles"
-import { MappingProfilesSection } from "@/features/imports/mapping-profiles-section"
 import {
   importFileType,
   isUnsupportedHeadersError,
@@ -41,7 +43,6 @@ import {
   type ImportLimits,
   type ImportPreview,
 } from "@/features/imports/types"
-import { RulesSection } from "@/features/rules/rules-section"
 import { useTransactionRules } from "@/features/rules/store"
 import { transactionsByImportBatchPath } from "@/features/transactions/links"
 import { maskMoney } from "@/lib/money"
@@ -193,7 +194,7 @@ export function ImportPage() {
   const [status, setStatus] = useState("")
   const [importError, setImportError] = useState("")
   const [busy, setBusy] = useState(false)
-  const [rules, ruleActions] = useTransactionRules()
+  const [rules] = useTransactionRules()
   const [categoryOverrides, setCategoryOverrides] = useState<Record<number, string>>({})
   const [mappingFile, setMappingFile] = useState<PendingMappingFile | null>(null)
   const [columnMapping, setColumnMapping] = useState<Record<CsvMappableField, string>>({
@@ -567,15 +568,24 @@ export function ImportPage() {
     mappingFile !== null && appliedProfile === null && !fuzzyDismissed && fuzzyCandidates.length > 0
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
-        <p className="text-sm font-medium text-primary">Private by default</p>
-        <h1 className="text-3xl font-semibold tracking-tight">Import Credit Karma data</h1>
-        <p className="max-w-2xl text-muted-foreground">
-          Preview transactions, wealth history, net worth breakdowns, or account snapshots before
-          saving them in this browser. File contents never become part of import history.
-        </p>
-      </header>
+    <PageLayout width="narrow">
+      <PageHeader
+        title="Imports"
+        secondaryActions={
+          <>
+            <MenuItem asChild>
+              <Link to="/settings" search={{ section: "rules" }}>
+                Transaction rules
+              </Link>
+            </MenuItem>
+            <MenuItem asChild>
+              <Link to="/settings" search={{ section: "profiles" }}>
+                Saved import profiles
+              </Link>
+            </MenuItem>
+          </>
+        }
+      />
 
       <Card>
         <CardHeader>
@@ -651,8 +661,6 @@ export function ImportPage() {
           ) : null}
         </CardContent>
       </Card>
-
-      <RulesSection rules={rules} actions={ruleActions} />
 
       {resultFailures.length > 0 ? (
         <Card className="border-destructive/50" aria-labelledby="import-result-errors">
@@ -951,8 +959,6 @@ export function ImportPage() {
           </CardContent>
         </Card>
       ) : null}
-
-      <MappingProfilesSection profiles={profiles} actions={profileActions} />
 
       {preview ? (
         <Card aria-labelledby="import-preview-title">
@@ -1278,6 +1284,6 @@ export function ImportPage() {
           </Card>
         </Dialog>
       ) : null}
-    </div>
+    </PageLayout>
   )
 }

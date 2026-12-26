@@ -25,7 +25,7 @@ describe("BudgetLens application shell", () => {
 
   it("renders shared resource links and version metadata", async () => {
     render(<App />)
-    router.history.replace("/settings")
+    router.history.replace("/settings?section=about")
 
     const about = await screen.findByRole(
       "region",
@@ -89,7 +89,7 @@ describe("BudgetLens application shell", () => {
     // the same 3s budget as the sibling tests for the lazy chunk itself.
     await waitFor(() => expect(router.state.location.pathname).toBe("/imports"))
     expect(
-      await screen.findByRole("heading", { name: "Import Credit Karma data" }, { timeout: 3_000 }),
+      await screen.findByRole("heading", { name: "Imports" }, { timeout: 3_000 }),
     ).toBeInTheDocument()
 
     cleanup()

@@ -104,7 +104,9 @@ export function ReviewQueueCards({ counts }: { counts: ReviewQueueCounts }) {
           testId="review-count-rules"
         >
           <Button asChild variant="outline" size="sm">
-            <Link to="/imports">Manage rules</Link>
+            <Link to="/settings" search={{ section: "rules" }}>
+              Manage rules
+            </Link>
           </Button>
         </QueueCard>
         <QueueCard

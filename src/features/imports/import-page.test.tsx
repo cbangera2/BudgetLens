@@ -51,6 +51,7 @@ vi.mock("@/features/imports/import-service", () => ({
 
 import { ImportPage } from "@/features/imports/import-page"
 import { MAPPING_PROFILES_KEY, upsertMappingProfile } from "@/features/imports/mapping-profiles"
+import { ImportProfileSettings } from "@/features/settings/rule-settings"
 
 const ODD_HEADERS = [
   "Transaction Date",
@@ -203,7 +204,7 @@ describe("ImportPage", () => {
   it("provides an accessible empty import workflow", async () => {
     render(<ImportPage />)
 
-    expect(screen.getByRole("heading", { name: "Import Credit Karma data" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Imports" })).toBeInTheDocument()
     expect(screen.getByLabelText("CSV or JSON files")).toHaveAttribute(
       "accept",
       ".csv,.json,text/csv,application/json",
@@ -483,10 +484,10 @@ describe("ImportPage", () => {
     expect(screen.getByLabelText("Date (required)")).toHaveValue("Transaction Date")
   })
 
-  it("manages saved profiles from the imports page", async () => {
+  it("manages saved profiles from Settings", async () => {
     seedOddProfile()
     const user = userEvent.setup()
-    render(<ImportPage />)
+    render(<ImportProfileSettings />)
 
     expect(
       await screen.findByRole("heading", { name: "Saved mapping profiles" }),

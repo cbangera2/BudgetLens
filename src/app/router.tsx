@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-router"
 
 import { AppShell } from "@/app/app-shell"
+import { SETTINGS_SECTION_IDS, type SettingsSection } from "@/features/settings/sections"
 import { isNativeCapacitorSync } from "@/lib/isNative"
 import { isTauriSync } from "@/lib/isTauri"
 
@@ -75,6 +76,10 @@ const routes = [
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/settings",
+    validateSearch: (search: Record<string, unknown>): { section?: SettingsSection } => {
+      const section = SETTINGS_SECTION_IDS.find((id) => id === search["section"])
+      return section ? { section } : {}
+    },
     component: lazyRouteComponent(() => import("@/routes/settings"), "SettingsPage"),
   }),
 ]
