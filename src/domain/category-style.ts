@@ -121,24 +121,28 @@ export function isCategoryColor(value: unknown): value is string {
   )
 }
 
-function isCategoryIcon(value: unknown): value is CategoryIconName {
+export function isCategoryIcon(value: unknown): value is CategoryIconName {
   return (CATEGORY_ICONS as readonly unknown[]).includes(value)
 }
 
 /** Keeps valid entries only; unknown colours or icons fall back to the default. */
 export function parseCategoryStyles(value: unknown): CategoryStyles {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return {}
-  const styles: CategoryStyles = Object.create(null) as CategoryStyles
+  const styles: Array<[string, CategoryStyle]> = []
   for (const [name, entry] of Object.entries(value)) {
     if (!name.trim() || typeof entry !== "object" || entry === null) continue
-    const { color, icon } = entry as { color?: unknown; icon?: unknown }
+    const color: unknown = "color" in entry ? entry.color : undefined
+    const icon: unknown = "icon" in entry ? entry.icon : undefined
     const fallback = defaultCategoryStyle(name)
-    styles[name] = {
-      color: isCategoryColor(color) ? color : fallback.color,
-      icon: isCategoryIcon(icon) ? icon : fallback.icon,
-    }
+    styles.push([
+      name,
+      {
+        color: isCategoryColor(color) ? color : fallback.color,
+        icon: isCategoryIcon(icon) ? icon : fallback.icon,
+      },
+    ])
   }
-  return { ...styles }
+  return Object.fromEntries(styles)
 }
 
 export function categoryStyle(

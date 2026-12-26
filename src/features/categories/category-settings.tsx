@@ -9,7 +9,7 @@ import {
   CATEGORY_ICONS,
   categoryName,
   cssColor,
-  type CategoryIconName,
+  isCategoryIcon,
 } from "@/domain/category-style"
 
 import { CategoryIcon } from "./category-icon"
@@ -85,12 +85,10 @@ export function CategorySettings() {
                     aria-label={`Icon for ${name}`}
                     className="h-9 rounded-lg border border-input bg-background px-2 text-sm"
                     value={style.icon}
-                    onChange={(event) =>
-                      setCategoryStyle(name, {
-                        ...style,
-                        icon: event.target.value as CategoryIconName,
-                      })
-                    }
+                    onChange={(event) => {
+                      const icon = event.target.value
+                      if (isCategoryIcon(icon)) setCategoryStyle(name, { ...style, icon })
+                    }}
                   >
                     {CATEGORY_ICONS.map((icon) => (
                       <option key={icon} value={icon}>

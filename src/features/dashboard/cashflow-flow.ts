@@ -93,6 +93,16 @@ function filterFor(item: Item): FlowNode["filter"] {
   return { categories: item.categories }
 }
 
+function totalOf(items: readonly { item: Item }[]): number {
+  return items.reduce((sum, entry) => sum + entry.item.valueMinor, 0)
+}
+
+function ranked(items: ReadonlyMap<string, Item>, kind: "income" | "category") {
+  return [...items.values()]
+    .map((item) => ({ key: `${kind}:${item.name}`, item }))
+    .toSorted((left, right) => right.item.valueMinor - left.item.valueMinor)
+}
+
 /** Income sources → Cash Flow → spending categories and Surplus. */
 export function buildCashFlowGraph(
   transactions: readonly Transaction[],
@@ -126,18 +136,12 @@ export function buildCashFlowGraph(
     }
   }
 
-  const total = (items: Iterable<Item>) =>
-    [...items].reduce((sum, item) => sum + item.valueMinor, 0)
-  const ranked = (items: Map<string, Item>, kind: "income" | "category") =>
-    [...items.values()]
-      .map((item) => ({ key: `${kind}:${item.name}`, item }))
-      .toSorted((left, right) => right.item.valueMinor - left.item.valueMinor)
   const allSources = ranked(sources, "income")
   const allSpending = ranked(spending, "category")
   const shownSources = allSources.filter(({ key }) => !view.hidden.has(key))
   const shownSpending = allSpending.filter(({ key }) => !view.hidden.has(key))
-  const incomeMinor = total(shownSources.map(({ item }) => item))
-  const expenseMinor = total(shownSpending.map(({ item }) => item))
+  const incomeMinor = totalOf(shownSources)
+  const expenseMinor = totalOf(shownSpending)
 
   const choice = (kind: "income" | "category") => (entry: { key: string; item: Item }) => ({
     key: entry.key,

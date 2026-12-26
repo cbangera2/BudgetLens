@@ -69,7 +69,7 @@ export function CashFlowSankey({
     if (node.kind === "income" && node.colorKey === "Income") return "var(--chart-income)"
     return colorFor(node.colorKey)
   }
-  const open = (node: FlowNode) => {
+  const openNode = (node: FlowNode) => {
     if (node.filter) openTransactions({ ...scope, ...node.filter })
   }
 
@@ -87,11 +87,11 @@ export function CashFlowSankey({
         tabIndex={clickable ? 0 : undefined}
         aria-label={`${node.name} ${formatMoney(node.valueMinor)}`}
         className={clickable ? "cursor-pointer outline-none focus-visible:underline" : undefined}
-        onClick={() => open(node)}
+        onClick={() => openNode(node)}
         onKeyDown={(event) => {
           if (event.key !== "Enter" && event.key !== " ") return
           event.preventDefault()
-          open(node)
+          openNode(node)
         }}
       >
         <title>{`${node.name}: ${formatMoney(node.valueMinor)}`}</title>
@@ -147,7 +147,7 @@ export function CashFlowSankey({
         strokeWidth={Math.max(1, linkWidth)}
         strokeOpacity={0.3}
         className={node.filter ? "cursor-pointer" : undefined}
-        onClick={() => open(node)}
+        onClick={() => openNode(node)}
       />
     )
   }
@@ -194,14 +194,14 @@ export function CashFlowSankey({
           />
         )}
         {graph.hidden.length > 0 && (
-          <p role="status" className="mb-2 rounded-lg bg-muted px-3 py-2 text-xs">
+          <output className="mb-2 block rounded-lg bg-muted px-3 py-2 text-xs">
             Partial view: {graph.hidden.length} hidden (
             {graph.hidden.map((item) => item.name).join(", ")}). Shown here:{" "}
             {formatMoney(graph.incomeMinor)} income, {formatMoney(graph.expenseMinor)} spending.{" "}
             <button type="button" className="font-medium underline" onClick={reset}>
               Show all
             </button>
-          </p>
+          </output>
         )}
         {graph.nodes.length === 0 ? (
           <p className="px-2 text-sm text-muted-foreground">
@@ -210,7 +210,7 @@ export function CashFlowSankey({
               : "No income or spending in this period."}
           </p>
         ) : (
-          <div style={{ height }} role="group" aria-label="Cash flow diagram">
+          <figure style={{ height }} className="m-0" aria-label="Cash flow diagram">
             <ResponsiveContainer
               width="100%"
               height="100%"
@@ -230,7 +230,7 @@ export function CashFlowSankey({
                 sort={false}
               />
             </ResponsiveContainer>
-          </div>
+          </figure>
         )}
       </CardContent>
     </Card>
@@ -257,11 +257,7 @@ function FlowChoices({
   onReset: () => void
 }) {
   return (
-    <div
-      role="group"
-      aria-label="Choose what the diagram shows"
-      className="mb-3 rounded-lg border p-3"
-    >
+    <section aria-label="Choose what the diagram shows" className="mb-3 rounded-lg border p-3">
       <div className="max-h-72 overflow-y-auto overscroll-contain">
         {GROUPS.map(([kind, title]) => {
           const items = choices.filter((item) => item.kind === kind)
@@ -292,6 +288,6 @@ function FlowChoices({
       <Button variant="ghost" size="sm" disabled={!customized} onClick={onReset}>
         Reset
       </Button>
-    </div>
+    </section>
   )
 }

@@ -130,6 +130,31 @@ function unique(transactions: readonly Transaction[], field: keyof Transaction):
   ].toSorted()
 }
 
+async function recategorize(transaction: Transaction, category: string | null) {
+  await repositories.transactions.update(transaction.id, { category })
+  toast(`Category set to ${category ?? "Uncategorized"}`, {
+    duration: UNDO_TTL_MS,
+    action: {
+      label: "Undo",
+      onClick: () => {
+        void repositories.transactions
+          .restore([transaction])
+          .catch(() => toast.error("Could not undo that change"))
+      },
+    },
+  })
+}
+
+function DayHeader({ columns, children }: { columns: number; children: React.ReactNode }) {
+  return (
+    <tr className="bg-muted/60">
+      <td colSpan={columns} className="px-2 py-1.5 md:px-3">
+        {children}
+      </td>
+    </tr>
+  )
+}
+
 export function TransactionsPageContent() {
   const data = useLiveQuery(
     async () =>
@@ -469,21 +494,6 @@ export function TransactionsPageContent() {
       shareCount: checked ? (transaction.shareCount ?? lastSplit) : DEFAULT_SHARE_COUNT,
     })
     if (checked) setLastSplit(transaction.shareCount ?? lastSplit)
-  }
-
-  async function recategorize(transaction: Transaction, category: string | null) {
-    await repositories.transactions.update(transaction.id, { category })
-    toast(`Category set to ${category ?? "Uncategorized"}`, {
-      duration: UNDO_TTL_MS,
-      action: {
-        label: "Undo",
-        onClick: () => {
-          void repositories.transactions
-            .restore([transaction])
-            .catch(() => toast.error("Could not undo that change"))
-        },
-      },
-    })
   }
 
   const filterByCategory = (value: string) =>
@@ -970,25 +980,21 @@ export function TransactionsPageContent() {
                     return (
                       <Fragment key={transaction.id}>
                         {startsDay && day && (
-                          <tr className="bg-muted/60">
-                            <td colSpan={columnCount} className="px-2 py-1.5 md:px-3">
-                              <span className="flex justify-between gap-2 text-xs">
-                                <span>
-                                  <span className="font-semibold">
-                                    {formatDay(transaction.date)}
-                                  </span>
-                                  <span className="text-muted-foreground">
-                                    {" "}
-                                    · {day.count} {day.count === 1 ? "transaction" : "transactions"}
-                                  </span>
-                                </span>
-                                <span className="font-semibold tabular-nums">
-                                  <span className="sr-only">Day total </span>
-                                  {formatMoney(day.netMinor)}
+                          <DayHeader columns={columnCount}>
+                            <span className="flex justify-between gap-2 text-xs">
+                              <span>
+                                <span className="font-semibold">{formatDay(transaction.date)}</span>
+                                <span className="text-muted-foreground">
+                                  {" "}
+                                  · {day.count} {day.count === 1 ? "transaction" : "transactions"}
                                 </span>
                               </span>
-                            </td>
-                          </tr>
+                              <span className="font-semibold tabular-nums">
+                                <span className="sr-only">Day total </span>
+                                {formatMoney(day.netMinor)}
+                              </span>
+                            </span>
+                          </DayHeader>
                         )}
                         <tr
                           className={

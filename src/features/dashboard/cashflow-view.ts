@@ -8,12 +8,14 @@ export const CASHFLOW_VIEW_KEY = "budgetlens.cashflow.view.v1"
 
 function parse(raw: string | null): { hidden: string[]; expandOther: boolean } {
   try {
-    const value = JSON.parse(raw ?? "") as { hidden?: unknown; expandOther?: unknown }
+    const value: unknown = JSON.parse(raw ?? "")
+    const stored = typeof value === "object" && value !== null ? value : {}
+    const hidden: unknown = "hidden" in stored ? stored.hidden : []
     return {
-      hidden: Array.isArray(value.hidden)
-        ? value.hidden.filter((key): key is string => typeof key === "string")
+      hidden: Array.isArray(hidden)
+        ? hidden.filter((key): key is string => typeof key === "string")
         : [],
-      expandOther: value.expandOther === true,
+      expandOther: "expandOther" in stored && stored.expandOther === true,
     }
   } catch {
     return { hidden: [], expandOther: false }

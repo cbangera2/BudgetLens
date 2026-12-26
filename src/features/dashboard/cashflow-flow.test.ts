@@ -6,16 +6,27 @@ import { buildCashFlowGraph } from "./cashflow-flow"
 let next = 0
 function row(amountMinor: number, category: string | null, extra: Partial<Transaction> = {}) {
   next += 1
-  return {
+  const base: Transaction = {
     id: String(next),
     date: "2026-03-01",
     description: `Example ${next}`,
     amountMinor,
     category,
     transactionType: null,
+    accountName: null,
+    accountType: null,
+    provider: null,
     labels: [],
-    ...extra,
-  } as Transaction
+    notes: null,
+    groupId: null,
+    shared: false,
+    shareCount: 2,
+    importBatchId: "test",
+    fingerprint: "test",
+    createdAt: "",
+    updatedAt: "",
+  }
+  return { ...base, ...extra }
 }
 
 describe("cash flow graph", () => {
