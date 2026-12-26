@@ -1,0 +1,44 @@
+import type { Transaction } from "@/domain/models"
+import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
+
+/**
+ * What a transaction means for spending totals. Money moved between your own
+ * accounts (`transfer`, including credit-card payments) is neither spending nor
+ * income, and money put into investments is saved rather than spent.
+ */
+export type CashFlowKind = "income" | "expense" | "invested" | "transfer"
+
+type CashFlowInput = Pick<Transaction, "amountMinor" | "transactionType" | "category">
+
+const TRANSFER_CATEGORIES = new Set([
+  "transfer",
+  "transfers",
+  "credit card payment",
+  "credit card payments",
+])
+const INVESTMENT_CATEGORIES = new Set(["investment", "investments"])
+
+export function cashFlowKind(transaction: CashFlowInput): CashFlowKind {
+  const category = transaction.category?.trim().toLocaleLowerCase() ?? ""
+  if (TRANSFER_CATEGORIES.has(category)) return "transfer"
+  if (INVESTMENT_CATEGORIES.has(category)) return "invested"
+  const amount = normalizeTransactionAmountMinor(
+    transaction.amountMinor,
+    transaction.transactionType,
+  )
+  return amount > 0 ? "income" : "expense"
+}
+
+/** Positive amount spent, or 0 for income, transfers, and investments. */
+export function spendingAmountMinor(transaction: CashFlowInput): number {
+  if (cashFlowKind(transaction) !== "expense") return 0
+  return Math.abs(
+    normalizeTransactionAmountMinor(transaction.amountMinor, transaction.transactionType),
+  )
+}
+
+/** Positive amount earned, or 0 for spending, transfers, and investments. */
+export function incomeAmountMinor(transaction: CashFlowInput): number {
+  if (cashFlowKind(transaction) !== "income") return 0
+  return normalizeTransactionAmountMinor(transaction.amountMinor, transaction.transactionType)
+}

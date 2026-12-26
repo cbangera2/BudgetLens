@@ -1,4 +1,5 @@
 import type { BudgetLensRepositories } from "@/domain/repositories"
+import { spendingAmountMinor } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 import type { BudgetLensChartSpec } from "@/features/assistant/chart-block"
 import { parseBudgetLensChartSpec } from "@/features/assistant/chart-block"
@@ -1381,16 +1382,13 @@ export async function detectSpendingAnomalies(
   const transactions = await repositories.transactions.list()
   const byCategory = new Map<string, Map<string, number>>()
   for (const transaction of transactions) {
-    const normalized = normalizeTransactionAmountMinor(
-      transaction.amountMinor,
-      transaction.transactionType,
-    )
-    if (normalized >= 0) continue
+    const spentMinor = spendingAmountMinor(transaction)
+    if (spentMinor === 0) continue
     const month = transaction.date.slice(0, 7)
     if (month !== currentMonth && !trailingMonths.includes(month)) continue
     const category = transaction.category ?? "Uncategorized"
     const months = byCategory.get(category) ?? new Map<string, number>()
-    months.set(month, (months.get(month) ?? 0) + Math.abs(normalized))
+    months.set(month, (months.get(month) ?? 0) + spentMinor)
     byCategory.set(category, months)
   }
   const anomalies: SpendingAnomaly[] = []

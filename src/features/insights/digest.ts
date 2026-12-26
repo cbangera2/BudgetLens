@@ -1,5 +1,5 @@
 import type { Transaction } from "@/domain/models"
-import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
+import { spendingAmountMinor } from "@/domain/spending"
 import { detectSubscriptions, normalizeMerchant } from "@/features/subscriptions/detect"
 
 // Month-over-month digest engine.
@@ -106,14 +106,6 @@ export function monthRange(month: string): { from: string; to: string } {
   return { from, to: `${month}-${String(lastDay).padStart(2, "0")}` }
 }
 
-function expenseMinor(transaction: Transaction): number {
-  const signed = normalizeTransactionAmountMinor(
-    transaction.amountMinor,
-    transaction.transactionType,
-  )
-  return signed < 0 ? Math.abs(signed) : 0
-}
-
 function categoryOf(transaction: Transaction): string {
   const trimmed = transaction.category?.trim()
   return trimmed ? trimmed : "Uncategorized"
@@ -147,7 +139,7 @@ function categoryTotals(transactions: readonly Transaction[], month: string): Ma
   const totals = new Map<string, number>()
   for (const transaction of transactions) {
     if (monthOf(transaction.date) !== month) continue
-    const amount = expenseMinor(transaction)
+    const amount = spendingAmountMinor(transaction)
     if (amount <= 0) continue
     const category = categoryOf(transaction)
     totals.set(category, (totals.get(category) ?? 0) + amount)
@@ -212,7 +204,7 @@ function merchantAggregates(
   >()
   for (const transaction of transactions) {
     if (!predicate(transaction)) continue
-    const amount = expenseMinor(transaction)
+    const amount = spendingAmountMinor(transaction)
     if (amount <= 0) continue
     const key = normalizeMerchant(transaction.description)
     if (!key) continue
@@ -253,7 +245,7 @@ function buildNewMerchants(
   for (const transaction of transactions) {
     const month = monthOf(transaction.date)
     if (!month || month >= currentMonth) continue
-    const amount = expenseMinor(transaction)
+    const amount = spendingAmountMinor(transaction)
     if (amount <= 0) continue
     const key = normalizeMerchant(transaction.description)
     if (key) priorKeys.add(key)
@@ -280,7 +272,7 @@ function lastExpenseByMerchant(
   let last: { date: string; amountMinor: number } | null = null
   for (const transaction of transactions) {
     if (normalizeMerchant(transaction.description) !== key) continue
-    const amount = expenseMinor(transaction)
+    const amount = spendingAmountMinor(transaction)
     if (amount <= 0) continue
     if (!last || transaction.date > last.date) {
       last = { date: transaction.date, amountMinor: amount }

@@ -9,7 +9,7 @@
  */
 
 import type { BudgetGoal, Transaction } from "@/domain/models"
-import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
+import { incomeAmountMinor, spendingAmountMinor } from "@/domain/spending"
 
 export const SAVINGS_CATEGORY = "Savings"
 export const NEEDS_CATEGORY = "Needs"
@@ -97,13 +97,10 @@ export function bucketTotals(
 export function collectExpenseWeights(transactions: readonly Transaction[]): CategoryWeight[] {
   const totals = new Map<string, number>()
   for (const transaction of transactions) {
-    const signed = normalizeTransactionAmountMinor(
-      transaction.amountMinor,
-      transaction.transactionType,
-    )
-    if (signed >= 0) continue
+    const spentMinor = spendingAmountMinor(transaction)
+    if (spentMinor === 0) continue
     const name = transaction.category?.trim() || EVERYTHING_ELSE_CATEGORY
-    totals.set(name, (totals.get(name) ?? 0) + Math.abs(signed))
+    totals.set(name, (totals.get(name) ?? 0) + spentMinor)
   }
   return [...totals.entries()]
     .map(([category, spendMinor]) => ({ category, spendMinor }))
@@ -242,14 +239,11 @@ export function detectMonthlyIncomeAverage(
 ): DetectedIncome | null {
   const byMonth = new Map<string, number>()
   for (const transaction of transactions) {
-    const signed = normalizeTransactionAmountMinor(
-      transaction.amountMinor,
-      transaction.transactionType,
-    )
-    if (signed <= 0) continue
+    const earnedMinor = incomeAmountMinor(transaction)
+    if (earnedMinor === 0) continue
     const month = transaction.date.slice(0, 7)
     if (!MONTH_PATTERN.test(month)) continue
-    byMonth.set(month, (byMonth.get(month) ?? 0) + signed)
+    byMonth.set(month, (byMonth.get(month) ?? 0) + earnedMinor)
   }
   if (byMonth.size === 0) return null
   const totalMinor = [...byMonth.values()].reduce((sum, amount) => sum + amount, 0)

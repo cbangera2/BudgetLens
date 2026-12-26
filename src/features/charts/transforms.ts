@@ -1,5 +1,5 @@
 import type { Transaction, WealthSnapshot } from "@/domain/models"
-import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
+import { incomeAmountMinor, spendingAmountMinor } from "@/domain/spending"
 
 import type { ChartFilters, ChartMetric } from "./model"
 
@@ -79,12 +79,8 @@ export function buildMonthlyChartData(
 
   for (const transaction of filterChartTransactions(transactions, filters)) {
     const point = pointFor(transaction.date.slice(0, 7))
-    const amountMinor = normalizeTransactionAmountMinor(
-      transaction.amountMinor,
-      transaction.transactionType,
-    )
-    if (amountMinor >= 0) point.incomeMinor += amountMinor
-    else point.expensesMinor += Math.abs(amountMinor)
+    point.incomeMinor += incomeAmountMinor(transaction)
+    point.expensesMinor += spendingAmountMinor(transaction)
   }
 
   const latestSnapshot = new Map<string, WealthSnapshot>()
@@ -123,16 +119,12 @@ export function buildCategoryChartData(
   const totals = new Map<string, number>()
   for (const transaction of filterChartTransactions(transactions, filters)) {
     const category = transaction.category?.trim() || "Uncategorized"
-    const amountMinor = normalizeTransactionAmountMinor(
-      transaction.amountMinor,
-      transaction.transactionType,
-    )
     const amount =
       metric === "income"
-        ? Math.max(0, amountMinor)
+        ? incomeAmountMinor(transaction)
         : metric === "expenses"
-          ? Math.max(0, -amountMinor)
-          : amountMinor
+          ? spendingAmountMinor(transaction)
+          : incomeAmountMinor(transaction) - spendingAmountMinor(transaction)
     if (amount === 0) continue
     totals.set(category, (totals.get(category) ?? 0) + amount)
   }
