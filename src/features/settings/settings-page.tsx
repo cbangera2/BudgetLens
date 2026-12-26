@@ -20,6 +20,7 @@ import {
   previewBackup,
   restoreBackup,
 } from "@/features/settings/backup"
+import { wipeBrowserData } from "@/features/settings/browser-data"
 import { DesktopUpdateCard } from "@/features/settings/desktop-update-card"
 import { cn } from "@/lib/cn"
 import {
@@ -117,8 +118,11 @@ export function SettingsPage() {
     setBusy(true)
     try {
       await clearAllData(repositories)
+      await wipeBrowserData()
       setConfirmation("")
-      toast.success("All locally stored financial data was deleted")
+      toast.success("All data stored on this device was deleted")
+      // Open views still hold settings and chats in memory; start clean.
+      window.setTimeout(() => window.location.reload(), 1500)
     } catch {
       toast.error("Could not delete all data")
     } finally {
@@ -319,8 +323,9 @@ export function SettingsPage() {
             Download JSON backup
           </Button>
           <p className="text-xs text-muted-foreground">
-            Backups contain your financial data. Store them somewhere private and do not attach them
-            to issues or pull requests.
+            Includes transactions, wealth history, budgets, groups, rules, saved views, review
+            decisions, dashboard layout and receipt photos. Assistant chats and API keys are not
+            included. The file holds your financial data, so store it somewhere private.
           </p>
           <div className="space-y-2 border-t pt-4">
             <Label htmlFor="restore-file">Restore from a JSON backup</Label>
@@ -338,8 +343,8 @@ export function SettingsPage() {
               }}
             />
             <p id="restore-file-help" className="text-xs text-muted-foreground">
-              Restoring replaces everything currently stored with the backup contents. Version-1
-              bundles restore through Imports instead.
+              Restoring replaces what is stored now with the backup contents, so download a backup
+              first if you want to keep it. Version-1 bundles restore through Imports instead.
             </p>
           </div>
           {restoreError ? (
@@ -397,8 +402,10 @@ export function SettingsPage() {
         <CardHeader>
           <CardTitle>Delete all local data</CardTitle>
           <CardDescription>
-            This permanently removes transactions, wealth history, breakdowns, account snapshots,
-            budgets, groups, and import history.
+            This permanently removes everything BudgetLens stored on this device: transactions,
+            wealth history, budgets, groups, import history, rules, saved views, review decisions,
+            receipt photos, assistant chats and saved API keys. Download a backup first if you might
+            want any of it back.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -411,6 +418,16 @@ export function SettingsPage() {
               onChange={(event) => setConfirmation(event.target.value)}
             />
           </div>
+          <Button
+            type="button"
+            variant="outline"
+            className="mr-2"
+            disabled={busy}
+            onClick={() => void downloadBackup()}
+          >
+            <Download className="size-4" aria-hidden="true" />
+            Download backup first
+          </Button>
           <Button
             type="button"
             variant="destructive"

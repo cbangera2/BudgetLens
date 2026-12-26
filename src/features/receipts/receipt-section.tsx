@@ -120,8 +120,7 @@ export function ReceiptSection({ transactionId }: { transactionId: string }) {
         Receipt photos
       </h3>
       <p className="text-xs text-muted-foreground">
-        Photos are downscaled on this device and stored outside your finance tables. They are
-        excluded from JSON backups so backups stay small.
+        Photos are resized and kept on this device. JSON backups include them.
       </p>
       {error && (
         <p role="alert" className="text-sm text-destructive">

@@ -360,6 +360,16 @@ function reminderKeyOf(extra: unknown): string | null {
 /** Staged snapshot filename inside Documents (pre-app-group handoff). */
 export const WIDGET_SNAPSHOT_FILENAME = "budgetlens-widget-snapshot.json"
 
+/** Remove the backup and widget files the app wrote to Documents. Never throws. */
+export async function deleteStagedDataFiles(): Promise<void> {
+  if (!isNative()) return
+  await Promise.allSettled(
+    [AUTO_BACKUP_FILENAME, WIDGET_SNAPSHOT_FILENAME].map((path) =>
+      Filesystem.deleteFile({ path, directory: Directory.Documents }),
+    ),
+  )
+}
+
 /** Web-only localStorage scratch key for the latest widget payload. */
 export const WIDGET_SNAPSHOT_STORAGE_KEY = "budgetlens.widget-snapshot"
 

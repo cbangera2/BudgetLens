@@ -3,6 +3,13 @@ import { z } from "zod"
 import type { BudgetLensDatabase } from "@/db/database"
 import type { BudgetLensRepositories } from "@/domain/repositories"
 
+import {
+  readReceiptImages,
+  readUserSettings,
+  restoreReceiptImages,
+  restoreUserSettings,
+} from "./browser-data"
+
 export const BACKUP_VERSION = 3
 
 export async function createBackup(
@@ -27,7 +34,7 @@ export async function createBackup(
     repositories.transactionGroups.list({ includeArchived: true }),
   ])
 
-  return {
+  const backup = {
     format: "budgetlens-backup",
     version: BACKUP_VERSION,
     exportedAt,
@@ -38,7 +45,10 @@ export async function createBackup(
     budgets,
     imports,
     transactionGroups,
+    settings: readUserSettings(),
   } as const
+  const receipts = await readReceiptImages()
+  return receipts.length ? { ...backup, receipts } : backup
 }
 
 export async function clearAllData(repositories: BudgetLensRepositories) {
@@ -162,6 +172,11 @@ const backupFileSchema = z.object({
   budgets: z.array(backupBudgetSchema),
   imports: z.array(backupImportBatchSchema),
   transactionGroups: z.array(backupTransactionGroupSchema),
+  // Optional so backups written before these were included still restore.
+  settings: z.record(z.string(), z.string()).optional(),
+  receipts: z
+    .array(z.object({ hash: z.string().min(1), type: z.string(), base64: z.string() }))
+    .optional(),
 })
 
 export interface RestoreReceipt {
@@ -264,6 +279,9 @@ export async function restoreBackup(
       ])
     },
   )
+
+  if (data.settings) restoreUserSettings(data.settings)
+  if (data.receipts) await restoreReceiptImages(data.receipts)
 
   return {
     transactions: data.transactions.length,

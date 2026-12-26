@@ -1,6 +1,5 @@
-// Documents the backup contract for receipt photos: images live outside the
-// Dexie finance tables, so createBackup output must never contain image data.
-// (Keeping bytes out of backups is what keeps backup files small.)
+// Documents the backup contract for receipt photos: a backup is a complete copy,
+// so attached images travel with it, and only the images that are referenced.
 
 import { BudgetLensDatabase } from "@/db/database"
 import { createRepositories } from "@/db/repositories"
@@ -19,8 +18,8 @@ function markedImageFile(): File {
   return new File([combined.buffer], "receipt.png", { type: "image/png" })
 }
 
-describe("receipt backup exclusion", () => {
-  it("keeps image bytes and references out of JSON backups", async () => {
+describe("receipts in backups", () => {
+  it("carries attached images so a restore brings them back", async () => {
     const db = new BudgetLensDatabase(`budgetlens-receipts-backup-${crypto.randomUUID()}`)
     try {
       const target = createRepositories(db)
@@ -40,27 +39,8 @@ describe("receipt backup exclusion", () => {
       expect(listTransactionReceipts(transaction.id)).toHaveLength(1)
 
       const backup = await createBackup(target, "2026-08-15T12:00:00.000Z")
-      const serialized = JSON.stringify(backup)
 
-      // The stored image bytes carry a unique marker; none of it may leak in.
-      expect(serialized).not.toContain(IMAGE_MARKER)
-      expect(serialized).not.toContain(ref.hash)
-      // No receipt-specific keys ride along either.
-      expect(serialized.toLowerCase()).not.toContain("receipt")
-      expect(Object.keys(backup)).not.toContain("receipts")
-      expect(Object.keys(backup)).toEqual([
-        "format",
-        "version",
-        "exportedAt",
-        "transactions",
-        "wealth",
-        "wealthBreakdown",
-        "wealthAccounts",
-        "budgets",
-        "imports",
-        "transactionGroups",
-      ])
-      expect(backup.transactions).toHaveLength(1)
+      expect("receipts" in backup && backup.receipts.map((image) => image.hash)).toEqual([ref.hash])
     } finally {
       await db.delete()
     }
