@@ -27,7 +27,7 @@ describe("TransactionFilterBar progressive disclosure", () => {
 
     expect(screen.getByLabelText("Search")).toBeVisible()
     expect(screen.getByLabelText("Sort")).toBeVisible()
-    expect(screen.queryByRole("button", { name: "Last 30 days" })).toBeNull()
+    expect(screen.queryByRole("combobox", { name: "Date range" })).toBeNull()
     expect(screen.queryByLabelText("From date")).toBeNull()
 
     const toggle = screen.getByRole("button", { name: "Filters" })
@@ -114,7 +114,7 @@ describe("TransactionFilterBar progressive disclosure", () => {
     await user.click(screen.getByRole("button", { name: "Filters" }))
 
     expect(screen.getByLabelText("Search")).toBeVisible()
-    expect(screen.getByRole("button", { name: "Last 30 days" })).toBeVisible()
+    expect(screen.getByRole("combobox", { name: "Date range" })).toBeVisible()
     expect(screen.getByLabelText("Saved views")).toBeVisible()
     expect(screen.getByRole("button", { name: "Save view" })).toBeVisible()
     expect(screen.getByRole("button", { name: "Merchant" })).toBeVisible()

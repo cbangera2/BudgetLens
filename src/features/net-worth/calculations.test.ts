@@ -28,11 +28,10 @@ function snapshot(
 
 describe("wealth ranges", () => {
   it.each([
-    ["1M", "2026-06-30"],
-    ["3M", "2026-04-30"],
-    ["6M", "2026-01-31"],
+    ["30D", "2026-07-02"],
+    ["90D", "2026-05-03"],
     ["YTD", "2026-01-01"],
-    ["1Y", "2025-07-31"],
+    ["365D", "2025-08-01"],
     ["All", undefined],
   ] as const)("calculates the inclusive %s boundary", (range, expected) => {
     expect(rangeStartDate(range, "2026-07-31")).toBe(expected)
@@ -45,8 +44,7 @@ describe("wealth ranges", () => {
       snapshot("netWorth", "2026-06-29", 100),
       snapshot("netWorth", "2026-08-01", 400),
     ]
-    expect(filterSnapshots(values, "1M", "2026-07-31").map(({ date }) => date)).toEqual([
-      "2026-06-30",
+    expect(filterSnapshots(values, "30D", "2026-07-31").map(({ date }) => date)).toEqual([
       "2026-07-31",
     ])
   })

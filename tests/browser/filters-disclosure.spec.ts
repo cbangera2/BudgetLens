@@ -26,7 +26,7 @@ test("filter bar collapses by default, expands, and still narrows results", asyn
 
   // Collapsed by default: essentials visible, advanced controls hidden.
   await expect(page.getByLabel("Search")).toBeVisible()
-  await expect(page.getByRole("button", { name: "Last 30 days" })).toBeHidden()
+  await expect(page.getByRole("combobox", { name: "Date range" })).toBeHidden()
   const toggle = page.getByRole("button", { name: /^Filters/ })
   await expect(toggle).toBeVisible()
   await expect(toggle).toHaveAttribute("aria-expanded", "false")
@@ -40,9 +40,7 @@ test("filter bar collapses by default, expands, and still narrows results", asyn
   await toggle.click()
   const collapseToggle = page.getByRole("button", { name: /^Filters/ })
   await expect(collapseToggle).toHaveAttribute("aria-expanded", "true")
-  await expect(page.getByRole("button", { name: "Last 30 days" })).toBeVisible()
-  await expect(page.getByRole("button", { name: "YTD" })).toBeVisible()
-  await expect(page.getByRole("button", { name: "All" })).toBeVisible()
+  await expect(page.getByRole("combobox", { name: "Date range" })).toBeVisible()
   await expect(page.getByLabel("Saved views")).toBeVisible()
   await expect(page.getByRole("button", { name: "Merchant", exact: true })).toBeVisible()
   await expect(page.getByRole("button", { name: "Category", exact: true })).toBeVisible()

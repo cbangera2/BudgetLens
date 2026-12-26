@@ -58,7 +58,7 @@ export function Select({
         <SelectPrimitive.Content
           position="popper"
           sideOffset={4}
-          className="z-50 max-h-[min(24rem,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg border bg-card text-card-foreground shadow-lg"
+          className="z-50 max-h-[min(34rem,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg border bg-card text-card-foreground shadow-lg"
         >
           <SelectPrimitive.ScrollUpButton className="flex h-7 items-center justify-center bg-card">
             <ChevronUp className="size-4" aria-hidden="true" />

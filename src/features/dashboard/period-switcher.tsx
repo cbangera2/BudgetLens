@@ -1,17 +1,18 @@
+import { useState } from "react"
+
+import { DateRangeSelect } from "@/components/ui/date-range-select"
 import { monthBounds, PeriodControl, shiftMonth } from "@/components/ui/period-control"
-import { SegmentedControl, type Segment } from "@/components/ui/segmented-control"
 
 import { formatMonth } from "./format"
-import { periodModeOf, rangeFor, type PeriodMode, type PeriodRange } from "./period"
+import {
+  periodModeOf,
+  rangeFor,
+  STEPPED_PERIODS,
+  type PeriodMode,
+  type PeriodRange,
+} from "./period"
 
-const MODES: readonly Segment<PeriodMode>[] = [
-  { value: "month", label: "Month" },
-  { value: "year", label: "Year" },
-  { value: "ytd", label: "YTD" },
-  { value: "all", label: "All" },
-]
-
-/** One tap between a month, a year, the year so far and everything. */
+/** A range dropdown, with arrows when stepping by month or year. */
 export function PeriodSwitcher({
   range,
   latestDate,
@@ -24,26 +25,29 @@ export function PeriodSwitcher({
   today: string
   onChange: (range: PeriodRange) => void
 }) {
-  const mode = periodModeOf(range, today)
+  const [chosen, setChosen] = useState<PeriodMode | null>(null)
+  const mode = periodModeOf(range, today, chosen)
   const month = range.startDate.slice(0, 7)
   const year = Number(range.startDate.slice(0, 4))
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <SegmentedControl
-        label="Period"
-        options={MODES}
-        value={mode === "custom" ? null : mode}
-        onChange={(next) => onChange(rangeFor(next, range, latestDate, today))}
+      <DateRangeSelect
+        extra={STEPPED_PERIODS}
+        value={mode}
+        onChange={(next) => {
+          setChosen(next)
+          onChange(rangeFor(next, range, latestDate, today))
+        }}
       />
-      {mode === "month" && (
+      {mode === "Month" && (
         <PeriodControl
           unit="month"
           label={formatMonth(month)}
           onStep={(direction) => onChange(monthBounds(shiftMonth(month, direction)))}
         />
       )}
-      {mode === "year" && (
+      {mode === "Year" && (
         <PeriodControl
           unit="year"
           label={String(year)}

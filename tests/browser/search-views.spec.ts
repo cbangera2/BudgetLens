@@ -47,15 +47,18 @@ test("date presets drive the from/to filters", async ({ page }) => {
   await openTransactions(page)
   await page.getByRole("button", { name: /^Filters/ }).click()
 
-  await page.getByRole("button", { name: "YTD" }).click()
+  await page.getByRole("combobox", { name: "Date range" }).click()
+  await page.getByRole("option", { name: "YTD", exact: true }).click()
   const year = (await page.getByLabel("To date").inputValue()).slice(0, 4)
   await expect(page).toHaveURL(new RegExp(`from=${year}-01-01`))
   await expect(page.getByRole("rowheader", { name: /^Old Corner Deli/ })).toBeHidden()
 
-  await page.getByRole("button", { name: "Last 30 days" }).click()
+  await page.getByRole("combobox", { name: "Date range" }).click()
+  await page.getByRole("option", { name: "30D", exact: true }).click()
   await expect(page).toHaveURL(/from=\d{4}-\d{2}-\d{2}/)
 
-  await page.getByRole("button", { name: "All" }).click()
+  await page.getByRole("combobox", { name: "Date range" }).click()
+  await page.getByRole("option", { name: "All", exact: true }).click()
   await expect(page).not.toHaveURL(/from=/)
   await expect(page.getByRole("rowheader", { name: /^Old Corner Deli/ })).toBeVisible()
 })

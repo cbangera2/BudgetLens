@@ -1,7 +1,8 @@
+import { DateRangeSelect } from "@/components/ui/date-range-select"
 import { Input } from "@/components/ui/input"
-import { SegmentedControl } from "@/components/ui/segmented-control"
+import { matchPreset, presetRange, type DateRange } from "@/lib/date-ranges"
 
-import { DATE_PRESETS, getDatePresetRange, matchDatePreset, type DateRange } from "./date-presets"
+import { toIsoDate } from "./date-presets"
 
 interface DatePresetChipsProps {
   from: string
@@ -9,16 +10,14 @@ interface DatePresetChipsProps {
   onChange: (range: DateRange) => void
 }
 
-/** Date preset chips driving the `from`/`to` transaction filters. */
+/** The date range and bounds driving the `from`/`to` transaction filters. */
 export function DatePresetChips({ from, to, onChange }: DatePresetChipsProps) {
-  const active = matchDatePreset(from, to)
+  const today = toIsoDate(new Date())
   return (
     <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
-      <SegmentedControl
-        label="Date range presets"
-        options={DATE_PRESETS.map((preset) => ({ value: preset.id, label: preset.label }))}
-        value={active}
-        onChange={(id) => onChange(getDatePresetRange(id))}
+      <DateRangeSelect
+        value={matchPreset({ from, to }, today)}
+        onChange={(preset) => onChange(presetRange(preset, today))}
       />
       <div className="grid gap-1 text-xs text-muted-foreground">
         <label htmlFor="transaction-from-date">From</label>

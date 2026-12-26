@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { DateRangeSelect } from "@/components/ui/date-range-select"
 import { Disclosure } from "@/components/ui/disclosure"
 import { PageHeader } from "@/components/ui/page-header"
-import { SegmentedControl } from "@/components/ui/segmented-control"
 import type {
   WealthAccountSnapshot,
   WealthBreakdownSnapshot,
@@ -26,13 +26,12 @@ import {
   buildChartPoints,
   daysSince,
   filterSnapshots,
-  RANGE_PRESETS,
   rangeStartDate,
-  type RangePreset,
   type SeriesSummary,
   summarizeWealth,
 } from "@/features/net-worth/calculations"
 import { withBase } from "@/features/transactions/links"
+import type { DatePreset } from "@/lib/date-ranges"
 import { maskMoney } from "@/lib/money"
 
 import { WealthHistoryTable } from "./wealth-history-table"
@@ -188,7 +187,7 @@ export function NetWorthDashboard({
   today = currentCalendarDate(),
   locale,
 }: NetWorthDashboardProps) {
-  const [range, setRange] = useState<RangePreset>("1Y")
+  const [range, setRange] = useState<DatePreset>("365D")
   const { goal, save: saveGoal, clear: clearGoal } = useNetWorthGoal()
   const filtered = useMemo(
     () => filterSnapshots(snapshots, range, today),
@@ -329,12 +328,7 @@ export function NetWorthDashboard({
   return (
     <section className="space-y-6" aria-labelledby="net-worth-title">
       <PageHeader title="Net worth" titleId="net-worth-title">
-        <SegmentedControl
-          label="Date range"
-          options={RANGE_PRESETS.map((preset) => ({ value: preset, label: preset }))}
-          value={range}
-          onChange={setRange}
-        />
+        <DateRangeSelect value={range} onChange={setRange} />
       </PageHeader>
 
       {filtered.length === 0 && filteredBreakdown.length === 0 && filteredAccounts.length === 0 ? (

@@ -109,11 +109,9 @@ describe("NetWorthDashboard", () => {
         locale="en-US"
       />,
     )
-    for (const range of ["1M", "3M", "6M", "YTD", "1Y", "All"]) {
-      expect(screen.getByRole("button", { name: range })).toBeInTheDocument()
-    }
-    fireEvent.click(screen.getByRole("button", { name: "1M" }))
-    expect(screen.getByRole("heading", { name: "No observations in 1M" })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("combobox", { name: "Date range" }))
+    fireEvent.click(screen.getByRole("option", { name: "30D" }))
+    expect(screen.getByRole("heading", { name: "No observations in 30D" })).toBeInTheDocument()
   })
 
   it("toggles chart series independently", () => {

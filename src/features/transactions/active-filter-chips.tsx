@@ -1,8 +1,9 @@
 import { X } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
+import { matchPreset } from "@/lib/date-ranges"
 
-import { DATE_PRESETS, matchDatePreset } from "./date-presets"
+import { toIsoDate } from "./date-presets"
 import type { TransactionViewFilters } from "./filtering"
 
 export interface ActiveFilterGroup {
@@ -26,8 +27,8 @@ const SORT_LABELS: Record<TransactionViewFilters["sort"], string> = {
 
 function dateLabel(filters: TransactionViewFilters): string | null {
   if (!filters.from && !filters.to) return null
-  const preset = matchDatePreset(filters.from, filters.to)
-  if (preset) return DATE_PRESETS.find((item) => item.id === preset)?.label ?? preset
+  const preset = matchPreset({ from: filters.from, to: filters.to }, toIsoDate(new Date()))
+  if (preset) return preset
   if (filters.from && filters.to) return `${filters.from} → ${filters.to}`
   if (filters.from) return `From ${filters.from}`
   return `Until ${filters.to}`
