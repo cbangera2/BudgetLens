@@ -1,5 +1,5 @@
 import { useLiveQuery } from "dexie-react-hooks"
-import { RefreshCw } from "lucide-react"
+import { ExternalLink, RefreshCw } from "lucide-react"
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -10,6 +10,12 @@ import { useIsDemoData } from "@/features/demo/demo-seed"
 import { toIsoDate } from "@/features/transactions/date-presets"
 
 import { extensionPresent, fetchSyncFile, syncRange, type SyncRange } from "./credit-karma"
+
+const LINKS = [
+  ["Get the extension", "https://github.com/cbangera2/CreditKarmaExtractor"],
+  // The page the extension reads from; signed-out visitors are asked to log in.
+  ["Sign in to Credit Karma", "https://www.creditkarma.com/networth/transactions"],
+] as const
 
 export function SyncCard({
   disabled,
@@ -89,6 +95,20 @@ export function SyncCard({
             {busy ? "Syncing…" : "Sync"}
           </Button>
         </div>
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          {LINKS.map(([label, href]) => (
+            <a
+              key={href}
+              href={href}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 underline underline-offset-4"
+            >
+              {label}
+              <ExternalLink className="size-3.5" aria-hidden="true" />
+            </a>
+          ))}
+        </p>
         {busy ? (
           <output className="text-sm text-muted-foreground">
             If Credit Karma has signed you out, its tab opens. Sign in there and the sync finishes
