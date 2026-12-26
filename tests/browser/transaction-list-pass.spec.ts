@@ -107,7 +107,11 @@ test("rows show relative dates, running balances, and receipt badges", async ({ 
   // so the newer row carries 1207.50 regardless of viewport (cell may be
   // responsive-hidden on mobile, so assert DOM presence, not visibility).
   await expect(page.locator("th", { hasText: "Balance" })).toHaveCount(0)
-  await page.getByRole("button", { name: "More columns" }).click()
+  // The toggle only renders where the extra columns can show (md and up).
+  await page.evaluate(() =>
+    localStorage.setItem("budgetlens.transactions.extra-columns.v1", "shown"),
+  )
+  await page.reload()
   await expect(page.locator("th", { hasText: "Balance" })).toHaveCount(1)
   await expect(page.locator("span[title^='Running balance']")).toHaveCount(2)
   await expect(
