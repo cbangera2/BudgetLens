@@ -5,7 +5,7 @@ import { useMemo, useState } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { repositories } from "@/db/repositories"
 import type { BudgetGoal, IsoDate, Transaction } from "@/domain/models"
-import { formatMoney } from "@/features/dashboard/format"
+import { formatMoney, formatMonth } from "@/features/dashboard/format"
 import { detectSubscriptions } from "@/features/subscriptions/detect"
 
 import {
@@ -129,7 +129,7 @@ export function SafeToSpendSection({
         <CardHeader className="p-4 pb-2">
           <CardTitle>Safe to spend</CardTitle>
           <CardDescription>
-            What is left for the rest of {result.monthStart.slice(0, 7)}.
+            What is left for the rest of {formatMonth(result.monthStart.slice(0, 7))}.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-2 p-4 pt-0">

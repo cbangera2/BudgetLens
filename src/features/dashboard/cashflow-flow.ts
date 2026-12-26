@@ -4,6 +4,8 @@ import { incomeAmountMinor, spendingAmountMinor } from "@/domain/spending"
 
 /** Items below this share of the total flow are folded into "Other". */
 export const OTHER_THRESHOLD = 0.03
+/** Expanding "Other" lists at most this many items per side, to stay legible. */
+export const MAX_EXPANDED = 20
 
 export type FlowNodeKind = "income" | "hub" | "category" | "surplus" | "shortfall"
 
@@ -72,7 +74,11 @@ function groupSmall(
     (left, right) => right.valueMinor - left.valueMinor || left.name.localeCompare(right.name),
   )
   const small = sorted.filter((item) => item.valueMinor < totalMinor * OTHER_THRESHOLD)
-  if (expand || small.length < 2) return { items: sorted, grouped: 0 }
+  if (expand) {
+    if (sorted.length <= MAX_EXPANDED) return { items: sorted, grouped: 0 }
+    small.splice(0, small.length, ...sorted.slice(MAX_EXPANDED - 1))
+  }
+  if (small.length < 2) return { items: sorted, grouped: 0 }
   const folded = [
     ...sorted.filter((item) => !small.includes(item)),
     {

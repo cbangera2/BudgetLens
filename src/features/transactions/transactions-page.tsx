@@ -4,7 +4,6 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
-  Columns3,
   Download,
   Pencil,
   Plus,
@@ -61,6 +60,7 @@ import {
   type TransactionViewFilters,
 } from "./filtering"
 import { summarizeTransactions } from "./summary"
+import { TableViewMenu, useTableView, type OptionalColumn } from "./table-view"
 import { TransactionFilterBar } from "./transaction-filter-bar"
 import { TransactionForm } from "./transaction-form"
 import {
@@ -83,21 +83,12 @@ function amountTone(transaction: Transaction): string {
   if (kind === "income") return "text-positive"
   return kind === "expense" ? "" : "text-muted-foreground"
 }
-const EXTRA_COLUMNS_KEY = "budgetlens.transactions.extra-columns.v1"
 const RECEIPT_PRUNE_DELAY_MS = UNDO_TTL_MS + 1000
 
 interface PendingBulkChange {
   /** Completes the sentence "Update N transactions: …". */
   label: string
   changes: Partial<TransactionDraft>
-}
-
-function readExtraColumns(): boolean {
-  try {
-    return localStorage.getItem(EXTRA_COLUMNS_KEY) === "shown"
-  } catch {
-    return false
-  }
 }
 
 function useReturnFocusOnClose(
@@ -179,7 +170,8 @@ export function TransactionsPageContent() {
   const [deleting, setDeleting] = useState<Transaction | null>(null)
   const [bulkDeleting, setBulkDeleting] = useState(false)
   const [pendingBulk, setPendingBulk] = useState<PendingBulkChange | null>(null)
-  const [extraColumns, setExtraColumns] = useState(readExtraColumns)
+  const { view: tableView, save: saveTableView } = useTableView()
+  const shows = (column: OptionalColumn) => tableView.columns.has(column)
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [columnSort, setColumnSort] = useState<TransactionColumnSortState>(null)
   const [receiptCounts, setReceiptCounts] = useState<ReadonlyMap<string, number>>(
@@ -259,7 +251,7 @@ export function TransactionsPageContent() {
   // Day headers only make sense while rows are in date order.
   const groupedByDay = columnSort ? columnSort.key === "date" : filters.sort.startsWith("date-")
   const dayTotals = useMemo(() => totalsByDay(visible), [visible])
-  const columnCount = extraColumns ? 10 : 7
+  const columnCount = 6 + tableView.columns.size
   const balances = useMemo(() => computeRunningBalances(activeTransactions), [activeTransactions])
   const categoryOptions = useMemo(
     () => unique(activeTransactions, "category"),
@@ -438,17 +430,6 @@ export function TransactionsPageContent() {
         transactions: removed,
       })
     }
-  }
-
-  function toggleExtraColumns() {
-    setExtraColumns((current) => {
-      try {
-        localStorage.setItem(EXTRA_COLUMNS_KEY, current ? "hidden" : "shown")
-      } catch {
-        // The preference just does not persist.
-      }
-      return !current
-    })
   }
 
   function sortButtonLabel(key: TransactionColumnKey, label: string): string {
@@ -850,16 +831,7 @@ export function TransactionsPageContent() {
         <CardHeader className="p-3 sm:p-4">
           <div className="flex items-center justify-between gap-2">
             <CardTitle>Activity</CardTitle>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="hidden md:inline-flex"
-              aria-pressed={extraColumns}
-              onClick={toggleExtraColumns}
-            >
-              <Columns3 className="size-4" aria-hidden="true" />
-              {extraColumns ? "Fewer columns" : "More columns"}
-            </Button>
+            <TableViewMenu view={tableView} onChange={saveTableView} />
           </div>
           <CardDescription aria-live="polite">
             Showing {pageRows.length} of {visible.length} matching transactions.
@@ -897,7 +869,12 @@ export function TransactionsPageContent() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table
+                className={cn(
+                  "w-full text-left text-sm",
+                  tableView.compact && "[&_tbody_td]:py-0.5 [&_tbody_th]:py-0.5",
+                )}
+              >
                 <thead className="border-b text-xs text-muted-foreground">
                   <tr>
                     <th className="p-1 sm:p-2 md:p-3">
@@ -929,8 +906,10 @@ export function TransactionsPageContent() {
                       </button>
                     </th>
                     <th className="hidden p-3 sm:table-cell">Category</th>
-                    <th className="hidden p-3 lg:table-cell">Account</th>
-                    {extraColumns && <th className="hidden p-3 md:table-cell">Provider / type</th>}
+                    {shows("account") && <th className="hidden p-3 lg:table-cell">Account</th>}
+                    {shows("provider") && (
+                      <th className="hidden p-3 md:table-cell">Provider / type</th>
+                    )}
                     <th className="p-2 text-right md:p-3" aria-sort={ariaSortFor("amount")}>
                       <button
                         type="button"
@@ -941,11 +920,11 @@ export function TransactionsPageContent() {
                         Amount {sortIcon("amount")}
                       </button>
                     </th>
-                    {extraColumns && (
-                      <>
-                        <th className="hidden p-3 text-right md:table-cell">Balance</th>
-                        <th className="hidden p-3 text-center md:table-cell">Shared</th>
-                      </>
+                    {shows("balance") && (
+                      <th className="hidden p-3 text-right md:table-cell">Balance</th>
+                    )}
+                    {shows("shared") && (
+                      <th className="hidden p-3 text-center md:table-cell">Shared</th>
                     )}
                     <th className="p-2 md:p-3">
                       <span className="sr-only">Actions</span>
@@ -1025,7 +1004,10 @@ export function TransactionsPageContent() {
                               <>
                                 <span
                                   aria-hidden="true"
-                                  className="grid size-7 place-items-center rounded-full bg-muted text-xs font-semibold uppercase"
+                                  className={cn(
+                                    "grid size-7 place-items-center rounded-full bg-muted text-xs font-semibold uppercase",
+                                    tableView.compact && "size-5 text-[10px]",
+                                  )}
                                 >
                                   {transaction.description.match(/[\p{L}\p{N}]/u)?.[0] ?? "?"}
                                 </span>
@@ -1061,7 +1043,7 @@ export function TransactionsPageContent() {
                             <span className="mt-0.5 flex min-w-0 sm:hidden">
                               <CategoryPill {...pill} />
                             </span>
-                            {transaction.accountName && (
+                            {transaction.accountName && !tableView.compact && (
                               <span className="block truncate text-[11px] font-normal text-muted-foreground lg:hidden">
                                 {transaction.accountName}
                               </span>
@@ -1133,31 +1115,33 @@ export function TransactionsPageContent() {
                           <td className="hidden px-3 py-2 sm:table-cell">
                             <CategoryPill {...pill} className="max-w-48" />
                           </td>
-                          <td className="hidden px-3 py-2 lg:table-cell">
-                            {transaction.accountName ? (
-                              <button
-                                type="button"
-                                className="block max-w-44 truncate text-left text-muted-foreground underline-offset-4 hover:underline"
-                                title={[transaction.accountName, transaction.accountType]
-                                  .filter(Boolean)
-                                  .join(" · ")}
-                                onClick={() => {
-                                  const value = transaction.accountName
-                                  if (value)
-                                    setFilters((current) => ({
-                                      ...current,
-                                      accounts: [value],
-                                      account: value,
-                                    }))
-                                }}
-                              >
-                                {transaction.accountName}
-                              </button>
-                            ) : (
-                              <span className="block text-muted-foreground">—</span>
-                            )}
-                          </td>
-                          {extraColumns && (
+                          {shows("account") && (
+                            <td className="hidden px-3 py-2 lg:table-cell">
+                              {transaction.accountName ? (
+                                <button
+                                  type="button"
+                                  className="block max-w-44 truncate text-left text-muted-foreground underline-offset-4 hover:underline"
+                                  title={[transaction.accountName, transaction.accountType]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                                  onClick={() => {
+                                    const value = transaction.accountName
+                                    if (value)
+                                      setFilters((current) => ({
+                                        ...current,
+                                        accounts: [value],
+                                        account: value,
+                                      }))
+                                  }}
+                                >
+                                  {transaction.accountName}
+                                </button>
+                              ) : (
+                                <span className="block text-muted-foreground">—</span>
+                              )}
+                            </td>
+                          )}
+                          {shows("provider") && (
                             <td className="hidden px-3 py-2 md:table-cell">
                               {transaction.provider ? (
                                 <span className="block">{transaction.provider}</span>
@@ -1182,28 +1166,28 @@ export function TransactionsPageContent() {
                               </span>
                             )}
                           </td>
-                          {extraColumns && (
-                            <>
-                              <td className="hidden px-3 py-2 text-right tabular-nums md:table-cell">
-                                <span
-                                  title={`Running balance for ${transaction.accountName ?? "unspecified account"}`}
-                                >
-                                  {formatMoney(balances.get(transaction.id) ?? normalized)}
-                                </span>
-                              </td>
-                              <td className="hidden px-3 py-2 text-center md:table-cell">
-                                <input
-                                  type="checkbox"
-                                  aria-label={`Mark ${transaction.description} shared`}
-                                  checked={transaction.shared}
-                                  onChange={(event) => {
-                                    event.stopPropagation()
-                                    void toggleSharedSingle(transaction, event.target.checked)
-                                  }}
-                                  onClick={(event) => event.stopPropagation()}
-                                />
-                              </td>
-                            </>
+                          {shows("balance") && (
+                            <td className="hidden px-3 py-2 text-right tabular-nums md:table-cell">
+                              <span
+                                title={`Running balance for ${transaction.accountName ?? "unspecified account"}`}
+                              >
+                                {formatMoney(balances.get(transaction.id) ?? normalized)}
+                              </span>
+                            </td>
+                          )}
+                          {shows("shared") && (
+                            <td className="hidden px-3 py-2 text-center md:table-cell">
+                              <input
+                                type="checkbox"
+                                aria-label={`Mark ${transaction.description} shared`}
+                                checked={transaction.shared}
+                                onChange={(event) => {
+                                  event.stopPropagation()
+                                  void toggleSharedSingle(transaction, event.target.checked)
+                                }}
+                                onClick={(event) => event.stopPropagation()}
+                              />
+                            </td>
                           )}
                           <td className="p-0 sm:p-1 md:px-2">
                             <div className="flex justify-end">

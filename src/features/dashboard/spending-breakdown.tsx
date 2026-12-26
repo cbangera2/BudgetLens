@@ -49,11 +49,11 @@ export function SpendingBreakdown({
           Custom chart
         </Button>
       </CardHeader>
-      <CardContent>
+      <CardContent className="@container">
         {categories.length === 0 ? (
           <p className="text-sm text-muted-foreground">No spending in this period.</p>
         ) : (
-          <div className="grid items-center gap-4 md:grid-cols-[14rem_1fr]">
+          <div className="grid items-center gap-4 @xl:grid-cols-[14rem_1fr] @xl:gap-8">
             <div className="relative mx-auto h-56 w-56">
               <ResponsiveContainer
                 width="100%"

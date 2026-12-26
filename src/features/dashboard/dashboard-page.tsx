@@ -622,6 +622,15 @@ export function DashboardFilterPanel({
   ].toSorted()
   const patch = (changes: Partial<DashboardFilters>) => onChange({ ...filters, ...changes })
   const hasActiveFilters = Object.values(filters).some(Boolean)
+  const activeCount = [
+    filters.category,
+    filters.transactionType,
+    filters.startDate,
+    filters.endDate,
+  ].filter(Boolean).length
+  const [expanded, setExpanded] = useState(false)
+  // Phones show search alone until asked, so the numbers stay on screen.
+  const extra = expanded ? "" : "max-sm:hidden"
 
   return (
     <Card aria-labelledby="dashboard-filters-title">
@@ -635,7 +644,7 @@ export function DashboardFilterPanel({
         className="flex flex-wrap items-end gap-2 p-3"
         aria-describedby="dashboard-filters-description"
       >
-        <div className="min-w-0 basis-full sm:min-w-56 sm:flex-[2_1_16rem]">
+        <div className="min-w-0 flex-1 sm:min-w-56 sm:flex-[2_1_16rem]">
           <Label className="sr-only" htmlFor="dashboard-search">
             Search
           </Label>
@@ -648,7 +657,18 @@ export function DashboardFilterPanel({
             onChange={(event) => patch({ query: event.target.value })}
           />
         </div>
-        <div className="min-w-0 flex-1 basis-[9rem]">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="shrink-0 sm:hidden"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((value) => !value)}
+        >
+          Filters{activeCount > 0 ? ` (${activeCount})` : ""}
+        </Button>
+        <div className="hidden basis-full max-sm:block" />
+        <div className={cn("min-w-0 flex-1 basis-[9rem]", extra)}>
           <Label className="sr-only" htmlFor="dashboard-category">
             Category
           </Label>
@@ -664,7 +684,7 @@ export function DashboardFilterPanel({
             ]}
           />
         </div>
-        <div className="min-w-0 flex-1 basis-[10rem]">
+        <div className={cn("min-w-0 flex-1 basis-[10rem]", extra)}>
           <Label className="sr-only" htmlFor="dashboard-type">
             Transaction type
           </Label>
@@ -682,7 +702,7 @@ export function DashboardFilterPanel({
             ]}
           />
         </div>
-        <div className="min-w-0 flex-1 basis-[9.5rem]">
+        <div className={cn("min-w-0 flex-1 basis-[9.5rem]", extra)}>
           <Label className="sr-only" htmlFor="dashboard-start">
             Start date
           </Label>
@@ -695,7 +715,7 @@ export function DashboardFilterPanel({
             onChange={(startDate) => patch({ startDate })}
           />
         </div>
-        <div className="min-w-0 flex-1 basis-[9.5rem]">
+        <div className={cn("min-w-0 flex-1 basis-[9.5rem]", extra)}>
           <Label className="sr-only" htmlFor="dashboard-end">
             End date
           </Label>
@@ -712,7 +732,7 @@ export function DashboardFilterPanel({
           type="button"
           variant="outline"
           size="sm"
-          className="shrink-0"
+          className={cn("shrink-0", extra)}
           disabled={!hasActiveFilters}
           onClick={() => onChange(defaultFilters)}
         >

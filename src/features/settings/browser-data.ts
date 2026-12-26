@@ -51,6 +51,7 @@ export const BACKED_UP_SETTING_KEYS = [
   "budgetlens.privacy.v1",
   "budgetlens.spending-view.v1",
   "budgetlens.cashflow.view.v1",
+  "budgetlens.transactions.view.v1",
 ] as const
 
 // Device preferences with no financial content survive a wipe.

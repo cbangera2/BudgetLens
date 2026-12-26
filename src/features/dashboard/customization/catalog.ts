@@ -91,7 +91,7 @@ export const DASHBOARD_MODULE_CATALOG: readonly DashboardModuleDefinition[] = [
     title: "Spending by category",
     description: "Compare spending across categories and merchants.",
     category: "Analyze",
-    defaultSpan: "half",
+    defaultSpan: "full",
     icon: ChartColumnBig,
     searchTerms: ["spending", "merchant", "breakdown"],
   },

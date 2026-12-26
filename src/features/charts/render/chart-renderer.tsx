@@ -128,6 +128,9 @@ const palettes: Record<ChartPalette, readonly string[]> = {
 /** The stored default label grey follows the theme; custom colours are kept. */
 const labelFill = (color: string) => (color === "#475569" ? "var(--muted-foreground)" : color)
 
+const compact = new Intl.NumberFormat(undefined, { notation: "compact" })
+const compactTick = (value: number) => compact.format(value)
+
 const clampDimension = (value: number, minimum: number, maximum: number) =>
   Math.min(maximum, Math.max(minimum, value))
 
@@ -301,13 +304,25 @@ function CartesianChartBody({
     )
   const axes = horizontalBars ? (
     <>
-      <XAxis className="money-axis" type="number" tickLine={false} axisLine={false} />
+      <XAxis
+        className="money-axis"
+        tickFormatter={compactTick}
+        type="number"
+        tickLine={false}
+        axisLine={false}
+      />
       <YAxis dataKey="name" type="category" width="auto" tickLine={false} axisLine={false} />
     </>
   ) : (
     <>
       <XAxis dataKey="name" minTickGap={24} tickMargin={8} tickLine={false} axisLine={false} />
-      <YAxis className="money-axis" width="auto" tickLine={false} axisLine={false} />
+      <YAxis
+        className="money-axis"
+        tickFormatter={compactTick}
+        width="auto"
+        tickLine={false}
+        axisLine={false}
+      />
     </>
   )
   const tooltip = (
@@ -401,7 +416,7 @@ function CartesianChartBody({
               dataKey={metric.key}
               key={metric.key}
               name={metric.label}
-              type="natural"
+              type="monotone"
               stroke={`var(--color-${metric.key})`}
               fill={
                 settings.areaFill === "gradient"
