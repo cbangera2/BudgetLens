@@ -28,6 +28,7 @@ import { wipeBrowserData } from "@/features/settings/browser-data"
 import { DesktopUpdateCard } from "@/features/settings/desktop-update-card"
 import { ImportProfileSettings, RuleSettings } from "@/features/settings/rule-settings"
 import { SETTINGS_SECTIONS, type SettingsSection } from "@/features/settings/sections"
+import { SyncSettings } from "@/features/sync/sync-settings"
 import { cn } from "@/lib/cn"
 import {
   backupFilename,
@@ -446,6 +447,7 @@ export function SettingsPage({ section = "appearance" }: { section?: SettingsSec
               </Card>
             </>
           )}
+          {section === "advanced" && <SyncSettings />}
           {section === "about" && (
             <>
               <DesktopUpdateCard />

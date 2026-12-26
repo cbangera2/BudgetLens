@@ -4,6 +4,7 @@ export const SETTINGS_SECTIONS = [
   ["rules", "Rules"],
   ["profiles", "Import profiles"],
   ["data", "Data & backup"],
+  ["advanced", "Advanced"],
   ["about", "About"],
 ] as const
 

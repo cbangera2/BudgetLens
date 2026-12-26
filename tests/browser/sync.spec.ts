@@ -48,3 +48,13 @@ test("syncs through the extension bridge into the import preview", async ({ page
   await expect(page.getByRole("heading", { name: "Import preview" })).toBeVisible()
   await expect(page.getByText("Synced Cafe").first()).toBeVisible()
 })
+
+test("sync can be turned off in advanced settings", async ({ page }) => {
+  await page.goto("/settings?section=advanced")
+  const toggle = page.getByLabel("Show Credit Karma sync")
+  await expect(toggle).toBeChecked()
+  await toggle.uncheck()
+  await page.goto("/imports")
+  await expect(page.getByLabel("CSV or JSON files")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Sync", exact: true })).toHaveCount(0)
+})

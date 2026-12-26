@@ -45,6 +45,7 @@ import {
   type ImportPreview,
 } from "@/features/imports/types"
 import { useTransactionRules } from "@/features/rules/store"
+import { syncEnabled } from "@/features/sync/preference"
 import { SyncCard } from "@/features/sync/sync-card"
 import { transactionsByImportBatchPath } from "@/features/transactions/links"
 import { importTrips } from "@/features/trips/store"
@@ -645,7 +646,9 @@ export function ImportPage() {
         }
       />
 
-      <SyncCard disabled={busy} onFile={(file) => void selectFiles([file])} />
+      {syncEnabled() ? (
+        <SyncCard disabled={busy} onFile={(file) => void selectFiles([file])} />
+      ) : null}
 
       <Card>
         <CardHeader>
