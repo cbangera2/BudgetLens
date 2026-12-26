@@ -21,7 +21,7 @@ export const MOBILE_PRIMARY_TAB_ROUTES = [
   "/settings",
 ] as const
 
-export const MOBILE_MORE_TAB_ROUTES = ["/groups", "/imports"] as const
+export const MOBILE_MORE_TAB_ROUTES = ["/groups", "/trips", "/imports"] as const
 
 export type MobilePrimaryTabRoute = (typeof MOBILE_PRIMARY_TAB_ROUTES)[number]
 export type MobileMoreTabRoute = (typeof MOBILE_MORE_TAB_ROUTES)[number]

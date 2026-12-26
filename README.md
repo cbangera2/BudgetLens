@@ -35,6 +35,8 @@ export a JSON backup from Settings first, then restore it where you're going.
 - Import transaction CSVs, Credit Karma JSON responses (up to 20 files at once), or one versioned
   BudgetLens JSON bundle — with previews, duplicate skipping, and per-file failure isolation.
 - Import net-worth, investment, breakdown-segment, and account-source histories independently.
+- Track what each trip cost: add trips or import a trips JSON file, review the suggested
+  transactions (including travel booked ahead), and compare trips by year and destination.
 - Search, filter, sort, add, edit, and delete transactions; bulk-assign them to named groups with
   shared-cost splits.
 - Set import rules that auto-categorize matching transactions on the way in.

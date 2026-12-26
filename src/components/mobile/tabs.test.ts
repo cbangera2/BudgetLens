@@ -5,13 +5,14 @@ const navigation = [
   { to: "/net-worth", label: "Net worth" },
   { to: "/transactions", label: "Transactions" },
   { to: "/groups", label: "Groups" },
+  { to: "/trips", label: "Trips" },
   { to: "/budgets", label: "Budgets" },
   { to: "/imports", label: "Imports" },
   { to: "/settings", label: "Settings" },
 ] as const
 
 describe("mobile tab membership", () => {
-  it("shows five primary tabs with Groups and Imports in the More sheet", () => {
+  it("shows five primary tabs with Groups, Trips and Imports in the More sheet", () => {
     const { primary, more } = splitNavigation(navigation)
     // Input order is preserved (app order), not the constant order.
     expect(primary.map((item) => item.to)).toEqual([
@@ -23,10 +24,10 @@ describe("mobile tab membership", () => {
     ])
     expect(primary).toHaveLength(5)
     expect(more.map((item) => item.to)).toEqual([...MOBILE_MORE_TAB_ROUTES])
-    expect(more.map((item) => item.label)).toEqual(["Groups", "Imports"])
+    expect(more.map((item) => item.label)).toEqual(["Groups", "Trips", "Imports"])
   })
 
-  it("keeps all seven destinations reachable exactly once, in order", () => {
+  it("keeps all eight destinations reachable exactly once, in order", () => {
     const { primary, more } = splitNavigation(navigation)
     const reached = [...primary, ...more].map((item) => item.to)
     expect(reached.toSorted()).toEqual(navigation.map((item) => item.to).toSorted())
@@ -45,7 +46,7 @@ describe("mobile tab membership", () => {
   })
 
   it("exposes the full reachable route set", () => {
-    expect(allMobileRoutes()).toHaveLength(7)
-    expect(new Set(allMobileRoutes()).size).toBe(7)
+    expect(allMobileRoutes()).toHaveLength(8)
+    expect(new Set(allMobileRoutes()).size).toBe(8)
   })
 })
