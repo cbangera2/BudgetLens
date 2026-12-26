@@ -16,10 +16,10 @@ export const SUMMARY_CHART_STORAGE_KEY = "budgetlens.transactions.summary-chart.
 function readChartOpen(): boolean {
   try {
     const saved = localStorage.getItem(SUMMARY_CHART_STORAGE_KEY)
-    // Collapsed until asked for, so the rows stay on screen.
-    return saved === "shown"
+    // Shown until the user closes it.
+    return saved !== "hidden"
   } catch {
-    return false
+    return true
   }
 }
 
