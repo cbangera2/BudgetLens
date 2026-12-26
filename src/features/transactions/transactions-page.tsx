@@ -988,6 +988,12 @@ export function TransactionsPageContent() {
                                   {" "}
                                   · {day.count} {day.count === 1 ? "transaction" : "transactions"}
                                 </span>
+                                {formatRelativeDate(transaction.date) && (
+                                  <span className="text-muted-foreground">
+                                    {" · "}
+                                    <span>{formatRelativeDate(transaction.date)}</span>
+                                  </span>
+                                )}
                               </span>
                               <span className="font-semibold tabular-nums">
                                 <span className="sr-only">Day total </span>

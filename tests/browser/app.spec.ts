@@ -229,6 +229,8 @@ test("keeps custom-chart actions compact, accessible, and persisted", async ({ p
 
 test("makes every overview chart editable and persists area fill", async ({ page }) => {
   await page.goto("/")
+  // Spending by category opens as a donut and table; its editable chart is one click away.
+  await page.getByRole("button", { name: "Custom chart" }).click()
 
   for (const title of [
     "Total metrics",
