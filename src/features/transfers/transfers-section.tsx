@@ -296,7 +296,9 @@ export function TransfersSection({
                                 aria-label={`Select transfer ${title}`}
                               />
                               <span>
-                                <span className="block font-medium">{title}</span>
+                                <span data-private-name className="block font-medium">
+                                  {title}
+                                </span>
                                 {pair.confidence === "low" && (
                                   <Badge variant="outline" className="mr-2">
                                     Check this one
@@ -352,7 +354,7 @@ export function TransfersSection({
                           >
                             <span>
                               <span className="flex items-center gap-2 font-medium">
-                                {title} <TransferBadge />
+                                <span data-private-name>{title}</span> <TransferBadge />
                               </span>
                               <span className="text-xs text-muted-foreground">{detail}</span>
                             </span>
@@ -387,7 +389,9 @@ export function TransfersSection({
                             className="flex flex-wrap items-center justify-between gap-3 p-3"
                           >
                             <span>
-                              <span className="block font-medium">{title}</span>
+                              <span data-private-name className="block font-medium">
+                                {title}
+                              </span>
                               <span className="text-xs text-muted-foreground">{detail}</span>
                             </span>
                             <Button
