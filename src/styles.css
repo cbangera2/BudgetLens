@@ -193,6 +193,32 @@
   --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
 }
 
+/* Density: comfortable by default, compact on request. */
+:root {
+  --shell-max: 80rem;
+  --card-pad: 1rem;
+  --page-gap: 1rem;
+  --row-h: 3rem;
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --card-pad: 1.25rem;
+    --page-gap: 1.5rem;
+  }
+}
+
+:root[data-density="compact"] {
+  --card-pad: 0.75rem;
+  --page-gap: 0.75rem;
+  --row-h: 2.25rem;
+}
+
+:root[data-density="compact"] :is(td, th) {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+
 * {
   border-color: var(--border);
 }
@@ -294,14 +320,6 @@ body {
     --mobile-offset-bottom: calc(
       var(--mobile-tabbar-height) + env(safe-area-inset-bottom, 0px) + 0.75rem
     );
-  }
-}
-
-/* Phone titles leave room for the content under them. */
-@media (max-width: 639.98px) {
-  main h1 {
-    font-size: 1.5rem;
-    line-height: 2rem;
   }
 }
 
@@ -418,15 +436,6 @@ body {
   .recharts-surface * {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
-  }
-}
-
-/* No hover-only affordances on touch: labels are always visible in the tab
-   bar by construction; this also neutralizes hover zoom/dim leftovers in
-   shell surfaces where :hover can stick after a tap. */
-@media (hover: none) {
-  button[aria-label="Open assistant"].fixed {
-    transform: none !important;
   }
 }
 

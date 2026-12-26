@@ -260,20 +260,6 @@ function historyOf(nextMessages: PanelMessage[]): Array<{
     .map((item) => ({ role: item.role, content: item.content }))
 }
 
-export function AssistantFab({ onOpen }: { onOpen: () => void }) {
-  return (
-    <Button
-      size="icon"
-      aria-label="Open assistant"
-      title="Ask about your finances"
-      onClick={onOpen}
-      className="fixed right-4 bottom-4 z-40 size-12 rounded-full shadow-xl transition-transform hover:scale-105"
-    >
-      <MessageCircle className="size-6" aria-hidden="true" />
-    </Button>
-  )
-}
-
 export function AssistantPanel({ onClose }: { onClose: () => void }) {
   const router = useRouter()
   const navigateToTransactions = useCallback(

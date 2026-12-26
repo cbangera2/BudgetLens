@@ -13,6 +13,7 @@ import { repositories } from "@/db/repositories"
 import { CategorySettings } from "@/features/categories/category-settings"
 import { NotificationsSettingsCard } from "@/features/notifications/notifications-toggle"
 import { readAppLockMode, writeAppLockMode, type AppLockMode } from "@/features/security/app-lock"
+import { AboutCard } from "@/features/settings/about-card"
 import { readAutoBackupEnabled, writeAutoBackupEnabled } from "@/features/settings/auto-backup"
 import {
   type BackupPreview,
@@ -443,6 +444,8 @@ export function SettingsPage() {
       </Card>
 
       <DesktopUpdateCard />
+
+      <AboutCard />
 
       <Card className="border-destructive/40">
         <CardHeader>

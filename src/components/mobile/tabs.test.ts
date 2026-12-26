@@ -1,51 +1,33 @@
-import { allMobileRoutes, MOBILE_MORE_TAB_ROUTES, splitNavigation } from "./tabs"
+import { normalizeNavigationPreference, splitNavigation } from "./tabs"
 
 const navigation = [
   { to: "/", label: "Overview" },
-  { to: "/net-worth", label: "Net worth" },
   { to: "/transactions", label: "Transactions" },
-  { to: "/groups", label: "Groups" },
+  { to: "/net-worth", label: "Net worth" },
   { to: "/budgets", label: "Budgets" },
-  { to: "/imports", label: "Imports" },
+  { to: "/groups", label: "Groups" },
   { to: "/settings", label: "Settings" },
 ] as const
+const routes = navigation.map((item) => item.to)
 
 describe("mobile tab membership", () => {
-  it("shows five primary tabs with Groups and Imports in the More sheet", () => {
+  it("shows the four default tabs and puts the rest in More", () => {
     const { primary, more } = splitNavigation(navigation)
-    // Input order is preserved (app order), not the constant order.
-    expect(primary.map((item) => item.to)).toEqual([
-      "/",
-      "/net-worth",
-      "/transactions",
-      "/budgets",
-      "/settings",
-    ])
-    expect(primary).toHaveLength(5)
-    expect(more.map((item) => item.to)).toEqual([...MOBILE_MORE_TAB_ROUTES])
-    expect(more.map((item) => item.label)).toEqual(["Groups", "Imports"])
+    expect(primary.map((item) => item.to)).toEqual(["/", "/transactions", "/net-worth", "/budgets"])
+    expect(more.map((item) => item.to)).toEqual(["/groups", "/settings"])
   })
 
-  it("keeps all seven destinations reachable exactly once, in order", () => {
-    const { primary, more } = splitNavigation(navigation)
-    const reached = [...primary, ...more].map((item) => item.to)
-    expect(reached.toSorted()).toEqual(navigation.map((item) => item.to).toSorted())
-    expect(new Set(reached).size).toBe(navigation.length)
-    // Input order is preserved within each group.
-    expect(primary.map((item) => item.to)).toEqual(
-      navigation.map((item) => item.to).filter((to) => primary.some((item) => item.to === to)),
-    )
+  it("uses the chosen tabs and keeps every destination reachable", () => {
+    const { primary, more } = splitNavigation(navigation, ["/groups", "/settings"])
+    expect(primary.map((item) => item.to)).toEqual(["/groups", "/settings"])
+    expect([...primary, ...more]).toHaveLength(navigation.length)
   })
 
-  it("falls through unknown routes to More so they stay reachable", () => {
-    const extended = [...navigation, { to: "/groups/$groupId", label: "Group detail" }] as const
-    const { primary, more } = splitNavigation(extended)
-    expect(primary).toHaveLength(5)
-    expect(more.map((item) => item.to)).toContain("/groups/$groupId")
-  })
-
-  it("exposes the full reachable route set", () => {
-    expect(allMobileRoutes()).toHaveLength(7)
-    expect(new Set(allMobileRoutes()).size).toBe(7)
+  it("ignores damaged or unknown preferences and never hides Overview or Settings", () => {
+    expect(normalizeNavigationPreference("{", routes).hidden).toEqual([])
+    const stored = JSON.stringify({ hidden: ["/", "/settings", "/groups", "/nope"], tabs: [] })
+    const preference = normalizeNavigationPreference(stored, routes)
+    expect(preference.hidden).toEqual(["/groups"])
+    expect(preference.tabs).toHaveLength(4)
   })
 })

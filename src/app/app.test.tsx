@@ -24,19 +24,19 @@ describe("BudgetLens application shell", () => {
   })
 
   it("renders shared resource links and version metadata", async () => {
-    window.history.replaceState({}, "", "/transactions")
     render(<App />)
+    router.history.replace("/settings")
 
-    expect(
-      await screen.findByRole("heading", { name: "Transactions" }, { timeout: 3_000 }),
-    ).toBeInTheDocument()
-
-    const footer = screen.getByRole("contentinfo", { name: "BudgetLens resources" })
+    const about = await screen.findByRole(
+      "region",
+      { name: "BudgetLens resources" },
+      { timeout: 3_000 },
+    )
     const budgetLensLink = screen.getByRole("link", { name: "GitHub" })
     const issueLink = screen.getByRole("link", { name: "Report an issue" })
-    const resourceLinks = screen.getAllByRole("link").filter((link) => footer.contains(link))
+    const resourceLinks = screen.getAllByRole("link").filter((link) => about.contains(link))
 
-    expect(footer).toContainElement(budgetLensLink)
+    expect(about).toContainElement(budgetLensLink)
     expect(budgetLensLink).toHaveAttribute("href", "https://github.com/cbangera2/BudgetLens")
     expect(issueLink).toHaveAttribute("href", "https://github.com/cbangera2/BudgetLens/issues")
 
@@ -46,10 +46,8 @@ describe("BudgetLens application shell", () => {
       expect(link).toHaveAttribute("rel", "noopener noreferrer")
     }
 
-    expect(footer).toHaveTextContent("BudgetLens v1.1.0")
-    expect(footer).not.toHaveTextContent("Not affiliated with Credit Karma")
-    expect(footer).not.toHaveTextContent("Credit Karma transactions")
-    expect(footer).not.toHaveTextContent("TMOAP")
+    expect(about).toHaveTextContent("BudgetLens v1.1.0")
+    expect(about).not.toHaveTextContent("TMOAP")
   })
 
   it("collapses the desktop navigation without hiding accessible link names", async () => {

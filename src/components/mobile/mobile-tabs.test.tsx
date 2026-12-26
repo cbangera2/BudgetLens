@@ -94,14 +94,14 @@ function renderTabs(initialPath = "/") {
 }
 
 describe("mobile tab bar", () => {
-  it("renders five tabs plus More on narrow viewports and navigates", async () => {
+  it("renders four tabs plus More on narrow viewports and navigates", async () => {
     const viewport = mockViewport(true)
     try {
       const user = userEvent.setup()
       const { router } = renderTabs()
 
       const tabs = await screen.findByRole("list", { name: "Primary destinations" })
-      for (const label of ["Overview", "Transactions", "Budgets", "Net worth", "Settings"]) {
+      for (const label of ["Overview", "Transactions", "Budgets", "Net worth"]) {
         expect(within(tabs).getByRole("link", { name: label })).toBeInTheDocument()
       }
       expect(screen.getByRole("button", { name: "More" })).toBeInTheDocument()
@@ -184,17 +184,19 @@ describe("mobile tab bar", () => {
       const sheet = await screen.findByRole("dialog", { name: "More destinations" })
       expectSheetFocus(sheet)
 
-      // Close -> Groups -> Imports -> wraps to Close.
+      // Close -> Groups -> Imports -> Settings -> wraps to Close.
       await user.tab()
       expect(document.activeElement).toHaveAccessibleName("Groups")
       await user.tab()
       expect(document.activeElement).toHaveAccessibleName("Imports")
       await user.tab()
+      expect(document.activeElement).toHaveAccessibleName("Settings")
+      await user.tab()
       expect(document.activeElement).toHaveAccessibleName("Close")
       expectSheetFocus(sheet)
 
       await user.tab({ shift: true })
-      expect(document.activeElement).toHaveAccessibleName("Imports")
+      expect(document.activeElement).toHaveAccessibleName("Settings")
       expectSheetFocus(sheet)
     } finally {
       viewport.restore()

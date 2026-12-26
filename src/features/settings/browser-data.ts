@@ -49,6 +49,8 @@ export const BACKED_UP_SETTING_KEYS = [
   "budgetlens.category-styles.v1",
   "budgetlens.color-theme.v1",
   "budgetlens.privacy.v1",
+  "budgetlens.density.v1",
+  "budgetlens.navigation.v1",
   "budgetlens.spending-view.v1",
   "budgetlens.cashflow.view.v1",
   "budgetlens.transactions.view.v1",
