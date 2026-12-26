@@ -182,7 +182,7 @@ export function CashflowForecastSection({
                 >
                   <CartesianGrid horizontal vertical={false} />
                   <XAxis dataKey="label" minTickGap={32} tickLine={false} axisLine={false} />
-                  <YAxis width="auto" tickLine={false} axisLine={false} />
+                  <YAxis className="money-axis" width="auto" tickLine={false} axisLine={false} />
                   <Tooltip
                     content={
                       <ChartTooltipContent

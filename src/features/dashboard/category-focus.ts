@@ -70,22 +70,20 @@ export interface PeriodComparison {
   previousMinor: number
 }
 
+export interface PeriodWindows {
+  label: string
+  current: [string, string]
+  previous: [string, string]
+}
+
 /**
- * With both dates set, compares that window with the equally long one before
- * it. Otherwise compares the latest month in the data with the month before.
- * `allDates` must carry every filter except the date range.
+ * With both dates set, that window and the equally long one before it.
+ * Otherwise the latest month in the data and the month before.
  */
-export function comparePreviousPeriod(
-  allDates: readonly Transaction[],
+export function periodWindows(
   range: { startDate: string; endDate: string },
   latestDate: string,
-  measure: CategoryMeasure,
-): PeriodComparison | null {
-  const within = (from: string, to: string) =>
-    measureMinor(
-      allDates.filter((transaction) => transaction.date >= from && transaction.date <= to),
-      measure,
-    )
+): PeriodWindows | null {
   if (range.startDate && range.endDate) {
     const start = Date.parse(`${range.startDate}T00:00:00Z`)
     const end = Date.parse(`${range.endDate}T00:00:00Z`)
@@ -94,8 +92,8 @@ export function comparePreviousPeriod(
     const previousTo = isoDay(start - DAY_MS)
     return {
       label: `vs ${previousFrom} – ${previousTo}`,
-      currentMinor: within(range.startDate, range.endDate),
-      previousMinor: within(previousFrom, previousTo),
+      current: [range.startDate, range.endDate],
+      previous: [previousFrom, previousTo],
     }
   }
   const month = latestDate.slice(0, 7)
@@ -104,7 +102,30 @@ export function comparePreviousPeriod(
   const previous = previousTo.slice(0, 7)
   return {
     label: `${month} vs ${previous}`,
-    currentMinor: within(`${month}-01`, `${month}-31`),
-    previousMinor: within(`${previous}-01`, previousTo),
+    current: [`${month}-01`, `${month}-31`],
+    previous: [`${previous}-01`, previousTo],
+  }
+}
+
+export function inWindow(
+  transactions: readonly Transaction[],
+  [from, to]: [string, string],
+): Transaction[] {
+  return transactions.filter((transaction) => transaction.date >= from && transaction.date <= to)
+}
+
+/** `allDates` must carry every filter except the date range. */
+export function comparePreviousPeriod(
+  allDates: readonly Transaction[],
+  range: { startDate: string; endDate: string },
+  latestDate: string,
+  measure: CategoryMeasure,
+): PeriodComparison | null {
+  const windows = periodWindows(range, latestDate)
+  if (!windows) return null
+  return {
+    label: windows.label,
+    currentMinor: measureMinor(inWindow(allDates, windows.current), measure),
+    previousMinor: measureMinor(inWindow(allDates, windows.previous), measure),
   }
 }

@@ -7,13 +7,16 @@ import { Label } from "@/components/ui/label"
 import type { WealthSnapshot } from "@/domain/models"
 import { parseGoalInput, type NetWorthGoal } from "@/features/goals/model"
 import { projectNetWorthGoal } from "@/features/goals/projections"
+import { maskMoney } from "@/lib/money"
 
 function formatMoney(minor: number, locale?: string): string {
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 2,
-  }).format(minor / 100)
+  return maskMoney(
+    new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: "USD",
+      maximumFractionDigits: 2,
+    }).format(minor / 100),
+  )
 }
 
 function formatDate(date: string, locale?: string): string {

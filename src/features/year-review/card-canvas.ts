@@ -1,3 +1,5 @@
+import { maskMoney } from "@/lib/money"
+
 import type { YearReviewStats } from "./stats"
 
 export const YEAR_REVIEW_CARD_WIDTH = 1080
@@ -10,11 +12,13 @@ export function yearReviewFilename(year: number): string {
 }
 
 function formatCardMoney(amountMinor: number): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 0,
-  }).format(amountMinor / 100)
+  return maskMoney(
+    new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      maximumFractionDigits: 0,
+    }).format(amountMinor / 100),
+  )
 }
 
 function formatSignedCardMoney(amountMinor: number): string {

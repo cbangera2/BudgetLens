@@ -1,5 +1,6 @@
 import type { Transaction } from "@/domain/models"
 import { incomeAmountMinor, spendingAmountMinor } from "@/domain/spending"
+import { maskMoney } from "@/lib/money"
 
 export interface CloseMonthSummary {
   month: string
@@ -14,8 +15,10 @@ export interface CloseMonthSummary {
 }
 
 export function formatCloseMoney(amountMinor: number): string {
-  return new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(
-    amountMinor / 100,
+  return maskMoney(
+    new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(
+      amountMinor / 100,
+    ),
   )
 }
 

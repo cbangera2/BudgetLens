@@ -34,8 +34,10 @@ import {
   calculateCategorySpending,
   calculateMetrics,
   calculateMonthlyCashFlow,
+  type FinancialMetrics,
 } from "./calculations"
 import { CashFlowSankey } from "./cashflow-sankey"
+import { inWindow, periodWindows, type PeriodWindows } from "./category-focus"
 import { CategoryFocusView } from "./category-focus-view"
 import { formatMoney, formatMonth } from "./format"
 import { SpendingBreakdown } from "./spending-breakdown"
@@ -45,15 +47,47 @@ function today(): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 }
 
+interface Change {
+  current: number
+  previous: number
+  /** Whether going up is good news. */
+  upIsGood?: boolean
+}
+
+function ChangeLine({ current, previous, upIsGood, label }: Change & { label: string }) {
+  const percent = previous === 0 ? null : (current - previous) / Math.abs(previous)
+  const direction = percent === null || Math.round(percent * 100) === 0 ? 0 : Math.sign(percent)
+  const tone =
+    direction === 0 || upIsGood === undefined
+      ? "text-muted-foreground"
+      : direction > 0 === upIsGood
+        ? "text-positive"
+        : "text-destructive"
+  return (
+    <p className="truncate" title={label}>
+      <span className={cn("font-medium tabular-nums", tone)}>
+        {percent === null
+          ? "—"
+          : `${direction > 0 ? "↑ " : direction < 0 ? "↓ " : ""}${Math.abs(Math.round(percent * 100))}%`}
+      </span>{" "}
+      {label}
+    </p>
+  )
+}
+
 function MetricCard({
   label,
   value,
   detail,
+  change,
+  changeLabel,
   valueClassName,
 }: {
   label: string
   value: string
-  detail: string
+  detail?: string
+  change?: Change | undefined
+  changeLabel?: string | undefined
   valueClassName?: string
 }) {
   return (
@@ -65,7 +99,8 @@ function MetricCard({
         </CardTitle>
       </CardHeader>
       <CardContent className="p-3 pt-0 text-xs text-muted-foreground sm:p-4 sm:pt-0">
-        {detail}
+        {change && changeLabel && <ChangeLine {...change} label={changeLabel} />}
+        {detail && <p>{detail}</p>}
       </CardContent>
     </Card>
   )
@@ -228,8 +263,44 @@ const financialChartMetrics = [
   },
 ] as const
 
-function MetricsModule({ transactions }: { transactions: readonly Transaction[] }) {
+const monthName = new Intl.DateTimeFormat(undefined, { month: "short", timeZone: "UTC" })
+
+function changeLabelFor(windows: PeriodWindows, datesChosen: boolean): string {
+  if (datesChosen) return "vs previous period"
+  const name = (date: string) => monthName.format(Date.parse(`${date}T00:00:00Z`))
+  return `${name(windows.current[0])} vs ${name(windows.previous[0])}`
+}
+
+function MetricsModule({
+  transactions,
+  allDates,
+  range,
+}: {
+  transactions: readonly Transaction[]
+  /** Every filter except the date range, for the previous period. */
+  allDates: readonly Transaction[]
+  range: { startDate: string; endDate: string }
+}) {
   const metrics = calculateMetrics(transactions)
+  const latestDate = transactions.reduce(
+    (latest, row) => (row.date > latest ? row.date : latest),
+    "",
+  )
+  const windows = periodWindows(range, latestDate)
+  const now = windows && calculateMetrics(inWindow(allDates, windows.current))
+  const before = windows && calculateMetrics(inWindow(allDates, windows.previous))
+  const changeLabel =
+    windows && before && before.transactionCount > 0
+      ? changeLabelFor(windows, Boolean(range.startDate && range.endDate))
+      : undefined
+  const change = (pick: (of: FinancialMetrics) => number, upIsGood?: boolean) =>
+    now && before
+      ? {
+          current: pick(now),
+          previous: pick(before),
+          ...(upIsGood === undefined ? {} : { upIsGood }),
+        }
+      : undefined
   const categories = calculateCategorySpending(transactions)
   // Transfers and investments are not spending, so they stay out of the mean.
   const counted = transactions.filter((transaction) => {
@@ -254,13 +325,15 @@ function MetricsModule({ transactions }: { transactions: readonly Transaction[] 
         <MetricCard
           label="Income"
           value={formatMoney(metrics.incomeMinor)}
-          detail="Selected activity"
+          change={change((of) => of.incomeMinor, true)}
+          changeLabel={changeLabel}
           valueClassName="text-positive"
         />
         <MetricCard
           label="Expenses"
           value={formatMoney(metrics.expenseMinor)}
-          detail="Excludes transfers and investments"
+          change={change((of) => of.expenseMinor, false)}
+          changeLabel={changeLabel}
         />
         <MetricCard
           label="Savings"
@@ -273,12 +346,15 @@ function MetricsModule({ transactions }: { transactions: readonly Transaction[] 
           ]
             .filter(Boolean)
             .join(" · ")}
+          change={change((of) => of.savingsMinor, true)}
+          changeLabel={changeLabel}
           valueClassName={metrics.savingsMinor < 0 ? "text-destructive" : ""}
         />
         <MetricCard
           label="Transactions"
           value={String(metrics.transactionCount)}
-          detail="Matching current filters"
+          change={change((of) => of.transactionCount)}
+          changeLabel={changeLabel}
         />
       </div>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl border bg-card px-4 py-3 md:grid-cols-4">
@@ -699,7 +775,17 @@ export function DashboardPage({
   }
 
   const modules: Record<DashboardModuleId, React.ReactNode> = {
-    metrics: <MetricsModule transactions={visibleTransactions} />,
+    metrics: (
+      <MetricsModule
+        transactions={visibleTransactions}
+        allDates={filterDashboardTransactions(transactions, {
+          ...filters,
+          startDate: "",
+          endDate: "",
+        })}
+        range={filters}
+      />
+    ),
     customCharts: <ChartWorkspace transactions={visibleTransactions} wealth={wealth} />,
     cashflow: <CashFlowSankey transactions={visibleTransactions} scope={scope} />,
     categories: <CategoryModule transactions={visibleTransactions} scope={scope} />,

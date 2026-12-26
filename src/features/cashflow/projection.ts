@@ -2,6 +2,7 @@ import type { BudgetGoal, IsoDate, Transaction } from "@/domain/models"
 import { countsInTotals } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 import { normalizeMerchant, type SubscriptionSummary } from "@/features/subscriptions/detect"
+import { maskMoney } from "@/lib/money"
 
 export const FORECAST_HORIZON_DAYS = 90
 export const FORECAST_LOOKBACK_DAYS = 30
@@ -238,10 +239,12 @@ export function projectCashflow(input: ProjectCashflowInput): ProjectCashflowRes
 }
 
 function formatMinor(value: number): string {
-  return new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency: "USD",
-  }).format(Math.round(value) / 100)
+  return maskMoney(
+    new Intl.NumberFormat(undefined, {
+      style: "currency",
+      currency: "USD",
+    }).format(Math.round(value) / 100),
+  )
 }
 
 export function firstBreachDate(result: ProjectCashflowResult): IsoDate | null {

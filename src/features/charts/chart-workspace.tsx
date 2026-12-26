@@ -47,6 +47,7 @@ import {
   type ChartPresentationSettings,
 } from "@/features/charts/render"
 import { buildCategoryChartData, buildMonthlyChartData } from "@/features/charts/transforms"
+import { maskMoney } from "@/lib/money"
 
 export const storageKey = DASHBOARD_CUSTOM_CHARTS_STORAGE_KEY
 const selectClass =
@@ -86,11 +87,13 @@ const metrics: readonly ChartMetric[] = [
 ]
 
 function formatCurrency(value: number): string {
-  return new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 2,
-  }).format(value)
+  return maskMoney(
+    new Intl.NumberFormat(undefined, {
+      style: "currency",
+      currency: "USD",
+      maximumFractionDigits: 2,
+    }).format(value),
+  )
 }
 
 function defaultWorkspace(): DashboardConfiguration {

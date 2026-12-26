@@ -31,6 +31,7 @@ import {
   summarizeWealth,
 } from "@/features/net-worth/calculations"
 import { withBase } from "@/features/transactions/links"
+import { maskMoney } from "@/lib/money"
 
 const STALE_AFTER_DAYS = 45
 const EMPTY_BREAKDOWN: readonly WealthBreakdownSnapshot[] = []
@@ -49,11 +50,13 @@ function localeDate(date: string, locale?: string): string {
 }
 
 function currency(valueMinor: number, locale?: string): string {
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 2,
-  }).format(valueMinor / 100)
+  return maskMoney(
+    new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: "USD",
+      maximumFractionDigits: 2,
+    }).format(valueMinor / 100),
+  )
 }
 
 const wealthChartSettings: ChartPresentationSettings = {

@@ -2,8 +2,10 @@ import { useLiveQuery } from "dexie-react-hooks"
 
 import { repositories } from "@/db/repositories"
 import { NetWorthDashboard } from "@/features/net-worth/net-worth-dashboard"
+import { usePrivacy } from "@/lib/money"
 
 export function NetWorthPage() {
+  usePrivacy()
   const snapshots = useLiveQuery(() => repositories.wealth.list(), [])
   const breakdown = useLiveQuery(() => repositories.wealthBreakdown.list(), [])
   const accounts = useLiveQuery(() => repositories.wealthAccounts.list(), [])

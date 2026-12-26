@@ -301,13 +301,13 @@ function CartesianChartBody({
     )
   const axes = horizontalBars ? (
     <>
-      <XAxis type="number" tickLine={false} axisLine={false} />
+      <XAxis className="money-axis" type="number" tickLine={false} axisLine={false} />
       <YAxis dataKey="name" type="category" width="auto" tickLine={false} axisLine={false} />
     </>
   ) : (
     <>
       <XAxis dataKey="name" minTickGap={24} tickMargin={8} tickLine={false} axisLine={false} />
-      <YAxis width="auto" tickLine={false} axisLine={false} />
+      <YAxis className="money-axis" width="auto" tickLine={false} axisLine={false} />
     </>
   )
   const tooltip = (

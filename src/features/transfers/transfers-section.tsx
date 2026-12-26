@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import type { Transaction } from "@/domain/models"
+import { maskMoney } from "@/lib/money"
 import { UNDO_TTL_MS } from "@/lib/undo-buffer"
 
 import {
@@ -16,8 +17,10 @@ import {
 import type { TransferFlagActions, TransferFlags } from "./store"
 
 function formatMoney(amountMinor: number): string {
-  return new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(
-    amountMinor / 100,
+  return maskMoney(
+    new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(
+      amountMinor / 100,
+    ),
   )
 }
 

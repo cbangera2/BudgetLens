@@ -1,11 +1,15 @@
+import { maskMoney } from "@/lib/money"
+
 import type { YearReviewStats } from "./stats"
 
 function formatCardMoney(amountMinor: number): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 0,
-  }).format(amountMinor / 100)
+  return maskMoney(
+    new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      maximumFractionDigits: 0,
+    }).format(amountMinor / 100),
+  )
 }
 
 function formatSignedCardMoney(amountMinor: number): string {

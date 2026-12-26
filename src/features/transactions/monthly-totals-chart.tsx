@@ -79,6 +79,7 @@ export function MonthlyTotalsChart({ months }: { months: readonly MonthTotals[] 
             <CartesianGrid vertical={false} />
             <XAxis dataKey="month" tickLine={false} axisLine={false} tickFormatter={tick} />
             <YAxis
+              className="money-axis"
               tickLine={false}
               axisLine={false}
               width={48}

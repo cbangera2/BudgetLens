@@ -452,3 +452,14 @@ body {
 .recharts-legend-wrapper .recharts-legend-item-text {
   overflow-wrap: anywhere;
 }
+
+/* Privacy mode: formatted amounts are replaced in code; these cover chart
+   scales, amount inputs, and assistant text, which are not. */
+[data-privacy="on"] .money-axis text {
+  visibility: hidden;
+}
+
+[data-privacy="on"]
+  :is(.assistant-window [role="log"], input[type="number"], input[inputmode="decimal"]) {
+  filter: blur(6px);
+}

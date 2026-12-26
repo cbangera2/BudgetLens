@@ -12,14 +12,17 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { repositories } from "@/db/repositories"
 import type { Transaction } from "@/domain/models"
+import { maskMoney } from "@/lib/money"
 
 import { type BillCreep, detectBillCreep } from "./creep"
 import { ensureCreepStoreSync } from "./creep-notifications"
 import { dismissCreepKey, loadDismissedCreepKeys, restoreCreepKey } from "./dismissals"
 
 function formatMoney(amountMinor: number): string {
-  return new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(
-    amountMinor / 100,
+  return maskMoney(
+    new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(
+      amountMinor / 100,
+    ),
   )
 }
 

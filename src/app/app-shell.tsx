@@ -1,6 +1,8 @@
 import { Link, Outlet } from "@tanstack/react-router"
 import {
   BarChart3,
+  Eye,
+  EyeOff,
   FileText,
   Inbox,
   Landmark,
@@ -28,6 +30,7 @@ import { DemoBanner } from "@/features/demo/demo-banner"
 import { ensureDemoData } from "@/features/demo/demo-seed"
 import { ASSISTANT_OPEN_EVENT } from "@/features/palette/assistant-bridge"
 import { AppLockGate } from "@/features/security/app-lock-gate"
+import { usePrivacy } from "@/lib/money"
 
 const navigation = [
   { to: "/", label: "Overview", icon: BarChart3 },
@@ -68,6 +71,11 @@ export function readAssistantOpenPreference(storage: Pick<Storage, "getItem">): 
 
 export function AppShell() {
   const { theme, setTheme } = useTheme()
+  const privacy = usePrivacy()
+
+  useEffect(() => {
+    document.documentElement.dataset.privacy = privacy.hidden ? "on" : "off"
+  }, [privacy.hidden])
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() =>
     readSidebarPreference(window.localStorage),
   )
@@ -134,6 +142,20 @@ export function AppShell() {
                   <MessageCircle className="size-5" aria-hidden="true" />
                 </Button>
               )}
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Hide amounts"
+                aria-pressed={privacy.hidden}
+                title={privacy.hidden ? "Show amounts" : "Hide amounts"}
+                onClick={privacy.toggle}
+              >
+                {privacy.hidden ? (
+                  <EyeOff className="size-5" aria-hidden="true" />
+                ) : (
+                  <Eye className="size-5" aria-hidden="true" />
+                )}
+              </Button>
               <Button
                 variant="ghost"
                 size="icon"

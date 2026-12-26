@@ -8,6 +8,7 @@ import { Select } from "@/components/ui/select"
 import type { Transaction, TransactionDraft, TransactionGroup } from "@/domain/models"
 import { DEFAULT_SHARE_COUNT, effectiveTransactionAmountMinor } from "@/domain/models"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
+import { formatMoney } from "@/features/dashboard/format"
 import { OcrDraftSection } from "@/features/receipts/ocr-section"
 import { ReceiptSection } from "@/features/receipts/receipt-section"
 
@@ -371,11 +372,7 @@ export function TransactionForm({
           )}
           {previewAmount !== null && (
             <p className="text-xs text-muted-foreground" aria-live="polite">
-              Counts as{" "}
-              {new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(
-                previewAmount / 100,
-              )}{" "}
-              in group analytics.
+              Counts as {formatMoney(previewAmount)} in group analytics.
             </p>
           )}
         </div>
