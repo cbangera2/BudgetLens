@@ -2,6 +2,7 @@ import Dexie from "dexie"
 
 import type { BudgetLensDatabase } from "@/db/database"
 import { database } from "@/db/database"
+import { refineImportedCategory } from "@/domain/categorize"
 import type {
   ImportBatch,
   Transaction,
@@ -115,7 +116,13 @@ export class ImportService {
       ? await parseImportTextWithMapping(content, sourceName, columnMapping)
       : await parseImportContent(content, sourceName)
     const effectiveRules = resolveTransactionRules(rules)
-    const ruleResult = applyTransactionRulesToDrafts(effectiveRules, parsed.transactions)
+    const ruleResult = applyTransactionRulesToDrafts(
+      effectiveRules,
+      parsed.transactions.map((draft) => ({
+        ...draft,
+        category: refineImportedCategory(draft.category, draft.description),
+      })),
+    )
     const ruleTransactions = ruleResult.applied
     // Duplicate fingerprints intentionally include the rule-applied category, matching the
     // existing category-in-fingerprint semantics (manual category edits also change identity).
