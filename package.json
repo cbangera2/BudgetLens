@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "assistant:claude": "node scripts/claude-bridge.mjs",
     "build": "tsc -b && vite build",
     "build:desktop": "tsc -b && vite build --base=/",
     "build:ios": "tsc -b && VITE_BASE=/ vite build && cap sync ios",

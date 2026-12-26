@@ -29,7 +29,7 @@ export default defineConfig(({ command }) => {
       },
     },
     test: {
-      include: ["src/**/*.{test,spec}.{ts,tsx}"],
+      include: ["src/**/*.{test,spec}.{ts,tsx}", "scripts/**/*.test.mjs"],
       environment: "jsdom",
       environmentOptions: {
         jsdom: { url: "http://localhost/" },
