@@ -68,4 +68,28 @@ describe("cash flow graph", () => {
   it("is empty when nothing counts", () => {
     expect(buildCashFlowGraph([row(-500, "Transfer")]).nodes).toEqual([])
   })
+
+  it("recomputes totals and surplus for what is left visible", () => {
+    const rows = [row(100_000, "Paycheck"), row(-60_000, "Rent"), row(-10_000, "Pets")]
+    const graph = buildCashFlowGraph(rows, {
+      hidden: new Set(["category:Rent"]),
+      expandOther: false,
+    })
+    expect(graph.expenseMinor).toBe(10_000)
+    expect(graph.nodes.find((node) => node.name === "Surplus")?.valueMinor).toBe(90_000)
+    expect(graph.hidden.map((item) => item.name)).toEqual(["Rent"])
+
+    const noSurplus = buildCashFlowGraph(rows, {
+      hidden: new Set(["surplus"]),
+      expandOther: false,
+    })
+    expect(noSurplus.nodes.map((node) => node.name)).not.toContain("Surplus")
+  })
+
+  it("can list small categories one by one", () => {
+    const rows = [row(100_000, "Paycheck"), row(-1_000, "Pets"), row(-2_000, "Taxes")]
+    expect(buildCashFlowGraph(rows).groupedCount).toBe(2)
+    const open = buildCashFlowGraph(rows, { hidden: new Set(), expandOther: true })
+    expect(open.nodes.map((node) => node.name)).toEqual(expect.arrayContaining(["Taxes", "Pets"]))
+  })
 })

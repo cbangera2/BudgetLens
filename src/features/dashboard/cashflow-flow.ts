@@ -17,11 +17,32 @@ export interface FlowNode {
   filter?: { categories?: string[]; merchants?: string[] }
 }
 
+/** Something the user can show or hide. */
+export interface FlowChoice {
+  key: string
+  name: string
+  kind: "income" | "category" | "surplus"
+  valueMinor: number
+}
+
+export interface CashFlowView {
+  hidden: ReadonlySet<string>
+  /** Show small items one by one instead of folding them into "Other". */
+  expandOther: boolean
+}
+
+export const SURPLUS_KEY = "surplus"
+
 export interface CashFlowGraph {
   nodes: FlowNode[]
   links: Array<{ source: number; target: number; value: number }>
+  /** Totals of what is shown, which hiding items changes. */
   incomeMinor: number
   expenseMinor: number
+  choices: FlowChoice[]
+  hidden: FlowChoice[]
+  /** Items currently folded into an "Other" node. */
+  groupedCount: number
 }
 
 interface Item {
@@ -41,13 +62,18 @@ function addItem(items: Map<string, Item>, key: string, item: Item): void {
   else items.set(key, item)
 }
 
-function groupSmall(items: Item[], totalMinor: number, otherName: string): Item[] {
+function groupSmall(
+  items: Item[],
+  totalMinor: number,
+  otherName: string,
+  expand: boolean,
+): { items: Item[]; grouped: number } {
   const sorted = items.toSorted(
     (left, right) => right.valueMinor - left.valueMinor || left.name.localeCompare(right.name),
   )
   const small = sorted.filter((item) => item.valueMinor < totalMinor * OTHER_THRESHOLD)
-  if (small.length < 2) return sorted
-  return [
+  if (expand || small.length < 2) return { items: sorted, grouped: 0 }
+  const folded = [
     ...sorted.filter((item) => !small.includes(item)),
     {
       name: otherName,
@@ -57,6 +83,7 @@ function groupSmall(items: Item[], totalMinor: number, otherName: string): Item[
       merchants: small.flatMap((item) => item.merchants),
     },
   ]
+  return { items: folded, grouped: small.length }
 }
 
 /** An "Other" group can only filter on one facet, so mixed groups use categories. */
@@ -67,7 +94,10 @@ function filterFor(item: Item): FlowNode["filter"] {
 }
 
 /** Income sources → Cash Flow → spending categories and Surplus. */
-export function buildCashFlowGraph(transactions: readonly Transaction[]): CashFlowGraph {
+export function buildCashFlowGraph(
+  transactions: readonly Transaction[],
+  view: CashFlowView = { hidden: new Set(), expandOther: false },
+): CashFlowGraph {
   const sources = new Map<string, Item>()
   const spending = new Map<string, Item>()
   for (const transaction of transactions) {
@@ -96,25 +126,65 @@ export function buildCashFlowGraph(transactions: readonly Transaction[]): CashFl
     }
   }
 
-  const total = (items: Map<string, Item>) =>
-    [...items.values()].reduce((sum, item) => sum + item.valueMinor, 0)
-  const incomeMinor = total(sources)
-  const expenseMinor = total(spending)
-  const flowMinor = Math.max(incomeMinor, expenseMinor)
-  if (flowMinor === 0) return { nodes: [], links: [], incomeMinor, expenseMinor }
+  const total = (items: Iterable<Item>) =>
+    [...items].reduce((sum, item) => sum + item.valueMinor, 0)
+  const ranked = (items: Map<string, Item>, kind: "income" | "category") =>
+    [...items.values()]
+      .map((item) => ({ key: `${kind}:${item.name}`, item }))
+      .toSorted((left, right) => right.item.valueMinor - left.item.valueMinor)
+  const allSources = ranked(sources, "income")
+  const allSpending = ranked(spending, "category")
+  const shownSources = allSources.filter(({ key }) => !view.hidden.has(key))
+  const shownSpending = allSpending.filter(({ key }) => !view.hidden.has(key))
+  const incomeMinor = total(shownSources.map(({ item }) => item))
+  const expenseMinor = total(shownSpending.map(({ item }) => item))
 
-  const left: FlowNode[] = groupSmall([...sources.values()], flowMinor, "Other income").map(
-    (item) => {
-      const filter = filterFor(item)
-      return {
-        name: item.name,
-        kind: "income",
-        valueMinor: item.valueMinor,
-        colorKey: item.colorKey,
-        ...(filter ? { filter } : {}),
-      }
-    },
+  const choice = (kind: "income" | "category") => (entry: { key: string; item: Item }) => ({
+    key: entry.key,
+    name: entry.item.name,
+    kind,
+    valueMinor: entry.item.valueMinor,
+  })
+  const choices: FlowChoice[] = [
+    ...allSources.map(choice("income")),
+    ...allSpending.map(choice("category")),
+  ]
+  if (incomeMinor > expenseMinor) {
+    choices.push({
+      key: SURPLUS_KEY,
+      name: "Surplus",
+      kind: "surplus",
+      valueMinor: incomeMinor - expenseMinor,
+    })
+  }
+  const hidden = choices.filter((entry) => view.hidden.has(entry.key))
+  const flowMinor = Math.max(incomeMinor, expenseMinor)
+  const summary = { incomeMinor, expenseMinor, choices, hidden }
+  if (flowMinor === 0) return { nodes: [], links: [], groupedCount: 0, ...summary }
+
+  const groupedSources = groupSmall(
+    shownSources.map(({ item }) => item),
+    flowMinor,
+    "Other income",
+    view.expandOther,
   )
+  const groupedSpending = groupSmall(
+    shownSpending.map(({ item }) => item),
+    flowMinor,
+    "Other",
+    view.expandOther,
+  )
+
+  const left: FlowNode[] = groupedSources.items.map((item) => {
+    const filter = filterFor(item)
+    return {
+      name: item.name,
+      kind: "income",
+      valueMinor: item.valueMinor,
+      colorKey: item.colorKey,
+      ...(filter ? { filter } : {}),
+    }
+  })
   if (expenseMinor > incomeMinor) {
     left.push({
       name: "From savings",
@@ -123,14 +193,14 @@ export function buildCashFlowGraph(transactions: readonly Transaction[]): CashFl
       colorKey: "Savings",
     })
   }
-  const right: FlowNode[] = groupSmall([...spending.values()], flowMinor, "Other").map((item) => ({
+  const right: FlowNode[] = groupedSpending.items.map((item) => ({
     name: item.name,
     kind: "category",
     valueMinor: item.valueMinor,
     colorKey: item.colorKey,
     filter: { categories: item.categories },
   }))
-  if (incomeMinor > expenseMinor) {
+  if (incomeMinor > expenseMinor && !view.hidden.has(SURPLUS_KEY)) {
     right.push({
       name: "Surplus",
       kind: "surplus",
@@ -151,7 +221,7 @@ export function buildCashFlowGraph(transactions: readonly Transaction[]): CashFl
         value: node.valueMinor,
       })),
     ],
-    incomeMinor,
-    expenseMinor,
+    groupedCount: groupedSources.grouped + groupedSpending.grouped,
+    ...summary,
   }
 }

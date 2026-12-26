@@ -1,12 +1,15 @@
+import { SlidersHorizontal } from "lucide-react"
 import { useState } from "react"
 import { ResponsiveContainer, Sankey } from "recharts"
 
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import type { Transaction } from "@/domain/models"
 import { useCategoryStyles } from "@/features/categories/store"
 import type { TransactionViewFilters } from "@/features/transactions/filtering"
 
-import { buildCashFlowGraph, type FlowNode } from "./cashflow-flow"
+import { buildCashFlowGraph, type FlowChoice, type FlowNode } from "./cashflow-flow"
+import { useCashFlowView } from "./cashflow-view"
 import { formatMoney, formatMoneyRounded } from "./format"
 import { useOpenTransactions } from "./use-open-transactions"
 
@@ -44,7 +47,10 @@ export function CashFlowSankey({
   /** Dashboard filters carried into Transactions. */
   scope: Partial<TransactionViewFilters>
 }) {
-  const graph = buildCashFlowGraph(transactions)
+  const { view, setShown, setExpandOther, reset } = useCashFlowView()
+  const [choosing, setChoosing] = useState(false)
+  const graph = buildCashFlowGraph(transactions, view)
+  const customized = view.hidden.size > 0 || view.expandOther
   const { colorFor } = useCategoryStyles()
   const openTransactions = useOpenTransactions()
   const [width, setWidth] = useState(0)
@@ -148,17 +154,60 @@ export function CashFlowSankey({
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Cash flow</CardTitle>
-        <CardDescription>
-          Where income went. Transfers, investments, and excluded transactions are left out. Select
-          a name to see its transactions.
-        </CardDescription>
+      <CardHeader className="flex-row flex-wrap items-start justify-between gap-2 space-y-0">
+        <div className="min-w-0 flex-1 basis-56">
+          <CardTitle>Cash flow</CardTitle>
+          <CardDescription>Select a name to see its transactions.</CardDescription>
+        </div>
+        <div className="flex flex-wrap gap-1">
+          {(graph.groupedCount > 0 || view.expandOther) && (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-pressed={view.expandOther}
+              onClick={() => setExpandOther(!view.expandOther)}
+            >
+              {view.expandOther ? "Group small items" : `Expand Other (${graph.groupedCount})`}
+            </Button>
+          )}
+          {graph.choices.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              aria-expanded={choosing}
+              onClick={() => setChoosing((open) => !open)}
+            >
+              <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+              Show / hide
+            </Button>
+          )}
+        </div>
       </CardHeader>
       <CardContent className="min-w-0 px-2 sm:px-6">
+        {choosing && (
+          <FlowChoices
+            choices={graph.choices}
+            hidden={view.hidden}
+            onChange={setShown}
+            onReset={reset}
+            customized={customized}
+          />
+        )}
+        {graph.hidden.length > 0 && (
+          <p role="status" className="mb-2 rounded-lg bg-muted px-3 py-2 text-xs">
+            Partial view: {graph.hidden.length} hidden (
+            {graph.hidden.map((item) => item.name).join(", ")}). Shown here:{" "}
+            {formatMoney(graph.incomeMinor)} income, {formatMoney(graph.expenseMinor)} spending.{" "}
+            <button type="button" className="font-medium underline" onClick={reset}>
+              Show all
+            </button>
+          </p>
+        )}
         {graph.nodes.length === 0 ? (
           <p className="px-2 text-sm text-muted-foreground">
-            No income or spending in this period.
+            {graph.hidden.length > 0
+              ? "Everything with activity is hidden."
+              : "No income or spending in this period."}
           </p>
         ) : (
           <div style={{ height }} role="group" aria-label="Cash flow diagram">
@@ -185,5 +234,64 @@ export function CashFlowSankey({
         )}
       </CardContent>
     </Card>
+  )
+}
+
+const GROUPS = [
+  ["income", "Income"],
+  ["category", "Spending"],
+  ["surplus", "Left over"],
+] as const
+
+function FlowChoices({
+  choices,
+  hidden,
+  customized,
+  onChange,
+  onReset,
+}: {
+  choices: readonly FlowChoice[]
+  hidden: ReadonlySet<string>
+  customized: boolean
+  onChange: (key: string, shown: boolean) => void
+  onReset: () => void
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Choose what the diagram shows"
+      className="mb-3 rounded-lg border p-3"
+    >
+      <div className="max-h-72 overflow-y-auto overscroll-contain">
+        {GROUPS.map(([kind, title]) => {
+          const items = choices.filter((item) => item.kind === kind)
+          if (items.length === 0) return null
+          return (
+            <fieldset key={kind} className="mb-2">
+              <legend className="text-xs font-semibold text-muted-foreground">{title}</legend>
+              <div className="grid gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
+                {items.map((item) => (
+                  <label key={item.key} className="flex min-h-11 items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      className="size-4 shrink-0"
+                      checked={!hidden.has(item.key)}
+                      onChange={(event) => onChange(item.key, event.target.checked)}
+                    />
+                    <span className="min-w-0 flex-1 truncate">{item.name}</span>
+                    <span className="text-muted-foreground tabular-nums">
+                      {formatMoneyRounded(item.valueMinor)}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )
+        })}
+      </div>
+      <Button variant="ghost" size="sm" disabled={!customized} onClick={onReset}>
+        Reset
+      </Button>
+    </div>
   )
 }
