@@ -12,6 +12,7 @@ export const UNDO_TTL_MS = 8_000
 
 export type UndoSnapshot =
   | { kind: "transaction"; transaction: Transaction }
+  | { kind: "transactions"; transactions: Transaction[] }
   | { kind: "budget"; budget: BudgetGoal }
   | { kind: "group"; group: TransactionGroup; memberIds: string[] }
 
@@ -68,8 +69,8 @@ export function clearUndo(): void {
  * Restore a claimed snapshot through the matching repository.
  *
  * ID handling per entity (repository API constraints):
- * - transaction: `transactions.add` always mints a fresh id, so undo creates a
- *   new row with identical field values (fresh fingerprint/createdAt/updatedAt).
+ * - transaction(s): written back exactly as deleted, so receipts, transfer and
+ *   tax flags, and the import batch keep pointing at them.
  * - budget: `budgets.put` writes the full goal including its id, so the
  *   original id is reused.
  * - group: `transactionGroups.put` only reuses the input id for rows that still
@@ -84,22 +85,11 @@ export async function restoreUndo(
 ): Promise<void> {
   switch (entry.kind) {
     case "transaction": {
-      const { transaction } = entry
-      await repos.transactions.add({
-        date: transaction.date,
-        description: transaction.description,
-        amountMinor: transaction.amountMinor,
-        category: transaction.category,
-        transactionType: transaction.transactionType,
-        accountName: transaction.accountName,
-        accountType: transaction.accountType,
-        provider: transaction.provider,
-        labels: [...transaction.labels],
-        notes: transaction.notes,
-        groupId: transaction.groupId,
-        shared: transaction.shared,
-        shareCount: transaction.shareCount,
-      })
+      await repos.transactions.restore([entry.transaction])
+      return
+    }
+    case "transactions": {
+      await repos.transactions.restore(entry.transactions)
       return
     }
     case "budget": {

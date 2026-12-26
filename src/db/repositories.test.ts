@@ -178,4 +178,33 @@ describe("Dexie repositories", () => {
     expect(firstRow?.shareCount).toBe(4)
     expect(secondRow?.shareCount).toBe(4)
   })
+
+  it("clears every nullable field on an explicit null and keeps omitted ones", async () => {
+    const repositories = createRepositories(db)
+    const row = await repositories.transactions.add({
+      date: "2026-01-01",
+      description: "Synthetic Market",
+      amountMinor: -2500,
+      category: "Groceries",
+      transactionType: "Debit",
+      accountName: "Sample Checking",
+      accountType: "Checking",
+      provider: "Sample Bank",
+      labels: ["weekly"],
+      notes: "A note",
+    })
+    const renamed = await repositories.transactions.update(row.id, { description: "Renamed" })
+    expect(renamed).toMatchObject({ notes: "A note", category: "Groceries" })
+
+    const cleared = {
+      category: null,
+      transactionType: null,
+      accountName: null,
+      accountType: null,
+      provider: null,
+      notes: null,
+    }
+    await repositories.transactions.update(row.id, cleared)
+    expect(await repositories.transactions.get(row.id)).toMatchObject(cleared)
+  })
 })

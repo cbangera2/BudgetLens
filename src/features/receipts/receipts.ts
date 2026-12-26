@@ -2,7 +2,7 @@
 //
 // Images are stored OUTSIDE the Dexie finance tables (see storage.ts) and the
 // transaction side keeps only content-hash references (see sidecar.ts), so
-// JSON backups (see features/settings/backup.ts) never contain image data.
+// JSON backups carry referenced images (see features/settings/browser-data.ts).
 // Deleting a transaction deletes its images via installReceiptCascade, which
 // patches the transaction repository's remove/clear idempotently — the repo
 // and database modules themselves stay untouched.
@@ -154,6 +154,18 @@ export async function deleteTransactionReceipts(transactionId: string): Promise<
 
 type TransactionSource = Pick<BudgetLensRepositories, "transactions">
 
+// Ids deleted with Undo still on offer; their images must survive until then.
+const heldForUndo = new Set<string>()
+
+/** Keep receipts for deleted rows until the Undo window closes, then prune. */
+export function pruneReceiptsAfterUndo(ids: readonly string[], delayMs: number): void {
+  for (const id of ids) heldForUndo.add(id)
+  setTimeout(() => {
+    for (const id of ids) heldForUndo.delete(id)
+    void pruneOrphanedReceipts().catch(() => undefined)
+  }, delayMs)
+}
+
 /**
  * Remove sidecar entries (and their bytes) for transactions that no longer
  * exist. Covers removal paths that bypass the repository cascade, such as a
@@ -166,7 +178,7 @@ export async function pruneOrphanedReceipts(
   const liveIds = new Set((await source.transactions.list()).map((transaction) => transaction.id))
   let pruned = 0
   for (const transactionId of Object.keys(readReceiptSidecar())) {
-    if (liveIds.has(transactionId)) continue
+    if (liveIds.has(transactionId) || heldForUndo.has(transactionId)) continue
     // oxlint-disable-next-line no-await-in-loop -- Cascade order is irrelevant but sequential keeps IDB pressure low.
     pruned += await deleteTransactionReceipts(transactionId)
   }

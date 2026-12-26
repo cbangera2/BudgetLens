@@ -86,8 +86,8 @@ function normalizeGroupFields(
 }
 
 /**
- * Merge partial changes onto an existing transaction. Group/shared fields use
- * `in` checks so they can be explicitly cleared back to their empty values.
+ * Merge partial changes onto an existing transaction. Nullable fields use `in`
+ * checks so an explicit null clears them; `??` would silently keep the old value.
  */
 function mergeTransactionChanges(
   existing: Transaction,
@@ -97,13 +97,14 @@ function mergeTransactionChanges(
     date: changes.date ?? existing.date,
     description: changes.description ?? existing.description,
     amountMinor: changes.amountMinor ?? existing.amountMinor,
-    category: changes.category ?? existing.category,
-    transactionType: changes.transactionType ?? existing.transactionType,
-    accountName: changes.accountName ?? existing.accountName,
-    accountType: changes.accountType ?? existing.accountType,
-    provider: changes.provider ?? existing.provider,
+    category: "category" in changes ? (changes.category ?? null) : existing.category,
+    transactionType:
+      "transactionType" in changes ? (changes.transactionType ?? null) : existing.transactionType,
+    accountName: "accountName" in changes ? (changes.accountName ?? null) : existing.accountName,
+    accountType: "accountType" in changes ? (changes.accountType ?? null) : existing.accountType,
+    provider: "provider" in changes ? (changes.provider ?? null) : existing.provider,
     labels: changes.labels ?? existing.labels,
-    notes: changes.notes ?? existing.notes,
+    notes: "notes" in changes ? (changes.notes ?? null) : existing.notes,
     ...normalizeGroupFields({
       groupId: "groupId" in changes ? (changes.groupId ?? null) : existing.groupId,
       shared: "shared" in changes ? (changes.shared ?? false) : existing.shared,
@@ -163,6 +164,13 @@ export function createRepositories(db: BudgetLensDatabase): BudgetLensRepositori
       },
       async remove(id) {
         await db.transactions.delete(id)
+      },
+      async removeMany(ids) {
+        await db.transactions.bulkDelete([...ids])
+      },
+      async restore(rows) {
+        // Undo keeps the original ids so receipts, flags and import links survive.
+        await db.transactions.bulkPut([...rows])
       },
       async clear() {
         await db.transactions.clear()

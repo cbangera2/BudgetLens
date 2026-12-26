@@ -1,4 +1,5 @@
-import { useId, useState, type FormEvent } from "react"
+import { format } from "date-fns"
+import { useEffect, useId, useRef, useState, type FormEvent } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -42,7 +43,7 @@ function initialValues(
   defaults?: TransactionFormDefaults | null,
 ): TransactionFormValues {
   return {
-    date: transaction?.date ?? "",
+    date: transaction?.date ?? format(new Date(), "yyyy-MM-dd"),
     description: transaction?.description ?? "",
     amount: transaction
       ? String(
@@ -64,7 +65,10 @@ function initialValues(
     shareCount: transaction?.shareCount ?? DEFAULT_SHARE_COUNT,
   }
 }
-export function valuesToDraft(values: TransactionFormValues): TransactionDraft | null {
+export function valuesToDraft(
+  values: TransactionFormValues,
+  labels: readonly string[] = [],
+): TransactionDraft | null {
   const amount = Number(values.amount)
   if (
     !/^\d{4}-\d{2}-\d{2}$/.test(values.date) ||
@@ -88,7 +92,8 @@ export function valuesToDraft(values: TransactionFormValues): TransactionDraft |
     accountName: values.accountName?.trim() || null,
     accountType: values.accountType?.trim() || null,
     provider: values.provider?.trim() || null,
-    labels: [],
+    // The form has no label field, so an edit must carry the existing labels.
+    labels: [...labels],
     notes: values.notes?.trim() || null,
     groupId: values.groupId || null,
     shared: values.shared,
@@ -123,6 +128,11 @@ export function TransactionForm({
   )
   const [customActive, setCustomActive] = useState<Record<string, boolean>>({})
   const [error, setError] = useState("")
+  const descriptionRef = useRef<HTMLInputElement>(null)
+  const creating = !transaction
+  useEffect(() => {
+    if (creating) descriptionRef.current?.focus()
+  }, [creating])
   const [saving, setSaving] = useState(false)
   const set = <K extends keyof TransactionFormValues>(key: K, value: TransactionFormValues[K]) =>
     setValues((current) => ({ ...current, [key]: value }))
@@ -154,7 +164,7 @@ export function TransactionForm({
 
   async function submit(event: FormEvent) {
     event.preventDefault()
-    const draft = valuesToDraft(values)
+    const draft = valuesToDraft(values, transaction?.labels)
     if (!draft) return setError("Enter a valid date, description, and non-zero amount.")
     setSaving(true)
     setError("")
@@ -221,6 +231,7 @@ export function TransactionForm({
             id={`${id}-description`}
             required
             maxLength={200}
+            ref={descriptionRef}
             value={values.description}
             onChange={(e) => set("description", e.target.value)}
           />
@@ -238,7 +249,13 @@ export function TransactionForm({
             onChange={(e) => set("amount", e.target.value)}
           />
           <p id={`${id}-amount-help`} className="text-xs text-muted-foreground">
-            Use a negative amount for an expense.
+            {/^(debit|credit)$/i.test(values.transactionType.trim())
+              ? `Transaction type "${values.transactionType}" makes this ${
+                  values.transactionType.trim().toLowerCase() === "debit"
+                    ? "an expense"
+                    : "money in"
+                }, whatever the sign.`
+              : "Use a negative amount for an expense."}
           </p>
         </div>
         {(

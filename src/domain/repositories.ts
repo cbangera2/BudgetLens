@@ -21,6 +21,10 @@ export interface TransactionRepository {
   update(id: string, draft: Partial<TransactionDraft>): Promise<Transaction>
   updateMany(ids: string[], draft: Partial<TransactionDraft>): Promise<void>
   remove(id: string): Promise<void>
+  /** Write back previously deleted or changed records exactly as they were. */
+  restore(rows: readonly Transaction[]): Promise<void>
+  /** Delete rows while keeping their receipts, so the delete can be undone. */
+  removeMany(ids: readonly string[]): Promise<void>
   clear(): Promise<void>
 }
 
