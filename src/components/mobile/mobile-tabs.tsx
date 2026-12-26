@@ -98,7 +98,7 @@ export function MobileTabs({ navigation }: { navigation: readonly MobileTabItem[
             <Link
               to={to}
               activeOptions={{ exact: to === "/" }}
-              className="flex min-h-11 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] leading-tight font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [&.active]:text-primary"
+              className="flex min-h-11 flex-col items-center justify-center gap-0.5 px-0 py-1.5 text-[10px] leading-tight font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset min-[480px]:text-[11px] [&.active]:text-primary"
             >
               <Icon className="size-5 shrink-0" aria-hidden="true" />
               <span className="max-w-full truncate">{label}</span>
@@ -112,7 +112,7 @@ export function MobileTabs({ navigation }: { navigation: readonly MobileTabItem[
             aria-expanded={moreOpen}
             aria-controls="mobile-more-sheet"
             onClick={() => setMoreOpen((open) => !open)}
-            className="flex min-h-11 w-full flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] leading-tight font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-expanded:text-primary"
+            className="flex min-h-11 w-full flex-col items-center justify-center gap-0.5 px-0 py-1.5 text-[10px] leading-tight font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-expanded:text-primary min-[480px]:text-[11px]"
           >
             <MoreHorizontal className="size-5 shrink-0" aria-hidden="true" />
             <span className="max-w-full truncate">More</span>

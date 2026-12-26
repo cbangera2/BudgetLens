@@ -126,15 +126,15 @@ export function SafeToSpendSection({
   return (
     <section aria-label="Safe to spend">
       <Card>
-        <CardHeader>
+        <CardHeader className="p-4 pb-2">
           <CardTitle>Safe to spend</CardTitle>
           <CardDescription>
-            Can you spend today? One calm number for the rest of {result.monthStart.slice(0, 7)}.
+            What is left for the rest of {result.monthStart.slice(0, 7)}.
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-3">
+        <CardContent className="grid gap-2 p-4 pt-0">
           <p
-            className="text-4xl font-semibold tracking-tight tabular-nums"
+            className="text-3xl font-semibold tracking-tight tabular-nums"
             data-testid="safe-to-spend-amount"
           >
             {formatMoney(result.safeMinor)}

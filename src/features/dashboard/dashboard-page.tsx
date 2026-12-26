@@ -22,6 +22,7 @@ import {
 } from "@/features/charts/render"
 import { DashboardCustomizer, type DashboardModuleId } from "@/features/dashboard/customization"
 import { YearReviewSection } from "@/features/year-review/year-review-section"
+import { cn } from "@/lib/cn"
 
 import {
   calculateBudgetProgress,
@@ -37,14 +38,28 @@ function today(): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 }
 
-function MetricCard({ label, value, detail }: { label: string; value: string; detail: string }) {
+function MetricCard({
+  label,
+  value,
+  detail,
+  valueClassName,
+}: {
+  label: string
+  value: string
+  detail: string
+  valueClassName?: string
+}) {
   return (
     <Card>
-      <CardHeader className="pb-2">
+      <CardHeader className="p-3 pb-1 sm:p-4 sm:pb-1">
         <CardDescription>{label}</CardDescription>
-        <CardTitle className="text-2xl tabular-nums">{value}</CardTitle>
+        <CardTitle className={cn("text-xl tabular-nums sm:text-2xl", valueClassName)}>
+          {value}
+        </CardTitle>
       </CardHeader>
-      <CardContent className="text-xs text-muted-foreground">{detail}</CardContent>
+      <CardContent className="p-3 pt-0 text-xs text-muted-foreground sm:p-4 sm:pt-0">
+        {detail}
+      </CardContent>
     </Card>
   )
 }
@@ -227,51 +242,69 @@ function MetricsModule({ transactions }: { transactions: readonly Transaction[] 
         ) / counted.length
   const uniqueMerchants = new Set(transactions.map((transaction) => transaction.description)).size
   return (
-    <section aria-label="Financial summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <MetricCard
-        label="Income"
-        value={formatMoney(metrics.incomeMinor)}
-        detail="Selected activity"
-      />
-      <MetricCard
-        label="Expenses"
-        value={formatMoney(metrics.expenseMinor)}
-        detail="Excludes transfers and investments"
-      />
-      <MetricCard
-        label="Savings"
-        value={formatMoney(metrics.savingsMinor)}
-        detail={[
-          metrics.savingsRate === null
-            ? "No income in this period"
-            : `${Math.round(metrics.savingsRate * 100)}% savings rate`,
-          metrics.investedMinor !== 0 && `${formatMoney(metrics.investedMinor)} invested`,
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-      />
-      <MetricCard
-        label="Transactions"
-        value={String(metrics.transactionCount)}
-        detail="Matching current filters"
-      />
-      <MetricCard
-        label="Average transaction"
-        value={formatMoney(average)}
-        detail="Absolute value"
-      />
-      <MetricCard
-        label="Highest category"
-        value={categories[0]?.category ?? "—"}
-        detail={categories[0] ? formatMoney(categories[0].amountMinor) : "No expenses"}
-      />
-      <MetricCard
-        label="Categories used"
-        value={String(categories.length)}
-        detail="Expense categories"
-      />
-      <MetricCard label="Unique merchants" value={String(uniqueMerchants)} detail="Descriptions" />
+    <section aria-label="Financial summary" className="grid gap-3">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <MetricCard
+          label="Income"
+          value={formatMoney(metrics.incomeMinor)}
+          detail="Selected activity"
+          valueClassName="text-primary"
+        />
+        <MetricCard
+          label="Expenses"
+          value={formatMoney(metrics.expenseMinor)}
+          detail="Excludes transfers and investments"
+        />
+        <MetricCard
+          label="Savings"
+          value={formatMoney(metrics.savingsMinor)}
+          detail={[
+            metrics.savingsRate === null
+              ? "No income in this period"
+              : `${Math.round(metrics.savingsRate * 100)}% savings rate`,
+            metrics.investedMinor !== 0 && `${formatMoney(metrics.investedMinor)} invested`,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+          valueClassName={metrics.savingsMinor < 0 ? "text-destructive" : ""}
+        />
+        <MetricCard
+          label="Transactions"
+          value={String(metrics.transactionCount)}
+          detail="Matching current filters"
+        />
+      </div>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl border bg-card px-4 py-3 md:grid-cols-4">
+        <SecondaryMetric label="Average transaction" value={formatMoney(average)} />
+        <SecondaryMetric
+          label="Highest category"
+          value={categories[0]?.category ?? "—"}
+          detail={categories[0] ? formatMoney(categories[0].amountMinor) : "No expenses"}
+        />
+        <SecondaryMetric label="Categories used" value={String(categories.length)} />
+        <SecondaryMetric label="Unique merchants" value={String(uniqueMerchants)} />
+      </dl>
     </section>
+  )
+}
+
+function SecondaryMetric({
+  label,
+  value,
+  detail,
+}: {
+  label: string
+  value: string
+  detail?: string
+}) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="truncate text-sm font-semibold tabular-nums" title={value}>
+        {value}
+        {detail && <span className="ml-1 font-normal text-muted-foreground">{detail}</span>}
+      </dd>
+    </div>
   )
 }
 
@@ -317,7 +350,7 @@ function MonthlyTrendsWidget({ transactions }: { transactions: readonly Transact
     <EditableChartRenderer
       storageKey="budgetlens.chart.monthly-trends.v1"
       title="Monthly trends"
-      description="Gradient area view inspired by the current shadcn chart patterns."
+      description="Income, expenses, and savings by month."
       data={data}
       metrics={financialChartMetrics}
       initialSettings={presentation("area", ["income", "expenses", "savings"], {
@@ -593,7 +626,14 @@ function periodLabel(transactions: readonly Transaction[], filters: DashboardFil
   return `${format(from)} – ${format(to)}`
 }
 
-export function DashboardPage({ lead }: { lead?: React.ReactNode }) {
+export function DashboardPage({
+  lead,
+  extraModules,
+}: {
+  lead?: React.ReactNode
+  /** Self-loading sections owned by other features. */
+  extraModules?: Partial<Record<DashboardModuleId, React.ReactNode>>
+}) {
   const data = useLiveQuery(
     async () =>
       Promise.all([
@@ -619,6 +659,8 @@ export function DashboardPage({ lead }: { lead?: React.ReactNode }) {
     imports: <ImportWidget />,
     netWorth: <NetWorthWidget wealth={wealth} />,
     yearReview: <YearReviewSection transactions={visibleTransactions} wealth={wealth} />,
+    forecast: extraModules?.forecast ?? null,
+    insights: extraModules?.insights ?? null,
   }
 
   return (

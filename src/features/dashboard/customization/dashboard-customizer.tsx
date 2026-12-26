@@ -27,23 +27,26 @@ export function DashboardCustomizer({
   const [catalogOpen, setCatalogOpen] = useState(false)
 
   return (
-    <div className="grid gap-6">
-      <div className="flex w-full flex-wrap items-center gap-3 rounded-xl border bg-card px-4 py-3 shadow-sm">
-        <div className="mr-auto">
-          <p className="text-sm font-semibold">
-            {editing ? "Rearranging dashboard" : "Dashboard layout"}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {editing
-              ? "Drag modules to reorder them, or use the controls above each module."
-              : "Add, hide, or rearrange the modules on your overview."}
-          </p>
-        </div>
-        <Button type="button" variant="outline" onClick={() => setCatalogOpen(true)}>
+    <div className="grid gap-4">
+      <div className="-mb-3 flex w-full flex-wrap items-center justify-end gap-1">
+        {editing && (
+          <output className="mr-auto block text-sm font-medium">
+            Rearranging dashboard
+            <span className="block text-xs font-normal text-muted-foreground">
+              Drag modules, or use the controls above each one.
+            </span>
+          </output>
+        )}
+        <Button type="button" variant="ghost" size="sm" onClick={() => setCatalogOpen(true)}>
           <Plus className="size-4" />
           Add or hide modules
         </Button>
-        <Button type="button" onClick={() => setEditing((current) => !current)}>
+        <Button
+          type="button"
+          variant={editing ? "default" : "ghost"}
+          size="sm"
+          onClick={() => setEditing((current) => !current)}
+        >
           {!editing && <GripVertical className="size-4" />}
           {editing ? "Done" : "Rearrange"}
         </Button>
@@ -69,8 +72,7 @@ export function DashboardCustomizer({
                   Dashboard modules
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Choose what belongs on your overview. Your dashboard stays visible behind this
-                  panel.
+                  Choose what belongs on your overview.
                 </p>
               </div>
               <Button

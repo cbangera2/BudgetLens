@@ -5,6 +5,7 @@ import {
   Inbox,
   Landmark,
   Layers,
+  MessageCircle,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
@@ -19,7 +20,7 @@ import { useEffect, useState } from "react"
 import { AppFooter } from "@/app/app-footer"
 import { useTheme } from "@/app/theme-provider"
 import { MobileTabs } from "@/components/mobile/mobile-tabs"
-import { useIsCoarsePointer } from "@/components/mobile/use-media-query"
+import { useIsCoarsePointer, useIsMobileLayout } from "@/components/mobile/use-media-query"
 import { Button } from "@/components/ui/button"
 import { AssistantFab, AssistantPanel } from "@/features/assistant/assistant-panel"
 import { ASSISTANT_OPEN_KEY } from "@/features/assistant/provider"
@@ -74,6 +75,7 @@ export function AppShell() {
     readAssistantOpenPreference(window.localStorage),
   )
   const coarsePointer = useIsCoarsePointer()
+  const mobileLayout = useIsMobileLayout()
 
   useEffect(() => {
     if (coarsePointer) document.documentElement.dataset.coarsePointer = "true"
@@ -113,7 +115,7 @@ export function AppShell() {
     <AppLockGate>
       <div className="flex min-h-svh flex-col bg-background text-foreground">
         <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
-          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:max-w-[88rem]">
+          <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:h-16 sm:px-6 lg:max-w-[88rem]">
             <Link to="/" className="flex items-center gap-2 font-semibold tracking-tight">
               <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
                 B
@@ -121,6 +123,17 @@ export function AppShell() {
               <span>BudgetLens</span>
             </Link>
             <div className="flex items-center gap-1">
+              {!assistantOpen && mobileLayout && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Open assistant"
+                  title="Ask about your finances"
+                  onClick={() => setAssistantOpen(true)}
+                >
+                  <MessageCircle className="size-5" aria-hidden="true" />
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="icon"
@@ -135,7 +148,7 @@ export function AppShell() {
         </header>
         <DemoBanner />
         <div
-          className={`mx-auto grid w-full max-w-7xl flex-1 gap-8 px-4 pt-6 pb-28 transition-[grid-template-columns] sm:px-6 lg:max-w-[88rem] lg:gap-6 lg:py-6 ${
+          className={`mx-auto grid w-full max-w-7xl flex-1 gap-8 px-4 pt-4 pb-24 transition-[grid-template-columns] sm:px-6 sm:pt-6 lg:max-w-[92rem] lg:gap-6 lg:py-6 lg:pr-16 ${
             sidebarCollapsed ? "lg:grid-cols-[3rem_1fr]" : "lg:grid-cols-[11rem_1fr]"
           }`}
         >
@@ -194,11 +207,8 @@ export function AppShell() {
             <Outlet />
           </main>
         </div>
-        {assistantOpen ? (
-          <AssistantPanel onClose={() => setAssistantOpen(false)} />
-        ) : (
-          <AssistantFab onOpen={() => setAssistantOpen(true)} />
-        )}
+        {assistantOpen && <AssistantPanel onClose={() => setAssistantOpen(false)} />}
+        {!assistantOpen && !mobileLayout && <AssistantFab onOpen={() => setAssistantOpen(true)} />}
         <AppFooter />
       </div>
     </AppLockGate>

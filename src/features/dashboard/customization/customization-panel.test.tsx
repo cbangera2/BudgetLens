@@ -6,9 +6,10 @@ import { DashboardCustomizationPanel } from "./customization-panel"
 import { defaultDashboardCustomization, type DashboardCustomization } from "./model"
 
 function TestPanel() {
-  const [customization, setCustomization] = useState<DashboardCustomization>(
-    defaultDashboardCustomization,
-  )
+  const [customization, setCustomization] = useState<DashboardCustomization>({
+    ...defaultDashboardCustomization,
+    hidden: [],
+  })
   return (
     <DashboardCustomizationPanel
       customization={customization}

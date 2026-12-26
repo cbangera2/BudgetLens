@@ -45,3 +45,14 @@ test("transactions does not scroll sideways at tablet width", async ({ page }) =
   expect(overflow).toBeLessThanOrEqual(0)
   await expect(page.getByRole("button", { name: "Add transaction" })).toBeInViewport()
 })
+
+test("a new overview starts with the essentials and hides the rest", async ({ page }) => {
+  await page.goto("/")
+  await page.evaluate(() => localStorage.removeItem("budgetlens.dashboard.customization.v2"))
+  await page.reload()
+
+  await expect(page.getByLabel("Financial summary")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Edit Monthly trends" })).toBeVisible()
+  await expect(page.getByRole("region", { name: "Cash-flow forecast" })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Edit Total metrics" })).toHaveCount(0)
+})

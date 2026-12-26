@@ -184,12 +184,13 @@ body {
       var(--mobile-tabbar-height) + env(safe-area-inset-bottom, 0px) + 0.75rem
     );
   }
+}
 
-  /* Assistant entry point floats above the tab bar instead of behind it.
-     The .fixed qualifier keeps this off the header's static toggle button,
-     which shares the accessible name. */
-  button[aria-label="Open assistant"].fixed {
-    bottom: calc(var(--mobile-tabbar-height) + env(safe-area-inset-bottom, 0px) + 0.75rem);
+/* Phone titles leave room for the content under them. */
+@media (max-width: 639.98px) {
+  main h1 {
+    font-size: 1.5rem;
+    line-height: 2rem;
   }
 }
 

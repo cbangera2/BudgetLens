@@ -8,9 +8,10 @@ export function OverviewPage() {
   return (
     <div className="grid gap-6">
       <StaleDataNudge />
-      <DashboardPage lead={<SafeToSpendSection />} />
-      <CashflowForecastSection />
-      <InsightsSection />
+      <DashboardPage
+        lead={<SafeToSpendSection />}
+        extraModules={{ forecast: <CashflowForecastSection />, insights: <InsightsSection /> }}
+      />
     </div>
   )
 }

@@ -149,7 +149,6 @@ test("shows dashboard content before customization controls", async ({ page }) =
 
   await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible()
   await expect(page.getByLabel("Financial summary")).toBeVisible()
-  await expect(page.getByText("Dashboard layout")).toBeVisible()
   await expect(page.getByRole("button", { name: "Add or hide modules" })).toBeVisible()
   await expect(page.getByRole("heading", { name: "Dashboard modules" })).toHaveCount(0)
 

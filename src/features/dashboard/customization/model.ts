@@ -5,16 +5,42 @@ import { DASHBOARD_MODULE_IDS, isDashboardModuleId, type DashboardModuleId } fro
 export const DASHBOARD_CUSTOMIZATION_STORAGE_KEY = "budgetlens.dashboard.customization.v2"
 
 export interface DashboardCustomization {
-  version: 2
+  version: 3
   order: DashboardModuleId[]
   hidden: DashboardModuleId[]
   removed: DashboardModuleId[]
 }
 
+/** Modules that start hidden, to keep the first screen about the essentials. */
+const HIDDEN_BY_DEFAULT: readonly DashboardModuleId[] = [
+  "forecast",
+  "insights",
+  "customCharts",
+  "totals",
+  "budgetGoals",
+  "imports",
+  "netWorth",
+  "yearReview",
+]
+
+// The default order before version 3, when every module was shown.
+const PREVIOUS_DEFAULT_ORDER = [
+  "metrics",
+  "customCharts",
+  "categories",
+  "totals",
+  "monthlyTrends",
+  "transactions",
+  "budgetGoals",
+  "imports",
+  "netWorth",
+  "yearReview",
+].join()
+
 export const defaultDashboardCustomization: DashboardCustomization = {
-  version: 2,
+  version: 3,
   order: [...DASHBOARD_MODULE_IDS],
-  hidden: [],
+  hidden: [...HIDDEN_BY_DEFAULT],
   removed: [],
 }
 
@@ -25,7 +51,18 @@ function uniqueModuleIds(value: unknown): DashboardModuleId[] {
 
 export function normalizeDashboardCustomization(value: unknown): DashboardCustomization {
   if (!value || typeof value !== "object") return defaultDashboardCustomization
-  const candidate = value as Partial<DashboardCustomization>
+  const candidate = value as Partial<Omit<DashboardCustomization, "version">> & {
+    version?: number
+  }
+  // A layout saved by version 2 that was never changed moves to the new default.
+  if (
+    candidate.version === 2 &&
+    !candidate.hidden?.length &&
+    !candidate.removed?.length &&
+    candidate.order?.join() === PREVIOUS_DEFAULT_ORDER
+  ) {
+    return defaultDashboardCustomization
+  }
   const removed = uniqueModuleIds(candidate.removed)
   const ordered = uniqueModuleIds(candidate.order).filter((id) => !removed.includes(id))
   const order = [
@@ -35,7 +72,7 @@ export function normalizeDashboardCustomization(value: unknown): DashboardCustom
   const hidden = uniqueModuleIds(candidate.hidden).filter(
     (id) => !removed.includes(id) && order.includes(id),
   )
-  return { version: 2, order, hidden, removed }
+  return { version: 3, order, hidden, removed }
 }
 
 export function moveDashboardModule(

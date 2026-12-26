@@ -470,19 +470,21 @@ export function TransactionsPageContent() {
   if (!transactions) return <output>Loading transactions…</output>
   return (
     <div className="grid grid-cols-1 gap-3 sm:gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
+      <div className="flex items-end justify-between gap-2">
+        <div className="min-w-0">
           <h1 className="text-3xl font-semibold tracking-tight">Transactions</h1>
           <p className="mt-1 hidden text-muted-foreground sm:block">
             Search, filter, and maintain your locally stored activity.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <Button variant="outline" onClick={handleExport}>
-            <Download className="size-4" aria-hidden="true" /> Export CSV
+            <Download className="size-4" aria-hidden="true" />
+            <span className="sr-only sm:not-sr-only">Export CSV</span>
           </Button>
           <Button onClick={() => setEditing("new")}>
-            <Plus className="size-4" aria-hidden="true" /> Add transaction
+            <Plus className="size-4" aria-hidden="true" />
+            <span className="sr-only sm:not-sr-only">Add transaction</span>
           </Button>
         </div>
       </div>
@@ -921,9 +923,16 @@ export function TransactionsPageContent() {
                           />
                         </td>
                         <td className="p-1 text-xs whitespace-nowrap sm:p-2 md:px-3 md:text-sm">
-                          <span className="block">{transaction.date}</span>
+                          <span className="hidden sm:block">{transaction.date}</span>
+                          <span className="sm:hidden" aria-hidden="true">
+                            {transaction.date.slice(5)}
+                            <span className="block text-[11px] text-muted-foreground">
+                              {transaction.date.slice(0, 4)}
+                            </span>
+                          </span>
+                          <span className="sr-only sm:hidden">{transaction.date}</span>
                           {formatRelativeDate(transaction.date) && (
-                            <span className="block text-[11px] text-muted-foreground 2xl:hidden">
+                            <span className="hidden text-[11px] text-muted-foreground sm:block 2xl:hidden">
                               {formatRelativeDate(transaction.date)}
                             </span>
                           )}
@@ -1090,8 +1099,8 @@ export function TransactionsPageContent() {
                             </td>
                           </>
                         )}
-                        <td className="p-1 md:px-2">
-                          <div className="flex flex-col items-end sm:flex-row sm:justify-end">
+                        <td className="p-0 sm:p-1 md:px-2">
+                          <div className="flex justify-end">
                             <Button
                               size="icon"
                               variant="ghost"

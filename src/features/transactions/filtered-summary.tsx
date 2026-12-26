@@ -14,17 +14,22 @@ export const SUMMARY_CHART_STORAGE_KEY = "budgetlens.transactions.summary-chart.
 
 function readChartOpen(): boolean {
   try {
-    return localStorage.getItem(SUMMARY_CHART_STORAGE_KEY) !== "hidden"
+    const saved = localStorage.getItem(SUMMARY_CHART_STORAGE_KEY)
+    // Without a choice, phones start collapsed so the rows stay on screen.
+    if (saved === null) return !window.matchMedia("(max-width: 639.98px)").matches
+    return saved !== "hidden"
   } catch {
     return true
   }
 }
 
-export function StatTile({ label, value }: { label: string; value: string }) {
+export function StatTile({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
     <div className="min-w-0">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="text-sm font-semibold break-words tabular-nums sm:text-xl">{value}</dd>
+      <dd className={cn("text-sm font-semibold break-words tabular-nums sm:text-xl", tone)}>
+        {value}
+      </dd>
     </div>
   )
 }
@@ -56,7 +61,7 @@ export function FilteredSummary({ transactions }: { transactions: readonly Trans
         <CardContent className="grid min-w-0 gap-2 p-3 sm:p-4">
           <dl className="grid grid-cols-3 gap-x-3 gap-y-2 lg:grid-cols-5">
             <StatTile label="Total spent" value={formatMoney(summary.spentMinor)} />
-            <StatTile label="Income" value={formatMoney(summary.incomeMinor)} />
+            <StatTile label="Income" value={formatMoney(summary.incomeMinor)} tone="text-primary" />
             <StatTile label="Net" value={formatMoney(summary.netMinor)} />
             <StatTile label="Count" value={String(summary.count)} />
             <StatTile label="Average spend" value={formatMoney(summary.averageMinor)} />

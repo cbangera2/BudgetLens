@@ -10,7 +10,6 @@ describe("DashboardCustomizer", () => {
 
     expect(screen.getByText("Key metrics content")).toBeInTheDocument()
     expect(screen.queryByRole("heading", { name: "Dashboard modules" })).not.toBeInTheDocument()
-    expect(screen.getByText("Dashboard layout")).toBeInTheDocument()
     expect(
       screen.queryByRole("button", { name: "Drag Key metrics to reorder" }),
     ).not.toBeInTheDocument()
