@@ -1,4 +1,5 @@
 import { useLiveQuery } from "dexie-react-hooks"
+import { useEffect, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -19,6 +20,16 @@ const CUSTOM = "custom"
 
 export function CategorySettings() {
   const { styles, styleFor } = useCategoryStyles()
+  // The colour inputs read computed theme colours, so re-read them when those change.
+  const [, setThemeRevision] = useState(0)
+  useEffect(() => {
+    const observer = new MutationObserver(() => setThemeRevision((value) => value + 1))
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "data-theme"],
+    })
+    return () => observer.disconnect()
+  }, [])
   const used = useLiveQuery(async () => {
     const [transactions, budgets] = await Promise.all([
       repositories.transactions.list(),

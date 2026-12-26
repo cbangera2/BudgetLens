@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react"
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react"
 
 import { usePreference, writePreference } from "@/lib/preference"
 
@@ -27,7 +27,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const colorTheme: ColorTheme =
     usePreference(COLOR_THEME_KEY) === "classic" ? "classic" : "neutral"
 
-  useEffect(() => {
+  // A layout effect, so children reading theme colours in effects see the new values.
+  useLayoutEffect(() => {
     document.documentElement.dataset.theme = colorTheme
   }, [colorTheme])
 

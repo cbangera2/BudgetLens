@@ -56,6 +56,10 @@ Transaction CSVs require `Date` and `Amount`, plus optional `Description`, `Cate
 `Date,Investment Value`; dated breakdown snapshots use `As Of,Section,Segment,Balance,Descriptor`.
 Always review the in-app preview before confirming an import.
 
+A BudgetLens JSON bundle transaction may also set `labels` (strings), `excluded: true` (left out of
+totals), and `reimbursementId` (the same text on both sides of a work reimbursement). An optional
+top-level `categoryStyles` maps a category name to `{ "color", "icon" }`.
+
 ## Privacy
 
 Storage is local to the current browser profile or app install — clearing site data removes it, so

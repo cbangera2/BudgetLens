@@ -263,11 +263,14 @@ function FlowChoices({
           const items = choices.filter((item) => item.kind === kind)
           if (items.length === 0) return null
           return (
-            <fieldset key={kind} className="mb-2">
+            <fieldset key={kind} className="mb-2 min-w-0">
               <legend className="text-xs font-semibold text-muted-foreground">{title}</legend>
-              <div className="grid gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
                 {items.map((item) => (
-                  <label key={item.key} className="flex min-h-11 items-center gap-2 text-sm">
+                  <label
+                    key={item.key}
+                    className="flex min-h-11 min-w-0 items-center gap-2 text-sm"
+                  >
                     <input
                       type="checkbox"
                       className="size-4 shrink-0"
