@@ -24,8 +24,8 @@ describe("dashboard customization model", () => {
   })
 
   it("moves and drag-reorders modules without losing state", () => {
-    const moved = moveDashboardModule(defaultDashboardCustomization, "monthlyTrends", -1)
-    expect(moved.order.slice(0, 3)).toEqual(["metrics", "monthlyTrends", "cashflow"])
+    const moved = moveDashboardModule(defaultDashboardCustomization, "transactions", -1)
+    expect(moved.order.slice(0, 3)).toEqual(["metrics", "transactions", "safeToSpend"])
 
     const reordered = reorderDashboardModules(moved, "netWorth", "metrics")
     expect(reordered.order[0]).toBe("netWorth")
@@ -69,6 +69,6 @@ describe("dashboard customization model", () => {
     const customized = normalizeDashboardCustomization({ ...earlier, hidden: ["imports"] })
     expect(customized.hidden).toEqual(["imports"])
     // The cash flow diagram is new, so it slots in under the headline numbers.
-    expect(customized.order.slice(0, 3)).toEqual(["metrics", "cashflow", "customCharts"])
+    expect(customized.order.slice(0, 3)).toEqual(["metrics", "safeToSpend", "cashflow"])
   })
 })

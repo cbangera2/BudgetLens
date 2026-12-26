@@ -1,6 +1,11 @@
 import { arrayMove } from "@dnd-kit/sortable"
 
-import { DASHBOARD_MODULE_IDS, isDashboardModuleId, type DashboardModuleId } from "./catalog"
+import {
+  DASHBOARD_MODULE_IDS,
+  isDashboardModuleId,
+  type DashboardModuleId,
+  type DashboardModuleSpan,
+} from "./catalog"
 
 export const DASHBOARD_CUSTOMIZATION_STORAGE_KEY = "budgetlens.dashboard.customization.v2"
 
@@ -9,6 +14,8 @@ export interface DashboardCustomization {
   order: DashboardModuleId[]
   hidden: DashboardModuleId[]
   removed: DashboardModuleId[]
+  /** Width chosen per module, where it differs from the catalog. */
+  spans?: Partial<Record<DashboardModuleId, DashboardModuleSpan>>
 }
 
 /** Modules that start hidden, to keep the first screen about the essentials. */
@@ -74,10 +81,26 @@ export function normalizeDashboardCustomization(value: unknown): DashboardCustom
     order.splice(order.indexOf("cashflow"), 1)
     order.splice(order.indexOf("metrics") + 1, 0, "cashflow")
   }
+  // Layouts saved before Safe to spend was a module keep it beside the metrics.
+  if (!ordered.includes("safeToSpend") && !removed.includes("safeToSpend")) {
+    order.splice(order.indexOf("safeToSpend"), 1)
+    order.splice(order.indexOf("metrics") + 1, 0, "safeToSpend")
+  }
   const hidden = uniqueModuleIds(candidate.hidden).filter(
     (id) => !removed.includes(id) && order.includes(id),
   )
-  return { version: 3, order, hidden, removed }
+  const spans = Object.fromEntries(
+    Object.entries(candidate.spans ?? {}).filter(
+      ([id, span]) => isDashboardModuleId(id) && (span === "half" || span === "full"),
+    ),
+  )
+  return {
+    version: 3,
+    order,
+    hidden,
+    removed,
+    ...(Object.keys(spans).length > 0 ? { spans } : {}),
+  }
 }
 
 export function moveDashboardModule(

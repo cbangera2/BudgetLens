@@ -3,8 +3,10 @@ import { useState, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogTitle } from "@/components/ui/dialog"
+import { ActionMenu, MenuItem } from "@/components/ui/menu"
 
 import { DashboardCustomizationPanel } from "./customization-panel"
+import { defaultDashboardCustomization } from "./model"
 import { SortableDashboard, type DashboardModuleRenderContext } from "./sortable-dashboard"
 import { useDashboardCustomization } from "./use-dashboard-customization"
 
@@ -12,6 +14,8 @@ export interface DashboardCustomizerProps {
   renderModule: (context: DashboardModuleRenderContext) => ReactNode
   storage?: Storage | undefined
   className?: string | undefined
+  /** Draws the page header, receiving this dashboard's menu items. */
+  header?: (actions: ReactNode) => ReactNode
 }
 
 /**
@@ -22,36 +26,52 @@ export function DashboardCustomizer({
   renderModule,
   storage,
   className,
+  header,
 }: DashboardCustomizerProps) {
   const [customization, setCustomization] = useDashboardCustomization(storage)
   const [editing, setEditing] = useState(false)
   const [catalogOpen, setCatalogOpen] = useState(false)
 
+  const actions = (
+    <>
+      <MenuItem onSelect={() => setCatalogOpen(true)}>
+        <Plus aria-hidden="true" />
+        Add or hide modules
+      </MenuItem>
+      <MenuItem onSelect={() => setEditing((current) => !current)}>
+        <GripVertical aria-hidden="true" />
+        {editing ? "Done rearranging" : "Rearrange"}
+      </MenuItem>
+    </>
+  )
+
   return (
-    <div className="grid gap-4">
-      <div className="-mb-3 flex w-full flex-wrap items-center justify-end gap-1">
-        {editing && (
-          <output className="mr-auto block text-sm font-medium">
-            Rearranging dashboard
-            <span className="block text-xs font-normal text-muted-foreground">
-              Drag modules, or use the controls above each one.
-            </span>
-          </output>
-        )}
-        <Button type="button" variant="ghost" size="sm" onClick={() => setCatalogOpen(true)}>
-          <Plus className="size-4" />
-          Add or hide modules
-        </Button>
-        <Button
-          type="button"
-          variant={editing ? "default" : "ghost"}
-          size="sm"
-          onClick={() => setEditing((current) => !current)}
-        >
-          {!editing && <GripVertical className="size-4" />}
-          {editing ? "Done" : "Rearrange"}
-        </Button>
-      </div>
+    <div className="grid grid-cols-1 gap-(--page-gap)">
+      {header?.(actions)}
+      {!header && (
+        <div className="flex justify-end">
+          <ActionMenu label="Page actions">{actions}</ActionMenu>
+        </div>
+      )}
+      {editing && (
+        <div className="sticky top-16 z-30 flex flex-wrap items-center gap-2 rounded-xl border bg-card px-3 py-2 shadow-sm">
+          <output className="mr-auto text-sm font-medium">Rearranging dashboard</output>
+          <Button type="button" variant="ghost" size="sm" onClick={() => setCatalogOpen(true)}>
+            Add modules
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setCustomization(defaultDashboardCustomization)}
+          >
+            Reset
+          </Button>
+          <Button type="button" size="sm" onClick={() => setEditing(false)}>
+            Done
+          </Button>
+        </div>
+      )}
 
       {catalogOpen && (
         <Dialog size="lg" onClose={() => setCatalogOpen(false)}>

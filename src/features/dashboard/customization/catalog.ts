@@ -12,10 +12,11 @@ import {
 
 export const DASHBOARD_MODULE_IDS = [
   "metrics",
+  "safeToSpend",
+  "transactions",
   "cashflow",
   "monthlyTrends",
   "categories",
-  "transactions",
   "forecast",
   "insights",
   "customCharts",
@@ -41,6 +42,15 @@ export interface DashboardModuleDefinition {
 }
 
 export const DASHBOARD_MODULE_CATALOG: readonly DashboardModuleDefinition[] = [
+  {
+    id: "safeToSpend",
+    title: "Safe to spend",
+    description: "What is left this month after bills and budgets.",
+    category: "Plan",
+    defaultSpan: "half",
+    icon: PiggyBank,
+    searchTerms: ["remaining", "available", "left"],
+  },
   {
     id: "metrics",
     title: "Key metrics",
@@ -118,7 +128,7 @@ export const DASHBOARD_MODULE_CATALOG: readonly DashboardModuleDefinition[] = [
     title: "Transactions and recent activity",
     description: "Review recent activity or a detailed transaction table.",
     category: "Review",
-    defaultSpan: "full",
+    defaultSpan: "half",
     icon: ReceiptText,
     searchTerms: ["table", "recent", "activity", "purchases"],
   },

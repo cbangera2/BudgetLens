@@ -8,12 +8,13 @@ import { usePrivacy } from "@/lib/money"
 export function OverviewPage() {
   usePrivacy()
   return (
-    <div className="grid gap-6">
-      <StaleDataNudge />
-      <DashboardPage
-        lead={<SafeToSpendSection />}
-        extraModules={{ forecast: <CashflowForecastSection />, insights: <InsightsSection /> }}
-      />
-    </div>
+    <DashboardPage
+      notice={<StaleDataNudge />}
+      extraModules={{
+        safeToSpend: <SafeToSpendSection />,
+        forecast: <CashflowForecastSection />,
+        insights: <InsightsSection />,
+      }}
+    />
   )
 }
