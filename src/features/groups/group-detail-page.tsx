@@ -21,6 +21,7 @@ import {
 } from "@/features/charts/render"
 import { formatMoney } from "@/features/dashboard/format"
 import { SettleUpSection } from "@/features/settling/settle-up-section"
+import { onlyActiveTransactions } from "@/features/splits/splits"
 import { notifyDeletedWithUndo, toastDeleteFailed } from "@/lib/undo-buffer"
 
 import { calculateGroupSummary, groupContributionMinor } from "./calculations"
@@ -74,10 +75,11 @@ export function GroupDetailPageContent({ groupId }: { groupId: string }) {
   const navigate = useNavigate()
   const { colorFor } = useCategoryStyles()
   const data = useLiveQuery(async () => {
-    const [group, transactions] = await Promise.all([
+    const [group, rows] = await Promise.all([
       repositories.transactionGroups.get(groupId),
       repositories.transactions.list(),
     ])
+    const transactions = onlyActiveTransactions(rows)
     return {
       group: group ?? null,
       members: transactions

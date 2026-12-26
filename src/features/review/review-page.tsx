@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { repositories } from "@/db/repositories"
 import { MonthlyCloseSection } from "@/features/monthly-close/monthly-close-section"
 import { useTransactionRules } from "@/features/rules/store"
+import { onlyActiveTransactions } from "@/features/splits/splits"
 import { SubscriptionsSection } from "@/features/subscriptions/subscriptions-section"
 import { useTransferFlags } from "@/features/transfers/store"
 import { TransfersSection } from "@/features/transfers/transfers-section"
@@ -123,7 +124,10 @@ export function ReviewQueueCards({ counts }: { counts: ReviewQueueCounts }) {
 }
 
 export function ReviewPageContent() {
-  const transactions = useLiveQuery(() => repositories.transactions.list(), [])
+  const transactions = useLiveQuery(
+    async () => onlyActiveTransactions(await repositories.transactions.list()),
+    [],
+  )
   const [rules] = useTransactionRules()
   const transferFlags = useTransferFlags()
   const counts = useMemo(

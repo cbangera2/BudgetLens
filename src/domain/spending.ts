@@ -1,4 +1,4 @@
-import type { Transaction } from "@/domain/models"
+import { SPLIT_PARENT_LABEL, type Transaction } from "@/domain/models"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 
 /**
@@ -11,6 +11,7 @@ export type CashFlowKind = "income" | "expense" | "invested" | "transfer" | "exc
 type CashFlowInput = Pick<Transaction, "amountMinor" | "transactionType" | "category"> & {
   id?: string
   excluded?: boolean | undefined
+  labels?: readonly string[] | undefined
 }
 
 let confirmedTransferIds: ReadonlySet<string> = new Set()
@@ -32,7 +33,7 @@ const TRANSFER_CATEGORIES = new Set([
 const INVESTMENT_CATEGORIES = new Set(["investment", "investments"])
 
 export function cashFlowKind(transaction: CashFlowInput): CashFlowKind {
-  if (transaction.excluded) return "excluded"
+  if (!countsInTotals(transaction)) return "excluded"
   if (transaction.id && confirmedTransferIds.has(transaction.id)) return "transfer"
   const category = transaction.category?.trim().toLocaleLowerCase() ?? ""
   if (TRANSFER_CATEGORIES.has(category)) return "transfer"
@@ -44,9 +45,15 @@ export function cashFlowKind(transaction: CashFlowInput): CashFlowKind {
   return amount > 0 ? "income" : "expense"
 }
 
-/** False for rows the user excluded; use it wherever raw amounts are added up. */
-export function countsInTotals(transaction: { excluded?: boolean | undefined }): boolean {
-  return !transaction.excluded
+/**
+ * False for rows the user excluded and for purchases replaced by their split
+ * parts; use it wherever raw amounts are added up.
+ */
+export function countsInTotals(transaction: {
+  excluded?: boolean | undefined
+  labels?: readonly string[] | undefined
+}): boolean {
+  return !transaction.excluded && !transaction.labels?.includes(SPLIT_PARENT_LABEL)
 }
 
 /** Positive amount spent, or 0 for income, transfers, and investments. */

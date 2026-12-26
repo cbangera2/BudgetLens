@@ -3,6 +3,7 @@ import { useLiveQuery } from "dexie-react-hooks"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { repositories } from "@/db/repositories"
+import { onlyActiveTransactions } from "@/features/splits/splits"
 import { maskMoney } from "@/lib/money"
 
 import { detectSubscriptions } from "./detect"
@@ -16,7 +17,10 @@ function formatMoney(amountMinor: number): string {
 }
 
 export function SubscriptionsSection() {
-  const transactions = useLiveQuery(() => repositories.transactions.list(), [])
+  const transactions = useLiveQuery(
+    async () => onlyActiveTransactions(await repositories.transactions.list()),
+    [],
+  )
 
   if (!transactions) return <output>Loading subscriptions…</output>
 

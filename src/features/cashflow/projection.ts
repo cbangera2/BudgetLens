@@ -1,4 +1,4 @@
-import type { BudgetGoal, IsoDate, Transaction } from "@/domain/models"
+import { SPLIT_PARENT_LABEL, type BudgetGoal, type IsoDate, type Transaction } from "@/domain/models"
 import { countsInTotals } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 import { normalizeMerchant, type SubscriptionSummary } from "@/features/subscriptions/detect"
@@ -107,7 +107,7 @@ export function projectCashflow(input: ProjectCashflowInput): ProjectCashflowRes
 
   let startingBalanceMinor = 0
   for (const transaction of input.transactions) {
-    if (transaction.date > today) continue
+    if (transaction.date > today || transaction.labels.includes(SPLIT_PARENT_LABEL)) continue
     startingBalanceMinor += normalizeTransactionAmountMinor(
       transaction.amountMinor,
       transaction.transactionType,

@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { repositories } from "@/db/repositories"
 import type { BudgetGoal, IsoDate, Transaction } from "@/domain/models"
 import { formatMoney, formatMonth } from "@/features/dashboard/format"
+import { onlyActiveTransactions } from "@/features/splits/splits"
 import { detectSubscriptions } from "@/features/subscriptions/detect"
 
 import {
@@ -111,7 +112,8 @@ export function SafeToSpendSection({
   )
   const [expanded, setExpanded] = useState(false)
 
-  const transactions = injectedTransactions ?? live?.[0] ?? null
+  const loaded = injectedTransactions ?? live?.[0] ?? null
+  const transactions = useMemo(() => loaded && onlyActiveTransactions(loaded), [loaded])
   const goals = injectedGoals ?? live?.[1] ?? null
 
   const result = useMemo(() => {

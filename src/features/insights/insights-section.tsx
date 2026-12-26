@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { repositories } from "@/db/repositories"
 import type { Transaction } from "@/domain/models"
 import { formatMoney } from "@/features/dashboard/format"
+import { onlyActiveTransactions } from "@/features/splits/splits"
 
 import { buildInsightsDigest, formatInsightsPercent, type Insight } from "./digest"
 import {
@@ -79,7 +80,8 @@ export function InsightsSection({
   storage?: InsightStorage
 } = {}) {
   const live = useLiveQuery(
-    async () => (injectedTransactions ? null : repositories.transactions.list()),
+    async () =>
+      injectedTransactions ? null : onlyActiveTransactions(await repositories.transactions.list()),
     [injectedTransactions],
   )
   const storage = storageProp !== undefined ? storageProp : defaultStorage()

@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { repositories } from "@/db/repositories"
 import type { Transaction } from "@/domain/models"
+import { onlyActiveTransactions } from "@/features/splits/splits"
 import { detectSubscriptions, normalizeMerchant } from "@/features/subscriptions/detect"
 
 import { closingMonthFor, formatMonthLabel } from "./month"
@@ -299,7 +300,8 @@ export function MonthlyCloseSection({
   now?: Date
 } = {}) {
   const liveTransactions = useLiveQuery(
-    async () => (injectedTransactions ? null : repositories.transactions.list()),
+    async () =>
+      injectedTransactions ? null : onlyActiveTransactions(await repositories.transactions.list()),
     [injectedTransactions],
   )
   const storage = storageProp !== undefined ? storageProp : defaultStorage()

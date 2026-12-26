@@ -10,6 +10,7 @@ import { repositories } from "@/db/repositories"
 import type { Transaction, TransactionGroup } from "@/domain/models"
 import type { TransactionGroupInput } from "@/domain/repositories"
 import { formatMoney } from "@/features/dashboard/format"
+import { onlyActiveTransactions } from "@/features/splits/splits"
 import { notifyDeletedWithUndo, toastDeleteFailed } from "@/lib/undo-buffer"
 
 import { calculateGroupSummary } from "./calculations"
@@ -47,7 +48,8 @@ export function GroupsPageContent() {
   }
 
   if (!data) return <output>Loading groups…</output>
-  const [groups, transactions] = data
+  const [groups, rows] = data
+  const transactions = onlyActiveTransactions(rows)
 
   const membersByGroup = new Map<string, Transaction[]>()
   for (const transaction of transactions) {

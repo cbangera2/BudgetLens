@@ -55,6 +55,9 @@ export type TransactionDraft = Omit<
 
 export const DEFAULT_SHARE_COUNT = 2
 
+/** Marks a purchase whose split parts count in its place. */
+export const SPLIT_PARENT_LABEL = "split:parent-superseded"
+
 export function effectiveTransactionAmountMinor(
   amountMinor: number,
   shared: boolean,

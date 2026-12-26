@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { repositories } from "@/db/repositories"
 import type { IsoDate, Transaction } from "@/domain/models"
 import { BillCreepSection } from "@/features/bill-creep/bill-creep-section"
+import { onlyActiveTransactions } from "@/features/splits/splits"
 import { detectSubscriptions } from "@/features/subscriptions/detect"
 import { detectTransferPairs, transferPairIds } from "@/features/transfers/detection"
 import { confirmedTransferIds, readTransferFlags } from "@/features/transfers/store"
@@ -181,7 +182,8 @@ export function BillCalendarPageContent({
   initialMonthKey?: MonthKey | undefined
 } = {}) {
   const live = useLiveQuery(
-    async () => (injectedTransactions ? null : repositories.transactions.list()),
+    async () =>
+      injectedTransactions ? null : onlyActiveTransactions(await repositories.transactions.list()),
     [injectedTransactions],
   )
   const today = injectedToday ?? localTodayIso()

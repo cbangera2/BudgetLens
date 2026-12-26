@@ -13,6 +13,7 @@ import type { BudgetGoal } from "@/domain/models"
 import { CategoryName } from "@/features/categories/category-icon"
 import { calculateBudgetProgress } from "@/features/dashboard/calculations"
 import { formatMoney } from "@/features/dashboard/format"
+import { onlyActiveTransactions } from "@/features/splits/splits"
 import { notifyDeletedWithUndo, toastDeleteFailed } from "@/lib/undo-buffer"
 
 import { loadBudgetFormDefaults, saveBudgetFormDefaults } from "./budget-form-defaults"
@@ -87,7 +88,8 @@ export function BudgetsPageContent() {
   }
 
   if (!data) return <output>Loading budgets…</output>
-  const [goals, transactions] = data
+  const [goals, rows] = data
+  const transactions = onlyActiveTransactions(rows)
   const progress = goals.map((goal) => calculateBudgetProgress(goal, transactions, referenceDate))
   const existingCategories = [
     ...new Set(

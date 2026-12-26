@@ -1,6 +1,7 @@
 import type { BudgetLensRepositories } from "@/domain/repositories"
 import { countsInTotals, spendingAmountMinor } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
+import { onlyActiveTransactions } from "@/features/splits/splits"
 import type { BudgetLensChartSpec } from "@/features/assistant/chart-block"
 import { parseBudgetLensChartSpec } from "@/features/assistant/chart-block"
 import type { ChatFunctionTool } from "@/features/assistant/provider"
@@ -373,10 +374,12 @@ export async function executeAssistantTool(
     case "spending_by_category": {
       const startDate = asString(record.startDate)
       const endDate = asString(record.endDate)
-      const transactions = await repositories.transactions.list({
-        ...(startDate ? { startDate } : {}),
-        ...(endDate ? { endDate } : {}),
-      })
+      const transactions = onlyActiveTransactions(
+        await repositories.transactions.list({
+          ...(startDate ? { startDate } : {}),
+          ...(endDate ? { endDate } : {}),
+        }),
+      )
       const buckets = new Map<string, { totalMinor: number; count: number }>()
       for (const transaction of transactions.filter(countsInTotals)) {
         const key = transaction.category ?? "Uncategorized"
@@ -457,12 +460,14 @@ export async function executeAssistantTool(
       const startDate = asString(record.startDate)
       const endDate = asString(record.endDate)
       const sortBy = asString(record.sortBy)
-      const rows = await repositories.transactions.list({
+      const rows = onlyActiveTransactions(
+        await repositories.transactions.list({
         ...(search ? { search } : {}),
         ...(categories ? { categories } : {}),
         ...(startDate ? { startDate } : {}),
         ...(endDate ? { endDate } : {}),
-      })
+      }),
+      )
       const ordered =
         sortBy === "amountDesc"
           ? rows.toSorted((left, right) => Math.abs(right.amountMinor) - Math.abs(left.amountMinor))
@@ -520,10 +525,12 @@ export async function executeAssistantTool(
       const search = asString(record.search)
       const fromCategory = asString(record.fromCategory)
       const limit = asLimit(record.limit)
-      const matches = await repositories.transactions.list({
+      const matches = onlyActiveTransactions(
+        await repositories.transactions.list({
         ...(search ? { search } : {}),
         ...(fromCategory ? { categories: [fromCategory] } : {}),
-      })
+      }),
+      )
       const totalCount = matches.length
       const affectedIds = matches
         .slice(0, limit)
@@ -1380,7 +1387,7 @@ export async function detectSpendingAnomalies(
   for (let offset = 1; offset <= options.trailingMonths; offset += 1) {
     trailingMonths.push(shiftISOMonth(options.referenceDate, -offset).slice(0, 7))
   }
-  const transactions = await repositories.transactions.list()
+  const transactions = onlyActiveTransactions(await repositories.transactions.list())
   const byCategory = new Map<string, Map<string, number>>()
   for (const transaction of transactions) {
     const spentMinor = spendingAmountMinor(transaction)
@@ -1464,7 +1471,7 @@ export async function comparePeriodSpend(
   const currentMonth = referenceDate.slice(0, 7)
   const previousMonth = shiftISOMonth(referenceDate, -1).slice(0, 7)
   const wanted = rawCategory.toLowerCase()
-  const transactions = await repositories.transactions.list()
+  const transactions = onlyActiveTransactions(await repositories.transactions.list())
   let currentMinor = 0
   let previousMinor = 0
   let matchedTransactions = 0

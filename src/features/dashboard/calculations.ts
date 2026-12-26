@@ -1,10 +1,5 @@
 import type { BudgetGoal, Transaction } from "@/domain/models"
-import {
-  cashFlowKind,
-  countsInTotals,
-  incomeAmountMinor,
-  spendingAmountMinor,
-} from "@/domain/spending"
+import { cashFlowKind, incomeAmountMinor, spendingAmountMinor } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 
 export interface FinancialMetrics {
@@ -108,19 +103,9 @@ export function calculateBudgetProgress(
   const spentMinor = transactions
     .filter(
       (transaction) =>
-        countsInTotals(transaction) &&
-        normalizeTransactionAmountMinor(transaction.amountMinor, transaction.transactionType) < 0 &&
-        transaction.category === goal.category &&
-        transaction.date.startsWith(periodPrefix),
+        transaction.category === goal.category && transaction.date.startsWith(periodPrefix),
     )
-    .reduce(
-      (sum, transaction) =>
-        sum +
-        Math.abs(
-          normalizeTransactionAmountMinor(transaction.amountMinor, transaction.transactionType),
-        ),
-      0,
-    )
+    .reduce((sum, transaction) => sum + spendingAmountMinor(transaction), 0)
   const progress = goal.amountMinor <= 0 ? 0 : spentMinor / goal.amountMinor
 
   return {

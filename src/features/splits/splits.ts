@@ -1,4 +1,9 @@
-import { DEFAULT_SHARE_COUNT, type Transaction, type TransactionDraft } from "@/domain/models"
+import {
+  DEFAULT_SHARE_COUNT,
+  SPLIT_PARENT_LABEL,
+  type Transaction,
+  type TransactionDraft,
+} from "@/domain/models"
 
 /**
  * Split transactions: one purchase spread across multiple categories.
@@ -22,29 +27,12 @@ import { DEFAULT_SHARE_COUNT, type Transaction, type TransactionDraft } from "@/
  * parents are excluded via {@link isSupersededSplitParent} (or equivalently
  * {@link isActiveTransaction} / {@link onlyActiveTransactions}).
  *
- * AGGREGATE AUDIT (every `transactions.list()` consumer found 2026-09-08):
- * Wired (exclude superseded parents):
- * - features/transactions/transactions-page.tsx: visible rows, filter
- *   options, and running balances use `onlyActiveTransactions`.
- * - features/transactions/transaction-detail-page.tsx: split/unsplit UI,
- *   children listing, superseded banner.
- * Deliberately left (outside this feature's ownership; each needs a one-line
- * `onlyActiveTransactions(...)` wrap by its owning agent — children already
- * count as ordinary rows there, only the superseded parent double-counts):
- * - features/budgets/budgets-page.tsx via dashboard calculateBudgetProgress
- * - features/dashboard/dashboard-page.tsx + calculations.ts
- * - features/charts/transforms.ts
- * - features/groups/* (calculations, group-detail-page, groups-page)
- * - features/review/review-page.tsx, features/cashflow/*, features/insights/*
- * - features/notifications/{scheduler,engine}.ts
- * - features/assistant/{data-tools,assistant-panel}.ts(x)
- * - features/settings/{backup,settings-page}.tsx (backup intentionally keeps
- *   every row: it is a fidelity snapshot and the labels preserve linkage)
- * - features/subscriptions/*, features/bill-calendar/*, features/year-review/*
- * - features/transfers/detection.ts, features/widget-bridge/refresh.ts
+ * Every total goes through `cashFlowKind` or `countsInTotals` in
+ * domain/spending, which skip superseded parents. Views that also count or
+ * list rows load them through {@link onlyActiveTransactions}.
  */
 
-export const SPLIT_PARENT_LABEL = "split:parent-superseded"
+export { SPLIT_PARENT_LABEL }
 export const SPLIT_CHILD_LABEL_PREFIX = "split:child:"
 export const MIN_SPLIT_PARTS = 2
 export const MAX_SPLIT_PARTS = 6
