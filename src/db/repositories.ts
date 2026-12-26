@@ -272,7 +272,8 @@ export function createRepositories(db: BudgetLensDatabase): BudgetLensRepositori
         const timestamp = new Date().toISOString()
         const existing = input.id ? await db.transactionGroups.get(input.id) : undefined
         const group: TransactionGroup = {
-          id: existing?.id ?? identifier(),
+          // A trip keeps its id through delete and undo, so re-importing still matches it.
+          id: existing?.id ?? (input.trip ? input.id : undefined) ?? identifier(),
           name: input.name,
           description:
             "description" in input ? (input.description ?? null) : (existing?.description ?? null),
@@ -283,6 +284,7 @@ export function createRepositories(db: BudgetLensDatabase): BudgetLensRepositori
           budgetMinor:
             "budgetMinor" in input ? (input.budgetMinor ?? null) : (existing?.budgetMinor ?? null),
           archived: input.archived ?? existing?.archived ?? false,
+          ...((input.trip ?? existing?.trip) ? { trip: input.trip ?? existing?.trip } : {}),
           createdAt: existing?.createdAt ?? timestamp,
           updatedAt: timestamp,
         }

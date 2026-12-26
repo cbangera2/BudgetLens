@@ -75,8 +75,20 @@ export interface TransactionGroup {
   endDate: IsoDate | null
   budgetMinor: number | null
   archived: boolean
+  /** Present when this group is a trip; see features/trips. */
+  trip?: TripDetails | undefined
   createdAt: IsoDateTime
   updatedAt: IsoDateTime
+}
+
+export type TripStatus = "taken" | "planned"
+
+export interface TripDetails {
+  destinations: string[]
+  notes: string
+  status: TripStatus
+  /** Transactions the user took off this trip; they are never suggested again. */
+  removedIds: string[]
 }
 
 export type GroupColor =

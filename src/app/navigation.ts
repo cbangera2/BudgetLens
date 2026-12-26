@@ -5,6 +5,7 @@ import {
   Inbox,
   Landmark,
   Layers,
+  Plane,
   ReceiptText,
   Settings,
   Target,
@@ -28,6 +29,7 @@ export const NAVIGATION = [
   { to: "/budgets", label: "Budgets", icon: Target, group: "Plan" },
   { to: "/bills", label: "Bills", icon: CalendarDays, group: "Plan" },
   { to: "/groups", label: "Groups", icon: Layers, group: "Plan" },
+  { to: "/trips", label: "Trips", icon: Plane, group: "Plan" },
   { to: "/review", label: "Review", icon: Inbox, group: "Tidy up" },
   { to: "/imports", label: "Imports", icon: Upload, group: "Tidy up" },
   // Reached from the Transactions menu, More, and the command palette.

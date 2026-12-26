@@ -165,6 +165,14 @@ const backupTransactionGroupSchema = z.object({
   endDate: calendarDate.nullable(),
   budgetMinor: z.number().int().nullable(),
   archived: z.boolean(),
+  trip: z
+    .object({
+      destinations: z.array(z.string()),
+      notes: z.string(),
+      status: z.enum(["taken", "planned"]),
+      removedIds: z.array(z.string()),
+    })
+    .optional(),
   createdAt: z.string().min(1),
   updatedAt: z.string().min(1),
 })

@@ -50,7 +50,9 @@ export function GroupsPageContent() {
   }
 
   if (!data) return <output>Loading groups…</output>
-  const [groups, rows] = data
+  const [allGroups, rows] = data
+  // Trips are groups too, but have their own page.
+  const groups = allGroups.filter((group) => !group.trip)
   const transactions = onlyActiveTransactions(rows)
 
   const membersByGroup = new Map<string, Transaction[]>()

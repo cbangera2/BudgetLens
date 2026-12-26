@@ -56,6 +56,16 @@ const routes = [
   }),
   createRoute({
     getParentRoute: () => rootRoute,
+    path: "/trips",
+    component: lazyRouteComponent(() => import("@/routes/trips"), "TripsPage"),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/trips/$tripId",
+    component: lazyRouteComponent(() => import("@/routes/trip-detail"), "TripDetailPage"),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
     path: "/budgets",
     component: lazyRouteComponent(() => import("@/routes/budgets"), "BudgetsPage"),
   }),
