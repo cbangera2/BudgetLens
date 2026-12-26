@@ -19,7 +19,7 @@ import {
 function Summary({ transaction }: { transaction: Transaction }) {
   return (
     <span className="min-w-0">
-      <Link
+      <Link data-private-name
         to="/transactions/$transactionId"
         params={{ transactionId: transaction.id }}
         className="block truncate font-medium underline-offset-4 hover:underline"

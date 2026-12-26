@@ -485,7 +485,7 @@ export function GroupDetailPageContent({ groupId }: { groupId: string }) {
                       <tr key={member.id}>
                         <td className="p-2 text-xs whitespace-nowrap md:p-3">{member.date}</td>
                         <th scope="row" className="p-2 font-medium md:p-3">
-                          <Link
+                          <Link data-private-name
                             to="/transactions/$transactionId"
                             params={{ transactionId: member.id }}
                             className="underline-offset-4 hover:underline"

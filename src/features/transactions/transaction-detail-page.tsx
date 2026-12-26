@@ -157,7 +157,7 @@ export function TransactionDetailPageContent({ transactionId }: { transactionId:
               <ArrowLeft className="size-4" aria-hidden="true" /> Transactions
             </Link>
           </Button>
-          <h1 className="text-3xl font-semibold tracking-tight">{transaction.description}</h1>
+          <h1 data-private-name className="text-3xl font-semibold tracking-tight">{transaction.description}</h1>
           <p className="mt-1 text-muted-foreground">
             {transaction.date} · {formatMoney(normalized)}
             {effective !== normalized ? ` · your share ${formatMoney(effective)}` : ""}
@@ -233,7 +233,7 @@ export function TransactionDetailPageContent({ transactionId }: { transactionId:
           <CardContent className="pt-6 text-sm">
             <p className="font-medium">
               Part of{" "}
-              <Link
+              <Link data-private-name
                 to="/transactions/$transactionId"
                 params={{ transactionId: splitParent.id }}
                 className="text-primary underline underline-offset-4"
@@ -256,7 +256,7 @@ export function TransactionDetailPageContent({ transactionId }: { transactionId:
             <ul className="divide-y text-sm">
               {splitChildren.map((child) => (
                 <li key={child.id} className="flex items-center justify-between gap-4 py-2">
-                  <Link
+                  <Link data-private-name
                     to="/transactions/$transactionId"
                     params={{ transactionId: child.id }}
                     className="font-medium text-primary underline underline-offset-4"
@@ -296,7 +296,7 @@ export function TransactionDetailPageContent({ transactionId }: { transactionId:
             <div>
               <dt className="text-muted-foreground">Merchant</dt>
               <dd className="font-medium">
-                <Link
+                <Link data-private-name
                   to="/transactions"
                   search={{ merchant: transaction.description }}
                   className="text-primary underline underline-offset-4"
@@ -325,7 +325,7 @@ export function TransactionDetailPageContent({ transactionId }: { transactionId:
               <dt className="text-muted-foreground">Account</dt>
               <dd className="font-medium">
                 {transaction.accountName ? (
-                  <Link
+                  <Link data-private-name
                     to="/transactions"
                     search={{ account: transaction.accountName }}
                     className="text-primary underline underline-offset-4"

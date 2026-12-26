@@ -1032,7 +1032,7 @@ export function TransactionsPageContent() {
                             )}
                           </td>
                           <th scope="row" className="w-full max-w-0 p-1 font-medium sm:p-2 md:px-3">
-                            <Link
+                            <Link data-private-name
                               to="/transactions/$transactionId"
                               params={{ transactionId: transaction.id }}
                               className="block truncate underline-offset-4 hover:underline"
@@ -1044,7 +1044,7 @@ export function TransactionsPageContent() {
                               <CategoryPill {...pill} />
                             </span>
                             {transaction.accountName && !tableView.compact && (
-                              <span className="block truncate text-[11px] font-normal text-muted-foreground lg:hidden">
+                              <span data-private-name className="block truncate text-[11px] font-normal text-muted-foreground lg:hidden">
                                 {transaction.accountName}
                               </span>
                             )}
@@ -1118,7 +1118,7 @@ export function TransactionsPageContent() {
                           {shows("account") && (
                             <td className="hidden px-3 py-2 lg:table-cell">
                               {transaction.accountName ? (
-                                <button
+                                <button data-private-name
                                   type="button"
                                   className="block max-w-44 truncate text-left text-muted-foreground underline-offset-4 hover:underline"
                                   title={[transaction.accountName, transaction.accountType]

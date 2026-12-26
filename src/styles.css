@@ -463,3 +463,12 @@ body {
   :is(.assistant-window [role="log"], input[type="number"], input[inputmode="decimal"]) {
   filter: blur(6px);
 }
+
+/* Merchant and account names are blurred, and readable on demand. */
+[data-privacy="on"] [data-private-name] {
+  filter: blur(5px);
+}
+
+[data-privacy="on"] [data-private-name]:is(:hover, :focus, :focus-within) {
+  filter: none;
+}

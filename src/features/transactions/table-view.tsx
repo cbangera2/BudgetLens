@@ -2,6 +2,7 @@ import { SlidersHorizontal } from "lucide-react"
 import { useMemo } from "react"
 
 import { readPreference, usePreference, writePreference } from "@/lib/preference"
+import { useDismissableDetails } from "@/lib/use-dismissable-details"
 
 export const TABLE_VIEW_KEY = "budgetlens.transactions.view.v1"
 /** The earlier all-or-nothing "More columns" switch, still honoured. */
@@ -61,8 +62,9 @@ export function TableViewMenu({
   view: TableView
   onChange: (view: TableView) => void
 }) {
+  const menu = useDismissableDetails()
   return (
-    <details className="relative">
+    <details ref={menu} className="relative">
       <summary className="flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md px-3 text-xs font-medium hover:bg-accent">
         <SlidersHorizontal className="size-3.5" aria-hidden="true" />
         View

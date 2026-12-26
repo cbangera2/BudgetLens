@@ -549,7 +549,7 @@ export function NetWorthDashboard({
                       {latestAccounts.map((snapshot) => (
                         <tr key={snapshot.id} className="border-b last:border-0">
                           <td className="p-3 capitalize">{snapshot.accountType}</td>
-                          <td className="p-3">{snapshot.sourceLabel}</td>
+                          <td data-private-name className="p-3">{snapshot.sourceLabel}</td>
                           <td className="p-3 text-right tabular-nums">
                             {currency(snapshot.valueMinor, locale)}
                           </td>

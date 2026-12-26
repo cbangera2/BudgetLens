@@ -155,7 +155,7 @@ function TriageStep({
               className="flex flex-wrap items-center gap-2 rounded-xl border p-3"
             >
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium">{transaction.description}</span>
+                <span data-private-name className="block text-sm font-medium">{transaction.description}</span>
                 <span className="block text-xs text-muted-foreground tabular-nums">
                   {transaction.date} · {formatCloseMoney(transaction.amountMinor)}
                 </span>
@@ -247,7 +247,7 @@ function RecurringStep({
           className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3"
         >
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium">{item.displayName}</span>
+            <span data-private-name className="block text-sm font-medium">{item.displayName}</span>
             <span className="block text-xs text-muted-foreground tabular-nums">
               {item.landed ? `Landed in ${monthLabel}` : `No charge in ${monthLabel}`} · last{" "}
               {item.lastDate} · {formatCloseMoney(item.monthlyBurnMinor)}/mo

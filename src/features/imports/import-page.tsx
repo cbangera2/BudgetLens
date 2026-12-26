@@ -43,6 +43,7 @@ import {
 import { RulesSection } from "@/features/rules/rules-section"
 import { useTransactionRules } from "@/features/rules/store"
 import { transactionsByImportBatchPath } from "@/features/transactions/links"
+import { maskMoney } from "@/lib/money"
 
 function kindLabel(kind: ImportBatch["kind"]): string {
   if (kind === "bundle") return "BudgetLens bundle"
@@ -80,7 +81,7 @@ function formatPreviewAmountMinor(amountMinor: number): string {
   const absolute = Math.abs(amountMinor)
   const dollars = Math.floor(absolute / 100).toLocaleString("en-US")
   const cents = (absolute % 100).toString().padStart(2, "0")
-  return `${sign}$${dollars}.${cents}`
+  return maskMoney(`${sign}$${dollars}.${cents}`)
 }
 
 const mappingSelectClass =
