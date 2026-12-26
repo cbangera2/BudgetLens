@@ -45,6 +45,7 @@ import {
   downloadCsvFile,
   serializeTransactionsToCsv,
 } from "./csv-export"
+import { FilteredSummary } from "./filtered-summary"
 import {
   defaultTransactionFilters,
   filterAndSortTransactions,
@@ -52,6 +53,7 @@ import {
   serializeTransactionFilters,
   type TransactionViewFilters,
 } from "./filtering"
+import { summarizeTransactions } from "./summary"
 import { TransactionFilterBar } from "./transaction-filter-bar"
 import { TransactionForm } from "./transaction-form"
 import {
@@ -264,6 +266,10 @@ export function TransactionsPageContent() {
     lastSelectedRef.current = id
   }
 
+  const selectedSummary = useMemo(
+    () => summarizeTransactions(visible.filter((row) => selected.has(row.id))),
+    [visible, selected],
+  )
   const pageSelection = pageRows.filter((row) => selected.has(row.id))
   const allPageSelected = pageRows.length > 0 && pageSelection.length === pageRows.length
   const selectedVisibleCount = useMemo(
@@ -410,11 +416,11 @@ export function TransactionsPageContent() {
 
   if (!transactions) return <output>Loading transactions…</output>
   return (
-    <div className="grid gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="grid grid-cols-1 gap-3 sm:gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">Transactions</h1>
-          <p className="mt-1 text-muted-foreground">
+          <p className="mt-1 hidden text-muted-foreground sm:block">
             Search, filter, and maintain your locally stored activity.
           </p>
         </div>
@@ -562,19 +568,8 @@ export function TransactionsPageContent() {
         </div>
       )}
 
-      <ActiveFilterChips
-        filters={filters}
-        groups={groups}
-        onRemove={patchFilter}
-        onClear={() => setFilters(defaultTransactionFilters)}
-      />
-
       <Card>
-        <CardHeader>
-          <CardTitle>Filters</CardTitle>
-          <CardDescription>Filter choices are saved in the page URL.</CardDescription>
-        </CardHeader>
-        <CardContent>
+        <CardContent className="p-3">
           <TransactionFilterBar
             filters={filters}
             groups={groups}
@@ -590,6 +585,15 @@ export function TransactionsPageContent() {
         </CardContent>
       </Card>
 
+      <ActiveFilterChips
+        filters={filters}
+        groups={groups}
+        onRemove={patchFilter}
+        onClear={() => setFilters(defaultTransactionFilters)}
+      />
+
+      <FilteredSummary transactions={visible} />
+
       {selected.size > 0 && (
         <Card aria-label="Bulk actions">
           <CardContent className="flex flex-wrap items-center gap-3 p-3">
@@ -597,6 +601,11 @@ export function TransactionsPageContent() {
               <Users className="size-4 text-muted-foreground" aria-hidden="true" />
               {selectedVisibleCount} of {visible.length} selected
               {selected.size !== selectedVisibleCount ? ` (${selected.size} total)` : ""}
+            </span>
+            <span className="text-sm tabular-nums">
+              Selected spent {formatMoney(selectedSummary.spentMinor)}
+              {selectedSummary.incomeMinor > 0 &&
+                ` · income ${formatMoney(selectedSummary.incomeMinor)}`}
             </span>
             <span className="hidden h-6 w-px bg-border sm:block" aria-hidden="true" />
             <div className="flex items-center gap-2">
@@ -706,7 +715,7 @@ export function TransactionsPageContent() {
       )}
 
       <Card>
-        <CardHeader>
+        <CardHeader className="p-3 sm:p-4">
           <CardTitle>Activity</CardTitle>
           <CardDescription aria-live="polite">
             Showing {pageRows.length} of {visible.length} matching transactions.
@@ -730,7 +739,7 @@ export function TransactionsPageContent() {
             )}
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="min-w-0 px-2 sm:px-6">
           {visible.length === 0 ? (
             <div className="rounded-xl border border-dashed p-8 text-center">
               <p className="font-medium">No matching transactions</p>
@@ -829,7 +838,7 @@ export function TransactionsPageContent() {
                             onClick={(event) => event.stopPropagation()}
                           />
                         </td>
-                        <td className="p-2 text-xs whitespace-nowrap md:p-3 md:text-sm">
+                        <td className="p-1 text-xs whitespace-nowrap sm:p-2 md:p-3 md:text-sm">
                           <span className="block">{transaction.date}</span>
                           {formatRelativeDate(transaction.date) && (
                             <span className="block text-[11px] text-muted-foreground">
@@ -837,7 +846,10 @@ export function TransactionsPageContent() {
                             </span>
                           )}
                         </td>
-                        <th scope="row" className="p-2 font-medium md:p-3">
+                        <th
+                          scope="row"
+                          className="p-1 font-medium [overflow-wrap:anywhere] sm:p-2 md:p-3 md:[overflow-wrap:normal]"
+                        >
                           <Link
                             to="/transactions/$transactionId"
                             params={{ transactionId: transaction.id }}
@@ -845,6 +857,9 @@ export function TransactionsPageContent() {
                           >
                             {transaction.description}
                           </Link>
+                          <span className="block text-[11px] font-normal text-muted-foreground sm:hidden">
+                            {transaction.category ?? "Uncategorized"}
+                          </span>
                           {(group ||
                             transaction.shared ||
                             splitParentIds.has(transaction.id) ||
@@ -977,7 +992,7 @@ export function TransactionsPageContent() {
                           />
                         </td>
                         <td className="p-1 md:p-3">
-                          <div className="flex justify-end gap-1">
+                          <div className="flex flex-col items-end gap-1 sm:flex-row sm:justify-end">
                             <Button
                               size="icon"
                               variant="ghost"
