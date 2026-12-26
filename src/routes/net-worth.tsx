@@ -13,7 +13,7 @@ export function NetWorthPage() {
   if (snapshots === undefined || breakdown === undefined || accounts === undefined) {
     return (
       <section aria-labelledby="net-worth-loading" className="space-y-4">
-        <h1 id="net-worth-loading" className="text-3xl font-semibold tracking-tight">
+        <h1 id="net-worth-loading" className="text-2xl font-semibold tracking-tight">
           Net worth
         </h1>
         <div

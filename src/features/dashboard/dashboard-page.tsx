@@ -710,7 +710,7 @@ export function DashboardPage({
       ) : (
         <DashboardCustomizer
           renderModule={({ id }) => modules[id]}
-          header={(actions) => (
+          renderHeader={(actions) => (
             <>
               {header(actions)}
               {notice}

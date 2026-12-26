@@ -209,7 +209,7 @@ export function GroupDetailPageContent({ groupId }: { groupId: string }) {
               <ArrowLeft className="size-4" aria-hidden="true" /> Groups
             </Link>
           </Button>
-          <h1 className="flex items-center gap-2 text-3xl font-semibold tracking-tight">
+          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
             <span
               aria-hidden="true"
               className="inline-block size-4 rounded-full"

@@ -5,6 +5,7 @@ import { useMemo, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { PageHeader } from "@/components/ui/page-header"
 import { repositories } from "@/db/repositories"
 import type { IsoDate, Transaction } from "@/domain/models"
 import { BillCreepSection } from "@/features/bill-creep/bill-creep-section"
@@ -299,13 +300,7 @@ export function BillCalendarPageContent({
 
   return (
     <div className="grid min-w-0 gap-6">
-      <div className="min-w-0">
-        <h1 className="text-3xl font-semibold tracking-tight">Bills</h1>
-        <p className="mt-1 text-muted-foreground">
-          Recurring charges projected from detected merchants. Bills more than{" "}
-          {OVERDUE_TOLERANCE_DAYS} days past their expected date are marked overdue.
-        </p>
-      </div>
+      <PageHeader title="Bills" />
 
       <section aria-label="Bill calendar" className="min-w-0">
         <Card>
@@ -450,7 +445,8 @@ export function BillCalendarPageContent({
               {transferHiddenCount > 0
                 ? ` · ${transferHiddenCount} hidden as transfer${transferHiddenCount === 1 ? "" : "s"}`
                 : ""}
-              {dismissedCount > 0 ? ` · ${dismissedCount} dismissed` : ""}.
+              {dismissedCount > 0 ? ` · ${dismissedCount} dismissed` : ""}. Bills more than{" "}
+              {OVERDUE_TOLERANCE_DAYS} days past their expected date are marked overdue.
             </p>
           </CardContent>
         </Card>

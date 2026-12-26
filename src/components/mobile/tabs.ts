@@ -35,9 +35,13 @@ export function normalizeNavigationPreference(
   }
   const list = (key: "hidden" | "tabs"): string[] => {
     if (typeof value !== "object" || value === null || !(key in value)) return []
-    const found: unknown = (value as Record<string, unknown>)[key]
+    const found: unknown = Reflect.get(value, key)
     if (!Array.isArray(found)) return []
-    return [...new Set(found.filter((item): item is string => routes.includes(item as string)))]
+    return [
+      ...new Set(
+        found.filter((item): item is string => typeof item === "string" && routes.includes(item)),
+      ),
+    ]
   }
   const chosen = list("tabs").slice(0, MOBILE_TAB_COUNT)
   return {

@@ -7,7 +7,7 @@ export function PlaceholderPage({ title, description }: { title: string; descrip
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">{description}</p>
       </div>
       <Card>

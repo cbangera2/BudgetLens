@@ -5,6 +5,7 @@ import { useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
+import { PageHeader } from "@/components/ui/page-header"
 import { repositories } from "@/db/repositories"
 import { CategoryName } from "@/features/categories/category-icon"
 import { formatMoney } from "@/features/dashboard/format"
@@ -77,17 +78,14 @@ export function TaxSummaryPageContent() {
 
   return (
     <div className="grid gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Tax summary</h1>
-          <p className="mt-1 text-muted-foreground">
-            Flag categories as tax-relevant, then review the yearly rollup.
-          </p>
-        </div>
-        <Button variant="outline" onClick={handleExport} disabled={emptyState !== null}>
-          <Download className="size-4" aria-hidden="true" /> Export tax CSV
-        </Button>
-      </div>
+      <PageHeader
+        title="Tax"
+        primaryAction={
+          <Button variant="outline" onClick={handleExport} disabled={emptyState !== null}>
+            <Download className="size-4" aria-hidden="true" /> Export tax CSV
+          </Button>
+        }
+      />
 
       <p className="text-sm text-muted-foreground">
         This is an informational summary only, not tax advice.

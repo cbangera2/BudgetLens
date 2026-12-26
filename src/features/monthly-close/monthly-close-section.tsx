@@ -15,13 +15,11 @@ import {
   closeMonth,
   completeRecurringStep,
   completeTriageStep,
-  dismissCloseBanner,
   getMonthRecord,
   readMonthlyCloseStore,
   reopenMonth,
   setCloseStep,
   setRecurringDecision,
-  shouldShowCloseBanner,
   skipCloseMonth,
   startClose,
   unskipCloseMonth,
@@ -353,7 +351,6 @@ export function MonthlyCloseSection({
   }
 
   const hasActivity = monthTransactions.length > 0
-  const showBanner = shouldShowCloseBanner(shape, closingMonth, hasActivity)
 
   if (record.skippedMonth) {
     return (
@@ -414,35 +411,6 @@ export function MonthlyCloseSection({
   if (!record.started) {
     return (
       <div className="grid gap-4">
-        {showBanner ? (
-          <output
-            data-testid="monthly-close-banner"
-            aria-live="polite"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm text-card-foreground shadow-sm"
-          >
-            <p className="min-w-0 flex-1">
-              {monthLabel} has ended. Close the month in three calm steps.
-            </p>
-            <span className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => update((current) => startClose(current, closingMonth))}
-              >
-                Start monthly close
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                aria-label="Dismiss monthly close suggestion"
-                onClick={() => update((current) => dismissCloseBanner(current, closingMonth))}
-              >
-                Dismiss
-              </Button>
-            </span>
-          </output>
-        ) : null}
         <section aria-label="Monthly close" data-testid="monthly-close-hub">
           <Card>
             <CardHeader>

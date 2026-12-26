@@ -42,7 +42,7 @@ test("review hub aggregates detection queues and links into each manager", async
   await expect(page.getByRole("region", { name: "Subscriptions" })).toBeVisible()
 
   await page.getByRole("link", { name: "Manage rules" }).click()
-  await expect(page).toHaveURL(/\/imports/)
+  await expect(page).toHaveURL(/\/settings\?section=rules/)
   await expect(page.getByRole("heading", { name: "Transaction rules" })).toBeVisible()
 
   await page.goto("/review")
@@ -55,9 +55,9 @@ test("review hub counts a newly added transaction rule", async ({ page }) => {
   await importReviewFixture(page)
 
   await page.goto("/review")
-  await expect(page.getByTestId("review-count-rules")).toHaveText("0")
+  await expect(page.getByTestId("review-count-rules")).toHaveCount(0)
 
-  await page.goto("/imports")
+  await page.goto("/settings?section=rules")
   await page.getByRole("button", { name: "Add rule" }).click()
   await page.getByLabel("Merchant contains").fill("corner bakery")
   await page.getByLabel("Rule category").fill("Dining")
@@ -76,6 +76,6 @@ test("review hub shows guidance links when every queue is empty", async ({ page 
   await expect(page.getByRole("heading", { name: "You are all caught up" })).toBeVisible()
   await expect(page.getByRole("link", { name: "Import transactions" })).toBeVisible()
   await expect(page.getByRole("link", { name: "Browse transactions" })).toBeVisible()
-  await expect(page.getByTestId("review-count-transfers")).toHaveText("0")
-  await expect(page.getByTestId("review-count-subscriptions")).toHaveText("0")
+  await expect(page.getByTestId("review-count-transfers")).toHaveCount(0)
+  await expect(page.getByTestId("review-count-subscriptions")).toHaveCount(0)
 })

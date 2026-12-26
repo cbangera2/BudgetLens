@@ -81,14 +81,6 @@ function transactionFingerprint(draft: TransactionDraft): Promise<string> {
   )
 }
 
-function countFingerprints(fingerprints: readonly string[]): Map<string, number> {
-  const counts = new Map<string, number>()
-  for (const fingerprint of fingerprints) {
-    counts.set(fingerprint, (counts.get(fingerprint) ?? 0) + 1)
-  }
-  return counts
-}
-
 /**
  * Every identity one stored row answers to: the one it was imported with, its
  * current values (for rows stored by older versions), and its values without

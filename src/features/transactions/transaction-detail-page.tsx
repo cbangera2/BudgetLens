@@ -119,7 +119,7 @@ export function TransactionDetailPageContent({ transactionId }: { transactionId:
               <ArrowLeft className="size-4" aria-hidden="true" /> Transactions
             </Link>
           </Button>
-          <h1 className="text-3xl font-semibold tracking-tight">Transaction not found</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Transaction not found</h1>
           <p className="mt-1 text-muted-foreground">
             This transaction no longer exists. It may have been deleted or imported in another
             browser profile.
@@ -158,7 +158,7 @@ export function TransactionDetailPageContent({ transactionId }: { transactionId:
               <ArrowLeft className="size-4" aria-hidden="true" /> Transactions
             </Link>
           </Button>
-          <h1 data-private-name className="text-3xl font-semibold tracking-tight">
+          <h1 data-private-name className="text-2xl font-semibold tracking-tight">
             {transaction.description}
           </h1>
           <p className="mt-1 text-muted-foreground">
@@ -537,7 +537,12 @@ export function TransactionDetailPageContent({ transactionId }: { transactionId:
               </DialogDescription>
             </CardHeader>
             <CardContent className="flex justify-end gap-2">
-              <Button variant="ghost" autoFocus onClick={() => setDeleting(false)}>
+              <Button
+                variant="ghost"
+                // oxlint-disable-next-line jsx-a11y/no-autofocus -- initial dialog focus
+                autoFocus
+                onClick={() => setDeleting(false)}
+              >
                 Cancel
               </Button>
               <Button

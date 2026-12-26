@@ -437,7 +437,12 @@ export function TransfersSection({
               </DialogDescription>
             </CardHeader>
             <CardContent className="flex justify-end gap-2">
-              <Button variant="ghost" autoFocus onClick={() => setDismissConfirmOpen(false)}>
+              <Button
+                variant="ghost"
+                // oxlint-disable-next-line jsx-a11y/no-autofocus -- initial dialog focus
+                autoFocus
+                onClick={() => setDismissConfirmOpen(false)}
+              >
                 Cancel
               </Button>
               <Button variant="destructive" onClick={confirmDismissAll}>

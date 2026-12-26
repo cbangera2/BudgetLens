@@ -15,7 +15,7 @@ export interface DashboardCustomizerProps {
   storage?: Storage | undefined
   className?: string | undefined
   /** Draws the page header, receiving this dashboard's menu items. */
-  header?: (actions: ReactNode) => ReactNode
+  renderHeader?: (actions: ReactNode) => ReactNode
 }
 
 /**
@@ -26,7 +26,7 @@ export function DashboardCustomizer({
   renderModule,
   storage,
   className,
-  header,
+  renderHeader,
 }: DashboardCustomizerProps) {
   const [customization, setCustomization] = useDashboardCustomization(storage)
   const [editing, setEditing] = useState(false)
@@ -47,8 +47,8 @@ export function DashboardCustomizer({
 
   return (
     <div className="grid grid-cols-1 gap-(--page-gap)">
-      {header?.(actions)}
-      {!header && (
+      {renderHeader?.(actions)}
+      {!renderHeader && (
         <div className="flex justify-end">
           <ActionMenu label="Page actions">{actions}</ActionMenu>
         </div>

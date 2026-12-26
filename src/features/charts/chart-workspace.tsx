@@ -441,6 +441,7 @@ function ChartEditorDialog({
             <Label htmlFor={`${chart.id}-title`}>Chart title</Label>
             <Input
               id={`${chart.id}-title`}
+              // oxlint-disable-next-line jsx-a11y/no-autofocus -- initial dialog focus
               autoFocus
               value={chart.title}
               onChange={(event) => onChange({ title: event.target.value })}
@@ -629,7 +630,12 @@ export function ChartWorkspace({
               </DialogDescription>
             </CardHeader>
             <CardContent className="flex justify-end gap-2">
-              <Button variant="ghost" autoFocus onClick={() => setDeletingId(null)}>
+              <Button
+                variant="ghost"
+                // oxlint-disable-next-line jsx-a11y/no-autofocus -- initial dialog focus
+                autoFocus
+                onClick={() => setDeletingId(null)}
+              >
                 Cancel
               </Button>
               <Button

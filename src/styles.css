@@ -369,13 +369,9 @@ body {
      bottom-docked sheet puts their action rows in the floating-overlay zone
      and forces the mobile visual viewport to pan on reveal, which defeats
      hit testing; the sheet treatment stays scoped to the assistant panel,
-     the filters card, and the More menu. */
+     and the More menu. */
 }
 
-/* Transactions filter card docks like a bottom sheet while scrolling on
-   small viewports and stays a static card on desktop. Hooked with :has()
-   because the markup lives in the transactions feature, which this shell
-   must not edit. */
 @media (max-width: 1023.98px) {
   /*
    * Reveal clearance for page-level scrolls. The tab bar and assistant FAB
@@ -388,19 +384,6 @@ body {
     scroll-padding-bottom: calc(
       var(--mobile-tabbar-height) + env(safe-area-inset-bottom, 0px) + 5rem
     );
-  }
-
-  #main-content section:has(#transaction-search) {
-    position: sticky;
-    bottom: calc(var(--mobile-tabbar-height) + env(safe-area-inset-bottom, 0px) + 0.5rem);
-    z-index: 30;
-    /* svh, not dvh: keeps the docked height stable while scrolling. */
-    max-height: 44svh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    border-radius: 1rem;
-    box-shadow: 0 8px 30px rgb(0 0 0 / 0.12);
-    scroll-margin-bottom: calc(var(--mobile-tabbar-height) + 1rem);
   }
 }
 

@@ -4,7 +4,6 @@ import {
   FileText,
   History,
   Maximize2,
-  MessageCircle,
   Minimize2,
   Pencil,
   Plus,

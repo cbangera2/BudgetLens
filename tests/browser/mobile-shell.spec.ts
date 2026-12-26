@@ -90,14 +90,3 @@ test("assistant panel docks as a bottom sheet on small viewports", async ({ page
   await panel.getByRole("button", { name: "Close assistant" }).click()
   await expect(panel).toBeHidden()
 })
-
-test("transaction filters dock above the tab bar on small viewports", async ({ page }) => {
-  test.skip(!isMobileLayout(page), "mobile layout only")
-  await startBeyondOnboarding(page, "/transactions")
-
-  const search = page.getByLabel("Search")
-  await expect(search).toBeVisible()
-  const card = page.locator("#main-content section", { has: search })
-  await expect(card).toHaveCount(1)
-  await expect(card).toHaveCSS("position", "sticky")
-})

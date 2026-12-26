@@ -19,6 +19,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { MenuItem } from "@/components/ui/menu"
+import { PageHeader } from "@/components/ui/page-header"
 import { Select } from "@/components/ui/select"
 import { repositories } from "@/db/repositories"
 import type { Transaction, TransactionDraft } from "@/domain/models"
@@ -497,24 +499,27 @@ export function TransactionsPageContent() {
   if (!transactions) return <output>Loading transactions…</output>
   return (
     <div className="grid grid-cols-1 gap-3 sm:gap-4">
-      <div className="flex items-end justify-between gap-2">
-        <div className="min-w-0">
-          <h1 className="text-3xl font-semibold tracking-tight">Transactions</h1>
-          <p className="mt-1 hidden text-muted-foreground sm:block">
-            Search, filter, and maintain your locally stored activity.
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <Button variant="outline" onClick={handleExport}>
-            <Download className="size-4" aria-hidden="true" />
-            <span className="sr-only sm:not-sr-only">Export CSV</span>
-          </Button>
+      <PageHeader
+        title="Transactions"
+        secondaryActions={
+          <>
+            <MenuItem onSelect={handleExport}>
+              <Download aria-hidden="true" /> Export CSV
+            </MenuItem>
+            <MenuItem asChild>
+              <Link to="/tax-summary">
+                <Receipt aria-hidden="true" /> Tax summary
+              </Link>
+            </MenuItem>
+          </>
+        }
+        primaryAction={
           <Button onClick={() => setEditing("new")}>
             <Plus className="size-4" aria-hidden="true" />
             <span className="sr-only sm:not-sr-only">Add transaction</span>
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {editing && (
         <Dialog size="md" onClose={() => setEditing(null)}>
@@ -1252,7 +1257,12 @@ export function TransactionsPageContent() {
               </DialogDescription>
             </CardHeader>
             <CardContent className="flex justify-end gap-2">
-              <Button variant="ghost" autoFocus onClick={() => setDeleting(null)}>
+              <Button
+                variant="ghost"
+                // oxlint-disable-next-line jsx-a11y/no-autofocus -- initial dialog focus
+                autoFocus
+                onClick={() => setDeleting(null)}
+              >
                 Cancel
               </Button>
               <Button
@@ -1293,7 +1303,12 @@ export function TransactionsPageContent() {
               </DialogDescription>
             </CardHeader>
             <CardContent className="flex justify-end gap-2">
-              <Button variant="ghost" autoFocus onClick={() => setPendingBulk(null)}>
+              <Button
+                variant="ghost"
+                // oxlint-disable-next-line jsx-a11y/no-autofocus -- initial dialog focus
+                autoFocus
+                onClick={() => setPendingBulk(null)}
+              >
                 Cancel
               </Button>
               <Button onClick={() => void bulkApply(pendingBulk)}>Apply</Button>
@@ -1319,7 +1334,12 @@ export function TransactionsPageContent() {
               </DialogDescription>
             </CardHeader>
             <CardContent className="flex justify-end gap-2">
-              <Button variant="ghost" autoFocus onClick={() => setBulkDeleting(false)}>
+              <Button
+                variant="ghost"
+                // oxlint-disable-next-line jsx-a11y/no-autofocus -- initial dialog focus
+                autoFocus
+                onClick={() => setBulkDeleting(false)}
+              >
                 Cancel
               </Button>
               <Button variant="destructive" onClick={() => void bulkRemove()}>

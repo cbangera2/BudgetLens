@@ -6,7 +6,7 @@ import { NAVIGATION, NAVIGATION_GROUPS, useNavigationPreference } from "@/app/na
 import { ReviewBadge } from "@/app/review-badge"
 import { useTheme } from "@/app/theme-provider"
 import { MobileTabs } from "@/components/mobile/mobile-tabs"
-import { useIsCoarsePointer, useIsMobileLayout } from "@/components/mobile/use-media-query"
+import { useIsCoarsePointer } from "@/components/mobile/use-media-query"
 import { Button } from "@/components/ui/button"
 import { AssistantPanel } from "@/features/assistant/assistant-panel"
 import { ASSISTANT_OPEN_KEY } from "@/features/assistant/provider"
@@ -57,7 +57,6 @@ export function AppShell() {
     readAssistantOpenPreference(window.localStorage),
   )
   const coarsePointer = useIsCoarsePointer()
-  const mobileLayout = useIsMobileLayout()
 
   useEffect(() => {
     if (coarsePointer) document.documentElement.dataset.coarsePointer = "true"

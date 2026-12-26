@@ -27,7 +27,8 @@ const METRIC_LABELS = {
 
 export type MetricId = keyof typeof METRIC_LABELS
 
-const METRIC_IDS = Object.keys(METRIC_LABELS) as MetricId[]
+const isMetricId = (id: string): id is MetricId => id in METRIC_LABELS
+const METRIC_IDS = Object.keys(METRIC_LABELS).filter(isMetricId)
 const DEFAULT_METRICS: readonly MetricId[] = ["income", "expenses", "savings", "savingsRate"]
 
 export function parseMetricChoice(raw: string | null): readonly MetricId[] {
@@ -50,6 +51,9 @@ interface Metric {
   change?: { current: number; previous: number; upIsGood?: boolean } | undefined
 }
 
+const money = (raw: number) => ({ raw, value: formatMoney(raw) })
+const count = (raw: number) => ({ raw, value: String(raw) })
+
 function compute(rows: readonly Transaction[]): Record<MetricId, Metric & { raw: number }> {
   const totals = calculateMetrics(rows)
   const categories = calculateCategorySpending(rows)
@@ -67,8 +71,6 @@ function compute(rows: readonly Transaction[]): Record<MetricId, Metric & { raw:
           0,
         ) / counted.length
   const merchants = new Set(rows.map((row) => row.description)).size
-  const money = (raw: number) => ({ raw, value: formatMoney(raw) })
-  const count = (raw: number) => ({ raw, value: String(raw) })
   return {
     income: { ...money(totals.incomeMinor), tone: "text-positive" },
     expenses: money(totals.expenseMinor),
@@ -100,7 +102,7 @@ const UP_IS_GOOD: Partial<Record<MetricId, boolean>> = {
   expenses: false,
   savings: true,
 }
-const COMPARED: readonly MetricId[] = ["income", "expenses", "savings", "transactions"]
+const COMPARED: ReadonlySet<MetricId> = new Set(["income", "expenses", "savings", "transactions"])
 
 const monthName = new Intl.DateTimeFormat(undefined, { month: "short", timeZone: "UTC" })
 
@@ -196,7 +198,7 @@ export function MetricsStrip({
                   {metric.value}
                 </dd>
                 <dd className="text-xs text-muted-foreground">
-                  {COMPARED.includes(id) &&
+                  {COMPARED.has(id) &&
                   changeLabel &&
                   current !== undefined &&
                   previous !== undefined ? (

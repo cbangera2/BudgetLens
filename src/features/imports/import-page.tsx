@@ -1267,6 +1267,7 @@ export function ImportPage() {
               <Button
                 type="button"
                 variant="ghost"
+                // oxlint-disable-next-line jsx-a11y/no-autofocus -- initial dialog focus
                 autoFocus
                 disabled={busy}
                 onClick={() => setDeletingBatch(null)}

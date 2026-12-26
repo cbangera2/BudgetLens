@@ -3,6 +3,7 @@ import { useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Disclosure } from "@/components/ui/disclosure"
+import { PageHeader } from "@/components/ui/page-header"
 import type {
   WealthAccountSnapshot,
   WealthBreakdownSnapshot,
@@ -303,14 +304,7 @@ export function NetWorthDashboard({
   if (snapshots.length === 0 && breakdown.length === 0 && accounts.length === 0) {
     return (
       <section className="space-y-4" aria-labelledby="net-worth-title">
-        <div>
-          <h1 id="net-worth-title" className="text-3xl font-semibold tracking-tight">
-            Net worth
-          </h1>
-          <p className="mt-1 text-muted-foreground">
-            Track net worth, investments, asset and debt segments, and available account balances.
-          </p>
-        </div>
+        <PageHeader title="Net worth" titleId="net-worth-title" />
         <Card>
           <CardHeader>
             <CardTitle>No wealth history yet</CardTitle>
@@ -334,29 +328,22 @@ export function NetWorthDashboard({
 
   return (
     <section className="space-y-6" aria-labelledby="net-worth-title">
-      <div>
-        <h1 id="net-worth-title" className="text-3xl font-semibold tracking-tight">
-          Net worth
-        </h1>
-        <p className="mt-1 text-muted-foreground">
-          Track net worth, investments, asset and debt segments, and available account balances.
-        </p>
-      </div>
-
-      <div className="flex flex-wrap gap-2" aria-label="Date range">
-        {RANGE_PRESETS.map((preset) => (
-          <Button
-            key={preset}
-            type="button"
-            size="sm"
-            variant={range === preset ? "default" : "outline"}
-            aria-pressed={range === preset}
-            onClick={() => setRange(preset)}
-          >
-            {preset}
-          </Button>
-        ))}
-      </div>
+      <PageHeader title="Net worth" titleId="net-worth-title">
+        <div className="flex flex-wrap gap-2" aria-label="Date range">
+          {RANGE_PRESETS.map((preset) => (
+            <Button
+              key={preset}
+              type="button"
+              size="sm"
+              variant={range === preset ? "default" : "outline"}
+              aria-pressed={range === preset}
+              onClick={() => setRange(preset)}
+            >
+              {preset}
+            </Button>
+          ))}
+        </div>
+      </PageHeader>
 
       {filtered.length === 0 && filteredBreakdown.length === 0 && filteredAccounts.length === 0 ? (
         <Card>

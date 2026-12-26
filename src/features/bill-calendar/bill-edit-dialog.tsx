@@ -103,6 +103,7 @@ export function BillEditDialog({
             type="text"
             inputMode="decimal"
             autoComplete="off"
+            // oxlint-disable-next-line jsx-a11y/no-autofocus -- initial dialog focus
             autoFocus
             placeholder={dollarsPlaceholder(subscription.medianAmountMinor)}
             value={amount}

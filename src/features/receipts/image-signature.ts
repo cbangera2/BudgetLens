@@ -11,11 +11,16 @@ const SIGNATURES: readonly (readonly [offset: number, bytes: string])[] = [
 export async function looksLikeImage(file: Blob): Promise<boolean> {
   const head = await new Promise<Uint8Array>((resolve, reject) => {
     const reader = new FileReader()
-    reader.addEventListener("load", () => resolve(new Uint8Array(reader.result as ArrayBuffer)))
+    reader.addEventListener("load", () => {
+      const { result } = reader
+      resolve(new Uint8Array(result instanceof ArrayBuffer ? result : new ArrayBuffer(0)))
+    })
     reader.addEventListener("error", () => reject(reader.error))
     reader.readAsArrayBuffer(file.slice(0, 16))
   })
   return SIGNATURES.some(([offset, bytes]) =>
-    [...bytes].every((byte, index) => head[offset + index] === byte.charCodeAt(0)),
+    Array.from({ length: bytes.length }, (_, index) => index).every(
+      (index) => head[offset + index] === bytes.charCodeAt(index),
+    ),
   )
 }
