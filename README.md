@@ -8,7 +8,7 @@ exports from [Credit Karma Extractor](https://github.com/cbangera2/CreditKarmaEx
 Financial data stays on your device. No account system, analytics, application server, or database
 service — imported files are never uploaded.
 
-![BudgetLens overview with synthetic demo data: stat modules, filters, custom-chart builder, and the assistant button at bottom right](docs/images/budgetlens-dashboard.jpg)
+![BudgetLens overview with synthetic demo data: income, expenses and savings above a cash-flow diagram of income flowing into spending categories](docs/images/budgetlens-dashboard.jpg)
 
 _The screenshot contains invented demo data only._
 
