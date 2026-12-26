@@ -25,6 +25,11 @@ import {
   type Cite,
   type CitationRow,
 } from "@/features/assistant/citations"
+import {
+  CLAUDE_CODE_PROVIDER_ID,
+  loadPairingToken,
+  savePairingToken,
+} from "@/features/assistant/claude-code"
 import { Composer } from "@/features/assistant/composer"
 import {
   ASSISTANT_SYSTEM_PROMPT,
@@ -295,9 +300,12 @@ export function AssistantPanel({ onClose }: { onClose: () => void }) {
     },
     [navigateToTransactions],
   )
-  const [settings, setSettings] = useState<AssistantSettings>(() =>
-    readAssistantSettings(window.localStorage),
-  )
+  const [settings, setSettings] = useState<AssistantSettings>(() => {
+    const stored = readAssistantSettings(window.localStorage)
+    return stored.provider === CLAUDE_CODE_PROVIDER_ID
+      ? { ...stored, apiKey: loadPairingToken() }
+      : stored
+  })
   // Desktop binary (Tauri) vs web/Pages. Stable for the session; gates the
   // keychain, Rust transport (see provider.ts), probe, and updater UI.
   const [isDesktop] = useState(() => isTauriSync())
@@ -390,6 +398,7 @@ export function AssistantPanel({ onClose }: { onClose: () => void }) {
     } catch {
       // Private-mode or quota failures must not break the panel.
     }
+    if (settings.provider === CLAUDE_CODE_PROVIDER_ID) savePairingToken(settings.apiKey)
     if (keychainCapable && keySyncReadyRef.current) {
       if (settings.rememberKey && settings.apiKey) {
         void saveAssistantKey(settings.provider, settings.apiKey)
@@ -704,6 +713,12 @@ export function AssistantPanel({ onClose }: { onClose: () => void }) {
       baseURL: preset.baseURL,
       model: preset.model,
       ...(keychainCapable ? { apiKey: "" } : {}),
+      // A pairing token and a hosted API key must never reach each other's server.
+      ...(provider === CLAUDE_CODE_PROVIDER_ID
+        ? { apiKey: loadPairingToken() }
+        : current.provider === CLAUDE_CODE_PROVIDER_ID
+          ? { apiKey: "" }
+          : {}),
     }))
   }
 
@@ -853,6 +868,9 @@ export function AssistantPanel({ onClose }: { onClose: () => void }) {
     if (isNative) {
       const blocked = describeNativeBlock(settings)
       if (blocked) throw new Error(blocked)
+    }
+    if (settings.provider === CLAUDE_CODE_PROVIDER_ID && !isLocalBaseURL(settings.baseURL)) {
+      throw new Error("The Claude Code bridge only runs on this computer. Use a loopback base URL.")
     }
     setContextSummary("live tools · 5 capped Dexie queries")
     // Demo mode resolves its shared key at send time: the key is baked into
@@ -1029,7 +1047,11 @@ export function AssistantPanel({ onClose }: { onClose: () => void }) {
     if (!consentPending || busy) return
     const question = consentPending
     setConsentPending(null)
-    setSettings((current) => ({ ...current, hostedConsent: true }))
+    setSettings((current) =>
+      current.provider === CLAUDE_CODE_PROVIDER_ID
+        ? { ...current, claudeCodeConsent: true }
+        : { ...current, hostedConsent: true },
+    )
     await sendQuestion(question)
   }
 
@@ -1232,6 +1254,7 @@ export function AssistantPanel({ onClose }: { onClose: () => void }) {
 
   const preset = ASSISTANT_PRESETS.find((item) => item.id === settings.provider)
   const isDemoActive = settings.provider === DEMO_PROVIDER_ID && isDemoModeAvailable()
+  const isClaudeCode = settings.provider === CLAUDE_CODE_PROVIDER_ID
 
   const sizeWidthClass =
     layout.size === "s" ? "sm:w-[22rem]" : layout.size === "l" ? "sm:w-[32rem]" : "sm:w-[26rem]"
@@ -1395,6 +1418,13 @@ export function AssistantPanel({ onClose }: { onClose: () => void }) {
       {isDemoActive && (
         <p className="border-b px-4 py-1.5 text-[11px] text-muted-foreground">
           Demo mode: your finance snapshot is sent to OpenRouter on a shared key. Free models only.
+        </p>
+      )}
+
+      {isClaudeCode && (
+        <p className="border-b px-4 py-1.5 text-[11px] text-muted-foreground">
+          Claude Code: your questions and the financial data used to answer them are sent to
+          Anthropic.
         </p>
       )}
 
@@ -1705,11 +1735,13 @@ export function AssistantPanel({ onClose }: { onClose: () => void }) {
               </label>
               <label className="grid gap-1" htmlFor="assistant-key">
                 <span className="font-medium">
-                  {keychainCapable
-                    ? settings.rememberKey
-                      ? "API key (stored in OS keychain)"
-                      : "API key (kept for this session only)"
-                    : "API key (optional, kept for this session only)"}
+                  {isClaudeCode
+                    ? "Pairing token (printed by pnpm assistant:claude)"
+                    : keychainCapable
+                      ? settings.rememberKey
+                        ? "API key (stored in OS keychain)"
+                        : "API key (kept for this session only)"
+                      : "API key (optional, kept for this session only)"}
                 </span>
                 <Input
                   id="assistant-key"
@@ -1717,7 +1749,7 @@ export function AssistantPanel({ onClose }: { onClose: () => void }) {
                   autoComplete="off"
                   value={settings.apiKey}
                   onChange={(event) => updateSettings({ apiKey: event.target.value })}
-                  placeholder="sk-…"
+                  placeholder={isClaudeCode ? "Paste the pairing token" : "sk-…"}
                 />
               </label>
               {keychainCapable && (
@@ -1747,9 +1779,11 @@ export function AssistantPanel({ onClose }: { onClose: () => void }) {
           )}
           {settings.provider !== "opencode-harness" && (
             <p className="font-medium">
-              {isLocalBaseURL(settings.baseURL)
-                ? "Local · data stays on this machine"
-                : "Cloud · data leaves this machine"}
+              {isClaudeCode
+                ? "Cloud · data is sent to Anthropic by your local Claude Code"
+                : isLocalBaseURL(settings.baseURL)
+                  ? "Local · data stays on this machine"
+                  : "Cloud · data leaves this machine"}
             </p>
           )}
           {preset?.hint && <p className="text-muted-foreground">{preset.hint}</p>}
@@ -1976,20 +2010,24 @@ export function AssistantPanel({ onClose }: { onClose: () => void }) {
           role="alert"
           className="mx-4 mb-2 rounded-xl border border-destructive/40 bg-destructive/10 p-2 text-xs"
         >
-          {error} Check base URL / model / CORS (opencode serve needs `--cors
-          http://localhost:5173`).
+          {error}{" "}
+          {isClaudeCode
+            ? "Check that `pnpm assistant:claude` is running and the pairing token is current."
+            : "Check base URL / model / CORS (opencode serve needs `--cors http://localhost:5173`)."}
         </p>
       )}
 
       {consentPending && !busy ? (
         <dialog open className="border-t px-4 py-3" aria-label="Confirm sharing finance summary">
           <p className="text-sm font-medium">
-            Send a finance summary to {preset?.label ?? settings.provider}?
+            {isClaudeCode
+              ? "Send your financial data to Anthropic?"
+              : `Send a finance summary to ${preset?.label ?? settings.provider}?`}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            First hosted send shares a capped summary: spending by category, budget status (up to
-            50), recent transactions with shortened descriptions, and 90-day daily totals. Never raw
-            files. Remembered on this device.
+            {isClaudeCode
+              ? "Claude Code on this computer sends your questions, recent chat messages and the results of the app's data tools (category totals, budgets, matching transactions, net worth) to Anthropic, under your own Claude account or API key. Never raw files. Remembered on this device."
+              : "First hosted send shares a capped summary: spending by category, budget status (up to 50), recent transactions with shortened descriptions, and 90-day daily totals. Never raw files. Remembered on this device."}
           </p>
           <div className="mt-2 flex gap-2">
             <Button
