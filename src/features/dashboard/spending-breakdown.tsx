@@ -9,6 +9,7 @@ import { useCategoryStyles } from "@/features/categories/store"
 import type { TransactionViewFilters } from "@/features/transactions/filtering"
 
 import { calculateCategorySpending } from "./calculations"
+import { useChartTip } from "./chart-tip"
 import { formatMoney, formatMoneyRounded } from "./format"
 import { useOpenTransactions } from "./use-open-transactions"
 
@@ -35,6 +36,7 @@ export function SpendingBreakdown({
   const { colorFor } = useCategoryStyles()
   const openTransactions = useOpenTransactions()
   const [showAll, setShowAll] = useState(false)
+  const { hovered, show, containerProps, tip } = useChartTip()
   const rows = showAll ? categories : categories.slice(0, VISIBLE_ROWS)
   const open = (category: string) => openTransactions({ ...scope, categories: [category] })
 
@@ -54,7 +56,7 @@ export function SpendingBreakdown({
           <p className="text-sm text-muted-foreground">No spending in this period.</p>
         ) : (
           <div className="grid items-center gap-4 @xl:grid-cols-[14rem_1fr] @xl:gap-8">
-            <div className="relative mx-auto h-56 w-56">
+            <div className="relative mx-auto h-56 w-56" {...containerProps}>
               <ResponsiveContainer
                 width="100%"
                 height="100%"
@@ -70,6 +72,17 @@ export function SpendingBreakdown({
                     startAngle={90}
                     endAngle={-270}
                     isAnimationActive={false}
+                    onMouseEnter={(_datum: unknown, index: number) => {
+                      const item = categories[index]
+                      if (!item) return
+                      show({
+                        title: item.category,
+                        color: colorFor(item.category),
+                        valueMinor: item.amountMinor,
+                        share: item.share,
+                      })
+                    }}
+                    onMouseLeave={() => show(null)}
                     onClick={(_datum: unknown, index: number) => {
                       const item = categories[index]
                       if (item) open(item.category)
@@ -80,6 +93,7 @@ export function SpendingBreakdown({
                         key={item.category}
                         fill={colorFor(item.category)}
                         stroke="var(--card)"
+                        fillOpacity={hovered && hovered.title !== item.category ? 0.35 : 1}
                         className="cursor-pointer"
                       />
                     ))}
@@ -92,6 +106,7 @@ export function SpendingBreakdown({
                   {formatMoneyRounded(total)}
                 </span>
               </div>
+              {tip}
             </div>
             <div className="min-w-0">
               <table className="w-full table-fixed text-sm">

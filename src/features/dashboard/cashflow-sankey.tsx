@@ -10,6 +10,7 @@ import type { TransactionViewFilters } from "@/features/transactions/filtering"
 
 import { buildCashFlowGraph, type FlowChoice, type FlowNode } from "./cashflow-flow"
 import { useCashFlowView } from "./cashflow-view"
+import { useChartTip } from "./chart-tip"
 import { formatMoney, formatMoneyRounded } from "./format"
 import { useOpenTransactions } from "./use-open-transactions"
 
@@ -54,6 +55,8 @@ export function CashFlowSankey({
   const { colorFor } = useCategoryStyles()
   const openTransactions = useOpenTransactions()
   const [width, setWidth] = useState(0)
+  const { show, containerProps, tip } = useChartTip()
+  const [active, setActive] = useState<ReadonlySet<number> | null>(null)
   const narrow = width > 0 && width < 560
   const maxName = narrow ? 17 : 28
   const rows = Math.max(
@@ -73,6 +76,28 @@ export function CashFlowSankey({
     if (node.filter) openTransactions({ ...scope, ...node.filter })
   }
 
+  const hubIndex = graph.nodes.findIndex((node) => node.kind === "hub")
+  const total = graph.nodes[hubIndex]?.valueMinor ?? 0
+  const hover = (node: FlowNode, links: ReadonlySet<number>) => {
+    setActive(links)
+    show({
+      title: node.name,
+      color: colorOf(node),
+      valueMinor: node.valueMinor,
+      share: total > 0 ? node.valueMinor / total : 0,
+    })
+  }
+  const leave = () => {
+    setActive(null)
+    show(null)
+  }
+  const linksOf = (index: number) =>
+    new Set(
+      graph.links.flatMap((link, at) =>
+        link.source === index || link.target === index ? [at] : [],
+      ),
+    )
+
   const renderNode = ({ x, y, width: nodeWidth, height: nodeHeight, index }: NodeShapeProps) => {
     const node = graph.nodes[index]
     if (!node) return <g />
@@ -88,13 +113,14 @@ export function CashFlowSankey({
         aria-label={`${node.name} ${formatMoney(node.valueMinor)}`}
         className={clickable ? "cursor-pointer outline-none focus-visible:underline" : undefined}
         onClick={() => openNode(node)}
+        onPointerEnter={() => hover(node, linksOf(index))}
+        onPointerLeave={leave}
         onKeyDown={(event) => {
           if (event.key !== "Enter" && event.key !== " ") return
           event.preventDefault()
           openNode(node)
         }}
       >
-        <title>{`${node.name}: ${formatMoney(node.valueMinor)}`}</title>
         <rect
           x={x}
           y={y}
@@ -136,7 +162,6 @@ export function CashFlowSankey({
   }: LinkShapeProps) => {
     const link = graph.links[index]
     if (!link) return <path />
-    const hubIndex = graph.nodes.findIndex((node) => node.kind === "hub")
     const node = graph.nodes[link.source === hubIndex ? link.target : link.source]
     if (!node) return <path />
     return (
@@ -145,9 +170,11 @@ export function CashFlowSankey({
         fill="none"
         stroke={colorOf(node)}
         strokeWidth={Math.max(1, linkWidth)}
-        strokeOpacity={0.3}
+        strokeOpacity={active ? (active.has(index) ? 0.6 : 0.12) : 0.3}
         className={node.filter ? "cursor-pointer" : undefined}
         onClick={() => openNode(node)}
+        onPointerEnter={() => hover(node, new Set([index]))}
+        onPointerLeave={leave}
       />
     )
   }
@@ -210,7 +237,12 @@ export function CashFlowSankey({
               : "No income or spending in this period."}
           </p>
         ) : (
-          <figure style={{ height }} className="m-0" aria-label="Cash flow diagram">
+          <figure
+            style={{ height }}
+            className="relative m-0"
+            aria-label="Cash flow diagram"
+            {...containerProps}
+          >
             <ResponsiveContainer
               width="100%"
               height="100%"
@@ -230,6 +262,7 @@ export function CashFlowSankey({
                 sort={false}
               />
             </ResponsiveContainer>
+            {tip}
           </figure>
         )}
       </CardContent>
