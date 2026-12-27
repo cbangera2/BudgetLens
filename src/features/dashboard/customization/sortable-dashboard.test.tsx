@@ -22,6 +22,24 @@ function TestDashboard() {
 }
 
 describe("SortableDashboard", () => {
+  it("gives a half-width module with no partner the whole row", () => {
+    render(
+      <SortableDashboard
+        customization={{
+          ...defaultDashboardCustomization,
+          order: ["netWorth", "trips", "habits", "metrics"],
+          hidden: [],
+        }}
+        onCustomizationChange={() => {}}
+        renderModule={({ title }) => <div>{title} content</div>}
+      />,
+    )
+    const wide = screen
+      .getAllByRole("article")
+      .map((article) => article.classList.contains("md:col-span-2"))
+    expect(wide).toEqual([false, false, true, true])
+  })
+
   it("supports explicit reordering and confirmed removal", async () => {
     const user = userEvent.setup()
     render(<TestDashboard />)

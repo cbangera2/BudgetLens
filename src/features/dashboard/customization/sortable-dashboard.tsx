@@ -56,6 +56,8 @@ interface SortableDashboardItemProps {
   customization: DashboardCustomization
   onCustomizationChange: (customization: DashboardCustomization) => void
   editing: boolean
+  /** A half-width module with nothing to sit beside takes the whole row. */
+  alone: boolean
   children: ReactNode
 }
 
@@ -66,6 +68,7 @@ function SortableDashboardItem({
   customization,
   onCustomizationChange,
   editing,
+  alone,
   children,
 }: SortableDashboardItemProps) {
   const [confirmingRemoval, setConfirmingRemoval] = useState(false)
@@ -80,7 +83,7 @@ function SortableDashboardItem({
     <article
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`min-w-0 ${span === "full" ? "md:col-span-2" : ""} ${isDragging ? "relative z-10 opacity-70" : ""}`}
+      className={`min-w-0 ${span === "full" || alone ? "md:col-span-2" : ""} ${editing ? "" : "*:h-full"} ${isDragging ? "relative z-10 opacity-70" : ""}`}
       aria-label={`${module.title} dashboard module`}
     >
       {editing && (
@@ -184,6 +187,24 @@ function SortableDashboardItem({
   )
 }
 
+/** The half-width modules that would leave the other half of their row empty. */
+function lonelyModules(
+  visible: readonly DashboardModuleId[],
+  customization: DashboardCustomization,
+): Set<DashboardModuleId> {
+  const isHalf = (id: DashboardModuleId) =>
+    (customization.spans?.[id] ?? getDashboardModule(id).defaultSpan) === "half"
+  const lonely = new Set<DashboardModuleId>()
+  for (let index = 0; index < visible.length; index += 1) {
+    const id = visible[index]!
+    if (!isHalf(id)) continue
+    const next = visible[index + 1]
+    if (next && isHalf(next)) index += 1
+    else lonely.add(id)
+  }
+  return lonely
+}
+
 export function SortableDashboard({
   customization,
   onCustomizationChange,
@@ -196,6 +217,9 @@ export function SortableDashboard({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
   const visible = customization.order.filter((id) => !customization.hidden.includes(id))
+
+  // While rearranging, show each module at the width that was chosen for it.
+  const lonely = editing ? new Set() : lonelyModules(visible, customization)
 
   function onDragEnd(event: DragEndEvent) {
     if (!event.over || event.active.id === event.over.id) return
@@ -229,6 +253,7 @@ export function SortableDashboard({
                 customization={customization}
                 onCustomizationChange={onCustomizationChange}
                 editing={editing}
+                alone={lonely.has(id)}
               >
                 {renderModule({ id, title: module.title })}
               </SortableDashboardItem>
