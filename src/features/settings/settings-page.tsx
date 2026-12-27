@@ -12,6 +12,7 @@ import { PageHeader, PageLayout } from "@/components/ui/page-header"
 import { database } from "@/db/database"
 import { repositories } from "@/db/repositories"
 import { CategorySettings } from "@/features/categories/category-settings"
+import { CloudSyncCard } from "@/features/cloud-sync/cloud-sync-card"
 import { NotificationsSettingsCard } from "@/features/notifications/notifications-toggle"
 import { readAppLockMode, writeAppLockMode, type AppLockMode } from "@/features/security/app-lock"
 import { AboutCard } from "@/features/settings/about-card"
@@ -207,6 +208,7 @@ export function SettingsPage({ section = "appearance" }: { section?: SettingsSec
           {section === "profiles" && <ImportProfileSettings />}
           {section === "data" && (
             <>
+              <CloudSyncCard />
               {isNativeShell ? (
                 <Card>
                   <CardHeader>

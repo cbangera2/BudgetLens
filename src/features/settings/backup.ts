@@ -248,6 +248,26 @@ export function previewBackup(backup: unknown): BackupPreview {
   }
 }
 
+function financeTables(db: BudgetLensDatabase) {
+  return [
+    db.transactions,
+    db.wealth,
+    db.wealthBreakdown,
+    db.wealthAccounts,
+    db.budgets,
+    db.imports,
+    db.transactionGroups,
+  ]
+}
+
+/** The stored rows and settings as one string, to tell whether anything has changed since. */
+export async function tableStamp(db: BudgetLensDatabase): Promise<string> {
+  const tables = await Promise.all(financeTables(db).map((table) => table.toArray()))
+  return JSON.stringify([tables, readUserSettings()])
+}
+
+export class ChangedMeanwhileError extends Error {}
+
 /**
  * Exact snapshot restore for v3 backups written by createBackup.
  *
@@ -260,44 +280,40 @@ export function previewBackup(backup: unknown): BackupPreview {
 export async function restoreBackup(
   db: BudgetLensDatabase,
   backup: unknown,
+  /** A `tableStamp`; the restore is abandoned if the tables no longer match it. */
+  unchangedSince?: string,
 ): Promise<RestoreReceipt> {
   const data = parseBackupFile(backup)
 
-  await db.transaction(
-    "rw",
-    [
-      db.transactions,
-      db.wealth,
-      db.wealthBreakdown,
-      db.wealthAccounts,
-      db.budgets,
-      db.imports,
-      db.transactionGroups,
-    ],
-    async () => {
-      await Promise.all([
-        db.transactions.clear(),
-        db.wealth.clear(),
-        db.wealthBreakdown.clear(),
-        db.wealthAccounts.clear(),
-        db.budgets.clear(),
-        db.imports.clear(),
-        db.transactionGroups.clear(),
-      ])
-      await Promise.all([
-        db.transactions.bulkPut(data.transactions),
-        db.wealth.bulkPut(data.wealth),
-        db.wealthBreakdown.bulkPut(data.wealthBreakdown),
-        db.wealthAccounts.bulkPut(data.wealthAccounts),
-        db.budgets.bulkPut(data.budgets),
-        db.imports.bulkPut(data.imports),
-        db.transactionGroups.bulkPut(data.transactionGroups),
-      ])
-    },
-  )
+  // Images first: they are addressed by content, so a failure here leaves the data as it was.
+  if (data.receipts) await restoreReceiptImages(data.receipts)
+
+  await db.transaction("rw", financeTables(db), async () => {
+    // Inside the transaction, so nothing can be written between the check and the clear.
+    if (unchangedSince !== undefined && (await tableStamp(db)) !== unchangedSince) {
+      throw new ChangedMeanwhileError()
+    }
+    await Promise.all([
+      db.transactions.clear(),
+      db.wealth.clear(),
+      db.wealthBreakdown.clear(),
+      db.wealthAccounts.clear(),
+      db.budgets.clear(),
+      db.imports.clear(),
+      db.transactionGroups.clear(),
+    ])
+    await Promise.all([
+      db.transactions.bulkPut(data.transactions),
+      db.wealth.bulkPut(data.wealth),
+      db.wealthBreakdown.bulkPut(data.wealthBreakdown),
+      db.wealthAccounts.bulkPut(data.wealthAccounts),
+      db.budgets.bulkPut(data.budgets),
+      db.imports.bulkPut(data.imports),
+      db.transactionGroups.bulkPut(data.transactionGroups),
+    ])
+  })
 
   if (data.settings) restoreUserSettings(data.settings)
-  if (data.receipts) await restoreReceiptImages(data.receipts)
 
   return {
     transactions: data.transactions.length,

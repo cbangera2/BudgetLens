@@ -91,3 +91,6 @@ temp/
 # Capacitor native projects (generated via `cap add`; config is capacitor.config.ts)
 /ios/
 /android/
+
+# Local Cloudflare Worker state
+.wrangler/
