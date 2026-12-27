@@ -145,9 +145,14 @@ function connect(code: string): Promise<void> {
 
 export const createSync = () => connect(generateCode())
 
-export function joinSync(input: string): Promise<void> {
+export async function joinSync(input: string): Promise<void> {
   const code = parseCode(input)
-  if (!code) return Promise.reject(new Error("That is not a complete sync code."))
+  if (!code) throw new Error("That is not a complete sync code.")
+  // A mistyped code must not quietly start a second, separate copy.
+  const found = await createClient(await deriveKeys(code)).fetch(-1)
+  if (found.status === "missing") {
+    throw new Error("Nothing is synced under that code. Check it against the first device.")
+  }
   return connect(code)
 }
 

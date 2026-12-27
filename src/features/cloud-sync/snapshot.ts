@@ -1,8 +1,7 @@
 import type { BudgetLensDatabase } from "@/db/database"
 import type { BudgetLensRepositories } from "@/domain/repositories"
-import { clearDemoManifest } from "@/features/demo/demo-manifest"
-import { isDemoDataOnly } from "@/features/demo/demo-seed"
-import { isBackupEmpty } from "@/features/settings/auto-backup"
+import { clearDemoManifest, readDemoManifest } from "@/features/demo/demo-manifest"
+import { isDemoSourceName } from "@/features/demo/demo-templates"
 import { createBackup, restoreBackup } from "@/features/settings/backup"
 
 import { sha256 } from "./crypto"
@@ -58,13 +57,43 @@ export async function fingerprint(text: string): Promise<string> {
   )
 }
 
+// Settings someone wrote by hand, which a synced copy must not silently replace.
+const AUTHORED_SETTINGS = [
+  "budgetlens.transaction-rules.v1",
+  "budgetlens.paycheck-plans.v1",
+  "budgetlens.csv-mapping-profiles.v1",
+  "budgetlens.custom-charts.v1",
+  "budgetlens.savedViews.v1",
+]
+
+/** True when anything here did not come from the untouched sample data. */
+function holdsOwnData(backup: Awaited<ReturnType<typeof createBackup>>): boolean {
+  const demo = new Set(
+    backup.imports.filter((batch) => isDemoSourceName(batch.sourceName)).map((batch) => batch.id),
+  )
+  const manifest = readDemoManifest()
+  const seeded = new Set([...(manifest?.budgetIds ?? []), ...(manifest?.groupIds ?? [])])
+  const imported = [
+    ...backup.transactions,
+    ...backup.wealth,
+    ...backup.wealthBreakdown,
+    ...backup.wealthAccounts,
+  ]
+  return (
+    backup.imports.some((batch) => !demo.has(batch.id)) ||
+    imported.some((row) => !demo.has(row.importBatchId)) ||
+    [...backup.budgets, ...backup.transactionGroups].some((row) => !seeded.has(row.id)) ||
+    AUTHORED_SETTINGS.some((key) => !["[]", "{}", undefined].includes(backup.settings[key]))
+  )
+}
+
 export async function takeSnapshot(repositories: BudgetLensRepositories): Promise<Snapshot> {
   const backup = await createBackup(repositories)
   const text = JSON.stringify(backup)
   return {
     text,
     hash: await fingerprint(text),
-    hasData: !isBackupEmpty(backup) && !isDemoDataOnly(backup.imports),
+    hasData: holdsOwnData(backup),
   }
 }
 

@@ -8,7 +8,7 @@
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Vaults"] }],
   "vars": {
-    "ALLOWED_ORIGINS": "https://budgetlens.cbangera.com,http://localhost:*,tauri://localhost,http://tauri.localhost,capacitor://localhost",
+    "ALLOWED_ORIGINS": "https://budgetlens.cbangera.com,http://localhost:*,tauri://localhost,http://tauri.localhost,capacitor://localhost,https://localhost",
     "MAX_VAULTS": "3"
   }
 }
