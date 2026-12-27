@@ -30,6 +30,10 @@ export interface Transaction {
   excluded?: boolean | undefined
   /** Shared by the two sides of a work reimbursement. */
   reimbursementId?: string | null | undefined
+  /** On money received: the purchase it pays you back for. */
+  paybackForId?: string | null | undefined
+  /** On a purchase: what others paid back. Worked out on read, never saved. */
+  paidBackMinor?: number | undefined
   importBatchId: string
   fingerprint: string
   createdAt: IsoDateTime

@@ -12,6 +12,7 @@ import { effectiveTransactionAmountMinor } from "@/domain/models"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 import { CategoryName } from "@/features/categories/category-icon"
 import { formatMoney } from "@/features/dashboard/format"
+import { PaybacksCard } from "@/features/paybacks/paybacks-card"
 import { ReceiptSection } from "@/features/receipts/receipt-section"
 import { TotalsCard } from "@/features/reimbursement/totals-card"
 import { SplitDialog } from "@/features/splits/split-dialog"
@@ -175,7 +176,7 @@ export function TransactionDetailPageContent({ transactionId }: { transactionId:
                 setSplitting(true)
               }}
             >
-              Split
+              Split by category
             </Button>
           )}
           {canUnsplit && (
@@ -379,7 +380,11 @@ export function TransactionDetailPageContent({ transactionId }: { transactionId:
             <div>
               <dt className="text-muted-foreground">Sharing</dt>
               <dd className="font-medium">
-                {transaction.shared ? `Shared ÷${transaction.shareCount}` : "Not shared"}
+                {transaction.paidBackMinor
+                  ? `Paid back ${formatMoney(transaction.paidBackMinor)}`
+                  : transaction.shared
+                    ? `Shared ÷${transaction.shareCount}`
+                    : "Not shared"}
               </dd>
             </div>
           </dl>
@@ -392,6 +397,7 @@ export function TransactionDetailPageContent({ transactionId }: { transactionId:
         </CardContent>
       </Card>
 
+      <PaybacksCard transaction={transaction} transactions={allTransactions} />
       <TotalsCard transaction={transaction} transactions={allTransactions} />
 
       <Card>

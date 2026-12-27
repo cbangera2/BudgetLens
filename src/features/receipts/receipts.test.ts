@@ -142,6 +142,7 @@ describe("receipt attach/list/remove pipeline", () => {
     const target = {
       transactions: {
         list: async (): Promise<Transaction[]> => [],
+        listStored: async (): Promise<Transaction[]> => [],
         get: async (): Promise<Transaction | undefined> => undefined,
         add: async (): Promise<Transaction> => {
           throw new Error("unused")

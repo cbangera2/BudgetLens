@@ -29,6 +29,7 @@ import { cashFlowKind } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 import { CategoryPill } from "@/features/categories/category-pill"
 import { formatMoney } from "@/features/dashboard/format"
+import { linkPaybacks, paybackSelection } from "@/features/paybacks/paybacks"
 import { pruneReceiptsAfterUndo } from "@/features/receipts/receipts"
 import { readReceiptSidecar } from "@/features/receipts/sidecar"
 import { linkedCounterparts, REIMBURSEMENT_LABEL } from "@/features/reimbursement/reimbursement"
@@ -335,6 +336,10 @@ export function TransactionsPageContent() {
 
   const selectedSummary = useMemo(
     () => summarizeTransactions(visible.filter((row) => selected.has(row.id))),
+    [visible, selected],
+  )
+  const pickedPaybacks = useMemo(
+    () => paybackSelection(visible.filter((row) => selected.has(row.id))),
     [visible, selected],
   )
   const pageSelection = pageRows.filter((row) => selected.has(row.id))
@@ -669,6 +674,27 @@ export function TransactionsPageContent() {
               {selectedSummary.incomeMinor > 0 &&
                 ` · income ${formatMoney(selectedSummary.incomeMinor)}`}
             </span>
+            {pickedPaybacks && pickedPaybacks.paybackIds.length === selected.size - 1 ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  void linkPaybacks(
+                    repositories,
+                    pickedPaybacks.purchaseId,
+                    pickedPaybacks.paybackIds,
+                  ).then(
+                    () => {
+                      setSelected(new Set())
+                      toast.success("Linked. Only your share counts as spending.")
+                    },
+                    () => toast.error("Could not link those"),
+                  )
+                }}
+              >
+                Link as paybacks
+              </Button>
+            ) : null}
             <span className="hidden h-6 w-px bg-border sm:block" aria-hidden="true" />
             <div className="flex items-center gap-2">
               <Select
@@ -923,11 +949,14 @@ export function TransactionsPageContent() {
                       transaction.amountMinor,
                       transaction.transactionType,
                     )
-                    const effective = effectiveTransactionAmountMinor(
-                      normalized,
-                      transaction.shared,
-                      transaction.shareCount,
-                    )
+                    // Linked paybacks say exactly what was yours, so they replace a split.
+                    const effective = transaction.paidBackMinor
+                      ? Math.min(0, normalized + transaction.paidBackMinor)
+                      : effectiveTransactionAmountMinor(
+                          normalized,
+                          transaction.shared,
+                          transaction.shareCount,
+                        )
                     const day = dayTotals.get(transaction.date)
                     const startsDay = groupedByDay && pageRows[index - 1]?.date !== transaction.date
                     const pill = {
@@ -1038,6 +1067,7 @@ export function TransactionsPageContent() {
                             {(group ||
                               transaction.excluded ||
                               transaction.shared ||
+                              transaction.paybackForId ||
                               splitParentIds.has(transaction.id) ||
                               isSplitChild(transaction) ||
                               flaggedTransferIds.has(transaction.id) ||
@@ -1064,6 +1094,9 @@ export function TransactionsPageContent() {
                                       {group.name}
                                     </Badge>
                                   </Link>
+                                )}
+                                {transaction.paybackForId && (
+                                  <Badge variant="secondary">Payback</Badge>
                                 )}
                                 {transaction.shared && (
                                   <Badge variant="secondary">

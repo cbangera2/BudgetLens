@@ -1,5 +1,5 @@
 import type { Transaction } from "@/domain/models"
-import { cashFlowKind } from "@/domain/spending"
+import { cashFlowKind, spendingAmountMinor } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 
 export interface CashFlowTotals {
@@ -45,7 +45,7 @@ function addTo(totals: CashFlowTotals, transaction: Transaction) {
       totals.incomeMinor += amount
       break
     case "expense":
-      totals.spentMinor += Math.abs(amount)
+      totals.spentMinor += spendingAmountMinor(transaction)
       break
     case "invested":
       totals.investedMinor -= amount

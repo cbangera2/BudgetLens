@@ -36,7 +36,7 @@ test("split a transaction two ways, category totals follow parts, unsplit restor
   const parentUrl = page.url()
 
   // Split into Groceries 60 + Household 40.
-  await activateButton(page.getByRole("button", { name: "Split", exact: true }))
+  await activateButton(page.getByRole("button", { name: "Split by category", exact: true }))
   const splitDialog = page.getByRole("dialog", { name: `Split ${description}` })
   await expect(splitDialog).toBeVisible()
   await splitDialog.getByLabel("Category for part 1").fill("Groceries")
@@ -79,7 +79,7 @@ test("split a transaction two ways, category totals follow parts, unsplit restor
   await page.getByRole("link", { name: childGroceries, exact: true }).press("Enter")
   await expect(page).toHaveURL(/\/transactions\/.+/)
   await expect(page.getByRole("button", { name: "Edit", exact: true })).toBeDisabled()
-  await expect(page.getByRole("button", { name: "Split", exact: true })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Split by category", exact: true })).toHaveCount(0)
   await activateButton(page.getByRole("button", { name: "Delete", exact: true }))
   const blockedDelete = page.getByRole("alertdialog", { name: "Delete transaction?" })
   await expect(blockedDelete).toBeVisible()

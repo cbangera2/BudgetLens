@@ -45,7 +45,7 @@ function sortedMembers(transactions: readonly Transaction[]): string[] {
 }
 
 function isSharedExpenseCandidate(transaction: Transaction): boolean {
-  if (!transaction.shared) return false
+  if (!transaction.shared || transaction.paybackForId) return false
   if (transaction.shareCount < 2) return false
   const gross = normalizeTransactionAmountMinor(
     transaction.amountMinor,
@@ -80,7 +80,9 @@ export function computeSettlementBalances(
       transaction.transactionType,
     )
     const share = effectiveTransactionAmountMinor(gross, true, transaction.shareCount)
-    const payerDelta = share - gross
+    // What was already paid back is no longer owed.
+    const owed = share - gross
+    const payerDelta = owed > 0 ? Math.max(0, owed - (transaction.paidBackMinor ?? 0)) : owed
     if (payerDelta === 0) continue
 
     totals.set(payer, (totals.get(payer) ?? 0) + payerDelta)
