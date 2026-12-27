@@ -1,8 +1,7 @@
 import { Card } from "@/components/ui/card"
 import { ActionMenu, MenuCheckboxItem } from "@/components/ui/menu"
 import type { Transaction } from "@/domain/models"
-import { cashFlowKind } from "@/domain/spending"
-import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
+import { cashFlowKind, incomeAmountMinor, spendingAmountMinor } from "@/domain/spending"
 import { cn } from "@/lib/cn"
 import { usePreference, writePreference } from "@/lib/preference"
 
@@ -65,11 +64,8 @@ function compute(rows: readonly Transaction[]): Record<MetricId, Metric & { raw:
   const average =
     counted.length === 0
       ? 0
-      : counted.reduce(
-          (sum, row) =>
-            sum + Math.abs(normalizeTransactionAmountMinor(row.amountMinor, row.transactionType)),
-          0,
-        ) / counted.length
+      : counted.reduce((sum, row) => sum + spendingAmountMinor(row) + incomeAmountMinor(row), 0) /
+        counted.length
   const merchants = new Set(rows.map((row) => row.description)).size
   return {
     income: { ...money(totals.incomeMinor), tone: "text-positive" },

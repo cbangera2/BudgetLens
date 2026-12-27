@@ -43,6 +43,9 @@ export function groupContributionMinor(transaction: Transaction): number {
     transaction.amountMinor,
     transaction.transactionType,
   )
+  // Money paid back already came off its purchase.
+  if (transaction.paybackForId) return 0
+  if (transaction.paidBackMinor) return Math.min(0, normalized + transaction.paidBackMinor)
   return effectiveTransactionAmountMinor(normalized, transaction.shared, transaction.shareCount)
 }
 
@@ -84,7 +87,7 @@ export function calculateGroupSummary(
   const byCategoryMap = new Map<string, number>()
   const dailySpend = new Map<string, number>()
 
-  const counted = members.filter(countsInTotals)
+  const counted = members.filter((member) => countsInTotals(member) && !member.paybackForId)
   for (const member of counted) {
     const raw = normalizeTransactionAmountMinor(member.amountMinor, member.transactionType)
     const effective = groupContributionMinor(member)

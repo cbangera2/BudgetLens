@@ -13,6 +13,7 @@ import type {
   WealthSnapshot,
 } from "@/domain/models"
 import { DEFAULT_SHARE_COUNT } from "@/domain/models"
+import { withPaybacks } from "@/domain/paybacks"
 import type { BudgetLensRepositories, TransactionGroupInput } from "@/domain/repositories"
 
 function identifier(): string {
@@ -107,6 +108,7 @@ function mergeTransactionChanges(
     notes: "notes" in changes ? (changes.notes ?? null) : existing.notes,
     ...("excluded" in changes ? { excluded: Boolean(changes.excluded) } : {}),
     ...("reimbursementId" in changes ? { reimbursementId: changes.reimbursementId ?? null } : {}),
+    ...("paybackForId" in changes ? { paybackForId: changes.paybackForId ?? null } : {}),
     ...normalizeGroupFields({
       groupId: "groupId" in changes ? (changes.groupId ?? null) : existing.groupId,
       shared: "shared" in changes ? (changes.shared ?? false) : existing.shared,
@@ -121,13 +123,14 @@ export function createRepositories(db: BudgetLensDatabase): BudgetLensRepositori
   return {
     transactions: {
       async list(filters = {}) {
-        const rows = await db.transactions.toArray()
+        // Before filtering: a payback may fall outside the dates asked for.
+        const rows = withPaybacks(await db.transactions.toArray())
         return rows
           .filter((transaction) => matchesTransaction(transaction, filters))
           .toSorted((left, right) => right.date.localeCompare(left.date))
       },
       async get(id) {
-        return db.transactions.get(id)
+        return withPaybacks(await db.transactions.toArray()).find((row) => row.id === id)
       },
       async add(draft) {
         const timestamp = new Date().toISOString()
@@ -305,9 +308,10 @@ export function createRepositories(db: BudgetLensDatabase): BudgetLensRepositori
         })
       },
       async members(id) {
-        return (await db.transactions.where("groupId").equals(id).toArray()).toSorted(
-          (left, right) => right.date.localeCompare(left.date),
-        )
+        const rows = withPaybacks(await db.transactions.toArray())
+        return rows
+          .filter((row) => row.groupId === id)
+          .toSorted((left, right) => right.date.localeCompare(left.date))
       },
       async clear() {
         await db.transactionGroups.clear()

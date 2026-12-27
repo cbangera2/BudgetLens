@@ -82,6 +82,9 @@ export function TotalsCard({
         </label>
         <div className="grid gap-2 border-t pt-4">
           <p className="font-medium">{REIMBURSEMENT_LABEL}</p>
+          <p className="text-muted-foreground">
+            For an expense your employer paid back in full. Both sides leave your totals.
+          </p>
           {link ? (
             <div className="flex flex-wrap items-center justify-between gap-2">
               {counterpart ? (

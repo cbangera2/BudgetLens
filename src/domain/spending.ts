@@ -12,6 +12,8 @@ type CashFlowInput = Pick<Transaction, "amountMinor" | "transactionType" | "cate
   id?: string
   excluded?: boolean | undefined
   labels?: readonly string[] | undefined
+  paybackForId?: string | null | undefined
+  paidBackMinor?: number | undefined
 }
 
 let confirmedTransferIds: ReadonlySet<string> = new Set()
@@ -34,6 +36,8 @@ const INVESTMENT_CATEGORIES = new Set(["investment", "investments"])
 
 export function cashFlowKind(transaction: CashFlowInput): CashFlowKind {
   if (!countsInTotals(transaction)) return "excluded"
+  // Your own money coming back is neither income nor spending.
+  if (transaction.paybackForId) return "transfer"
   if (transaction.id && confirmedTransferIds.has(transaction.id)) return "transfer"
   const category = transaction.category?.trim().toLocaleLowerCase() ?? ""
   if (TRANSFER_CATEGORIES.has(category)) return "transfer"
@@ -56,12 +60,13 @@ export function countsInTotals(transaction: {
   return !transaction.excluded && !transaction.labels?.includes(SPLIT_PARENT_LABEL)
 }
 
-/** Positive amount spent, or 0 for income, transfers, and investments. */
+/** Positive amount you spent, or 0 for income, transfers, and investments. */
 export function spendingAmountMinor(transaction: CashFlowInput): number {
   if (cashFlowKind(transaction) !== "expense") return 0
-  return Math.abs(
+  const paid = Math.abs(
     normalizeTransactionAmountMinor(transaction.amountMinor, transaction.transactionType),
   )
+  return Math.max(0, paid - (transaction.paidBackMinor ?? 0))
 }
 
 /** Positive amount earned, or 0 for spending, transfers, and investments. */

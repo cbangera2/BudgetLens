@@ -38,7 +38,8 @@ export async function createBackup(
     format: "budgetlens-backup",
     version: BACKUP_VERSION,
     exportedAt,
-    transactions,
+    // What was paid back is worked out again on read.
+    transactions: transactions.map(({ paidBackMinor: _derived, ...row }) => row),
     wealth,
     wealthBreakdown,
     wealthAccounts,
@@ -88,6 +89,7 @@ const backupTransactionSchema = z.object({
   shareCount: z.number().int(),
   excluded: z.boolean().optional(),
   reimbursementId: nullableString.optional(),
+  paybackForId: nullableString.optional(),
   importBatchId: z.string().min(1),
   fingerprint: z.string().min(1),
   createdAt: z.string().min(1),
