@@ -9,6 +9,7 @@ import {
 
 import { AppShell } from "@/app/app-shell"
 import { NotFoundPage } from "@/app/not-found"
+import { DEFAULT_IMPORT_LIMITS } from "@/features/imports/types"
 import { SETTINGS_SECTION_IDS, type SettingsSection } from "@/features/settings/sections"
 import { isNativeCapacitorSync } from "@/lib/isNative"
 import { isTauriSync } from "@/lib/isTauri"
@@ -82,6 +83,11 @@ const routes = [
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/imports",
+    // `?from=<link>` (repeatable) offers those files for import.
+    validateSearch: (search: Record<string, unknown>): { from?: string[] } => {
+      const from = [search["from"]].flat().filter((link) => typeof link === "string")
+      return from.length > 0 ? { from: from.slice(0, DEFAULT_IMPORT_LIMITS.maxFiles) } : {}
+    },
     component: lazyRouteComponent(() => import("@/routes/imports"), "ImportsPage"),
   }),
   createRoute({
