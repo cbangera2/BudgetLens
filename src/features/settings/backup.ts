@@ -260,9 +260,10 @@ function financeTables(db: BudgetLensDatabase) {
   ]
 }
 
-/** The stored rows as one string, to tell whether anything has been written since. */
+/** The stored rows and settings as one string, to tell whether anything has changed since. */
 export async function tableStamp(db: BudgetLensDatabase): Promise<string> {
-  return JSON.stringify(await Promise.all(financeTables(db).map((table) => table.toArray())))
+  const tables = await Promise.all(financeTables(db).map((table) => table.toArray()))
+  return JSON.stringify([tables, readUserSettings()])
 }
 
 export class ChangedMeanwhileError extends Error {}

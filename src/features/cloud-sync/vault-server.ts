@@ -4,6 +4,7 @@
 export const MAX_BLOB_BYTES = 20 * 1024 * 1024
 // Durable Object storage caps a value at 2 MB.
 const CHUNK_BYTES = 1024 * 1024
+const MAX_RECORDS = 200
 export const REVISION_HEADER = "x-vault-revision"
 
 export interface VaultStorage {
@@ -89,7 +90,8 @@ export async function handleVault(
     const vaults = await storage.list({ prefix: "meta:" })
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Only VaultMeta is put here.
     const held = [...vaults.values()].filter((entry) => !(entry as VaultMeta).deleted)
-    if (held.length >= maxVaults) return reply(429)
+    // Deleted records are kept, so their number needs a ceiling too.
+    if (held.length >= maxVaults || (!current && vaults.size >= MAX_RECORDS)) return reply(429)
   }
 
   const chunks = Math.ceil(body.byteLength / CHUNK_BYTES)
