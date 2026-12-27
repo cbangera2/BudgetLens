@@ -1,3 +1,5 @@
+import Dexie from "dexie"
+
 import { database, type BudgetLensDatabase } from "@/db/database"
 import type { Transaction } from "@/domain/models"
 
@@ -11,18 +13,23 @@ function sameRow(left: Transaction, right: Transaction): boolean {
   )
 }
 
+type Plans = readonly PaycheckPlan[]
+
 /**
  * Brings the added rows in line with the plans. Rows of a plan that is not in
  * the list are left alone: during a restore or sync the rows can arrive before
  * the plans do. `removePlanRows` deletes them when the user removes a plan.
  */
 export async function reconcilePaychecks(
-  plans: readonly PaycheckPlan[],
+  /** A function is read once the rows are in hand, so a plan just removed is not used. */
+  source: Plans | (() => Plans),
   db: BudgetLensDatabase = database,
 ): Promise<void> {
-  if (plans.length === 0) return
   await db.transaction("rw", db.transactions, async () => {
+    // Read first: it only returns once earlier writers are done, so the plans are current.
     const all = await db.transactions.toArray()
+    const plans = typeof source === "function" ? source() : source
+    if (plans.length === 0) return
     const wanted = new Map(contributionRows(plans, all).map((row) => [row.id, row]))
     const stale: string[] = []
     for (const row of all) {
@@ -46,9 +53,15 @@ export async function reconcilePaychecks(
   })
 }
 
-export async function removePlanRows(
+/** Deletes a plan's rows and then the plan, so neither can be left without the other. */
+export async function removePlan(
   planId: string,
+  forget: () => void,
   db: BudgetLensDatabase = database,
 ): Promise<void> {
-  await db.transactions.where("id").startsWith(rowPrefix(planId)).delete()
+  await db.transaction("rw", db.transactions, async () => {
+    await db.transactions.where("id").startsWith(rowPrefix(planId)).delete()
+    // Still holding the table, so nothing can add the rows back in between.
+    Dexie.ignoreTransaction(forget)
+  })
 }

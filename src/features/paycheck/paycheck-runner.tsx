@@ -13,7 +13,7 @@ export function PaycheckRunner() {
     let queue = Promise.resolve()
     const run = () => {
       queue = queue
-        .then(() => reconcilePaychecks(readPlans()))
+        .then(() => reconcilePaychecks(readPlans))
         .catch((error: unknown) => console.error("Paycheck contributions failed", error))
     }
     const subscription = liveQuery(() => database.transactions.toArray()).subscribe(run)

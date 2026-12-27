@@ -5,7 +5,7 @@ import { createRepositories } from "@/db/repositories"
 import { summarizeTransactions } from "@/features/transactions/summary"
 
 import { PAYCHECK_BATCH_ID, type PaycheckPlan } from "./model"
-import { reconcilePaychecks, removePlanRows } from "./reconcile"
+import { reconcilePaychecks, removePlan } from "./reconcile"
 
 const PLAN: PaycheckPlan = {
   id: "plan-1",
@@ -124,7 +124,11 @@ describe("paycheck contributions", () => {
     await reconcilePaychecks([{ ...PLAN, id: "other", paycheck: "nobody" }], db)
     expect(await invested()).toBe(150_000)
 
-    await removePlanRows(PLAN.id, db)
+    let plans = [PLAN]
+    await Promise.all([
+      removePlan(PLAN.id, () => (plans = []), db),
+      reconcilePaychecks(() => plans, db),
+    ])
     await expect(added()).resolves.toEqual([])
   })
 })

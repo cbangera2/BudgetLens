@@ -70,6 +70,9 @@ test("a second device receives the first one's data with the sync code", async (
   await second.getByLabel(/Enter its code/).fill(code)
   await second.getByRole("button", { name: "Connect" }).click()
   await expect(second.getByText(/Last synced/)).toBeVisible()
-  await second.goto("/transactions")
-  await expect(second.getByText("Synced Coffee Shop").first()).toBeVisible()
+  // The new settings arrive with a reload, which can interrupt a navigation.
+  await expect(async () => {
+    await second.goto("/transactions")
+    await expect(second.getByText("Synced Coffee Shop").first()).toBeVisible()
+  }).toPass()
 })

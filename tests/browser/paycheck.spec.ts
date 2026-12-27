@@ -30,7 +30,10 @@ test("a plan adds contributions for imported paychecks and removes them again", 
   await expect(page.getByText("Showing 8 of 8 matching transactions.")).toBeVisible()
 
   await page.goto("/settings?section=paycheck")
-  await page.getByRole("button", { name: "Delete 401k · acme payroll" }).click()
+  const remove = page.getByRole("button", { name: "Delete 401k · acme payroll" })
+  await remove.click()
+  // Gone from the list once the plan and its rows are.
+  await expect(remove).toHaveCount(0)
   await page.goto("/transactions")
   await expect(page.getByText("Showing 2 of 2 matching transactions.")).toBeVisible()
 })

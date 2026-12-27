@@ -14,9 +14,10 @@ import {
   parsePlans,
   PAYCHECK_PLANS_KEY,
   type PaycheckPlan,
+  readPlans,
   writePlans,
 } from "./model"
-import { removePlanRows } from "./reconcile"
+import { removePlan } from "./reconcile"
 
 const EMPTY = {
   name: "401k",
@@ -114,8 +115,7 @@ export function PaycheckSettings() {
   }
 
   async function remove(plan: PaycheckPlan) {
-    writePlans(plans.filter((entry) => entry.id !== plan.id))
-    await removePlanRows(plan.id)
+    await removePlan(plan.id, () => writePlans(readPlans().filter((entry) => entry.id !== plan.id)))
     if (editing === plan.id) reset()
   }
 
