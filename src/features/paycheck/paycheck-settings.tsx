@@ -196,9 +196,10 @@ export function PaycheckSettings() {
             </div>
           ))}
           <p className="text-xs text-muted-foreground sm:col-span-2">
-            Start after any entries you added by hand, so nothing counts twice. Plans with the same
-            name share the yearly limit. Deleting a plan removes the entries it added; to keep them,
-            set the date it stops instead.
+            Start after any entries you added by hand, so nothing counts twice. For a raise or a new
+            job, set the date this plan stops and add another; plans with the same name share the
+            yearly limit. To leave one paycheck out, exclude its entries. Deleting a plan removes
+            everything it added.
           </p>
           {error ? (
             <p role="alert" className="text-sm text-destructive sm:col-span-2">

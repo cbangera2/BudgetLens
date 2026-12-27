@@ -105,6 +105,18 @@ describe("paycheck contributions", () => {
     ])
   })
 
+  it("puts an edited date back and then stops writing", async () => {
+    await pay("2026-01-02")
+    await reconcilePaychecks([PLAN], db)
+    const id = "paycheck:plan-1:2026-01-02:own"
+    await db.transactions.update(id, { date: "2026-03-09" })
+    await reconcilePaychecks([PLAN], db)
+    const fixed = await db.transactions.get(id)
+    expect(fixed?.date).toBe("2026-01-02")
+    await reconcilePaychecks([PLAN], db)
+    await expect(db.transactions.get(id)).resolves.toEqual(fixed)
+  })
+
   it("leaves rows alone until their plan is removed", async () => {
     await pay("2026-01-02")
     await reconcilePaychecks([PLAN], db)

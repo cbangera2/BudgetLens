@@ -35,6 +35,7 @@ export async function reconcilePaychecks(
       else
         wanted.set(row.id, {
           ...row,
+          date: next.date,
           description: next.description,
           amountMinor: next.amountMinor,
           updatedAt: new Date().toISOString(),
