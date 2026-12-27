@@ -262,14 +262,6 @@ function financeTables(db: BudgetLensDatabase) {
   ]
 }
 
-/** The stored rows and settings as one string, to tell whether anything has changed since. */
-export async function tableStamp(db: BudgetLensDatabase): Promise<string> {
-  const tables = await Promise.all(financeTables(db).map((table) => table.toArray()))
-  return JSON.stringify([tables, readUserSettings()])
-}
-
-export class ChangedMeanwhileError extends Error {}
-
 /**
  * Exact snapshot restore for v3 backups written by createBackup.
  *
@@ -282,8 +274,6 @@ export class ChangedMeanwhileError extends Error {}
 export async function restoreBackup(
   db: BudgetLensDatabase,
   backup: unknown,
-  /** A `tableStamp`; the restore is abandoned if the tables no longer match it. */
-  unchangedSince?: string,
 ): Promise<RestoreReceipt> {
   const data = parseBackupFile(backup)
 
@@ -291,10 +281,6 @@ export async function restoreBackup(
   if (data.receipts) await restoreReceiptImages(data.receipts)
 
   await db.transaction("rw", financeTables(db), async () => {
-    // Inside the transaction, so nothing can be written between the check and the clear.
-    if (unchangedSince !== undefined && (await tableStamp(db)) !== unchangedSince) {
-      throw new ChangedMeanwhileError()
-    }
     await Promise.all([
       db.transactions.clear(),
       db.wealth.clear(),

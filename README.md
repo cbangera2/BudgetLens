@@ -8,10 +8,6 @@ exports from [Credit Karma Extractor](https://github.com/cbangera2/CreditKarmaEx
 Financial data stays on your device. No account system, analytics, application server, or database
 service — imported files are never uploaded.
 
-The one exception is optional [sync between devices](workers/sync/README.md), off until you turn it
-on in Settings → Data & backup. It stores an end-to-end encrypted copy that only your sync code can
-open.
-
 ![BudgetLens overview with synthetic demo data: income, expenses and savings above a cash-flow diagram of income flowing into spending categories](docs/images/budgetlens-dashboard.jpg)
 
 _The screenshot contains invented demo data only._
