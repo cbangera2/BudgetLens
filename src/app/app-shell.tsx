@@ -10,6 +10,7 @@ import { useIsCoarsePointer } from "@/components/mobile/use-media-query"
 import { Button } from "@/components/ui/button"
 import { AssistantPanel } from "@/features/assistant/assistant-panel"
 import { ASSISTANT_OPEN_KEY } from "@/features/assistant/provider"
+import { CloudSyncRunner } from "@/features/cloud-sync/cloud-sync-runner"
 import { DemoBanner } from "@/features/demo/demo-banner"
 import { ensureDemoData } from "@/features/demo/demo-seed"
 import { ASSISTANT_OPEN_EVENT } from "@/features/palette/assistant-bridge"
@@ -143,6 +144,7 @@ export function AppShell() {
           </div>
         </header>
         <UpdateBanner />
+        <CloudSyncRunner />
         <DemoBanner />
         <div
           className={`mx-auto grid w-full max-w-(--shell-max) flex-1 content-start gap-8 px-4 pt-4 pb-24 transition-[grid-template-columns] sm:px-6 sm:pt-6 lg:gap-6 lg:py-6 ${

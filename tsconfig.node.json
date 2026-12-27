@@ -15,6 +15,7 @@
     "server/**/*.ts",
     "workers/**/*.ts",
     "src/features/assistant/demo-models.ts",
+    "src/features/cloud-sync/vault-server.ts",
     "src/features/assistant/relay-policy.ts"
   ]
 }
