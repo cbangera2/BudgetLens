@@ -17,6 +17,8 @@ interface VaultMeta {
   tokenHash: string
   revision: number
   chunks: number
+  /** Kept after deletion so a new copy cannot reuse a revision a device has seen. */
+  deleted?: boolean
 }
 
 async function hashToken(token: string): Promise<string> {
@@ -49,12 +51,13 @@ export async function handleVault(
   if (!token) return reply(401)
 
   const metaKey = `meta:${id}`
-  const meta = await storage.get<VaultMeta>(metaKey)
+  // Hash first: nothing may yield between reading the metadata and the chunks.
   const tokenHash = await hashToken(token)
+  const meta = await storage.get<VaultMeta>(metaKey)
   if (meta && meta.tokenHash !== tokenHash) return reply(403)
 
   if (request.method === "GET") {
-    if (!meta) return reply(404)
+    if (!meta || meta.deleted) return reply(404)
     if (url.searchParams.get("have") === String(meta.revision)) return reply(204, meta.revision)
     const parts = await Promise.all(
       chunkKeys(id, 0, meta.chunks).map((key) => storage.get<Uint8Array<ArrayBuffer>>(key)),
@@ -63,7 +66,10 @@ export async function handleVault(
   }
 
   if (request.method === "DELETE") {
-    if (meta) await storage.delete([metaKey, ...chunkKeys(id, 0, meta.chunks)])
+    if (meta && !meta.deleted) {
+      await storage.put({ [metaKey]: { ...meta, chunks: 0, deleted: true } satisfies VaultMeta })
+      await storage.delete(chunkKeys(id, 0, meta.chunks))
+    }
     return reply(204)
   }
 
@@ -76,8 +82,15 @@ export async function handleVault(
   const current = await storage.get<VaultMeta>(metaKey)
   if (current && current.tokenHash !== tokenHash) return reply(403)
   const revision = current?.revision ?? 0
-  if (request.headers.get("if-match") !== String(revision)) return reply(412, revision)
-  if (!current && (await storage.list({ prefix: "meta:" })).size >= maxVaults) return reply(429)
+  const absent = !current || current.deleted
+  const expected = absent ? 0 : revision
+  if (request.headers.get("if-match") !== String(expected)) return reply(412, expected)
+  if (absent) {
+    const vaults = await storage.list({ prefix: "meta:" })
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Only VaultMeta is put here.
+    const held = [...vaults.values()].filter((entry) => !(entry as VaultMeta).deleted)
+    if (held.length >= maxVaults) return reply(429)
+  }
 
   const chunks = Math.ceil(body.byteLength / CHUNK_BYTES)
   const entries: Record<string, unknown> = {

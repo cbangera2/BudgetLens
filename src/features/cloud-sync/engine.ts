@@ -25,8 +25,8 @@ export interface SyncDeps {
   fetch: (have: number) => Promise<Remote>
   /** The new revision, or null when the server had moved on. */
   push: (text: string, expected: number) => Promise<number | null>
-  /** Replace local data with the other device's. */
-  apply: (text: string) => Promise<void>
+  /** Replace local data with the other device's; false if it changed meanwhile. */
+  apply: (text: string) => Promise<boolean>
   hashOf: (text: string) => Promise<string>
 }
 
@@ -74,13 +74,14 @@ export async function syncOnce(
     return { kind: "idle", state: { revision: remote.revision, hash: local.hash } }
   }
   if (choice === "this-device") return push(remote.revision)
-  if (!choice && changed && local.hasData) return { kind: "conflict" }
+  // An emptied device that had synced before has changed too.
+  if (!choice && changed && (local.hasData || state.revision > 0)) return { kind: "conflict" }
 
   // Do not overwrite an edit made while the other copy was downloading.
-  if ((await deps.snapshot()).hash !== local.hash) return { kind: "retry" }
-  await deps.apply(remote.text)
+  if (!(await deps.apply(remote.text))) return { kind: "retry" }
+  // The fingerprint of what arrived, so anything typed since still gets sent.
   return {
     kind: "pulled",
-    state: { revision: remote.revision, hash: (await deps.snapshot()).hash },
+    state: { revision: remote.revision, hash: await deps.hashOf(remote.text) },
   }
 }

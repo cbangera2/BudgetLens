@@ -2,8 +2,9 @@ import { afterEach, describe, expect, it } from "vitest"
 
 import { BudgetLensDatabase } from "@/db/database"
 import { createRepositories } from "@/db/repositories"
+import { tableStamp } from "@/features/settings/backup"
 
-import { takeSnapshot } from "./snapshot"
+import { applySnapshot, takeSnapshot } from "./snapshot"
 
 const db = new BudgetLensDatabase(`snapshot-${crypto.randomUUID()}`)
 afterEach(async () => {
@@ -42,5 +43,18 @@ describe("what may be replaced without asking", () => {
     localStorage.setItem("budgetlens.paycheck-plans.v1", JSON.stringify([{ id: "p" }]))
     localStorage.setItem("budgetlens.transaction-rules.v1", JSON.stringify([{ id: "r" }]))
     await expect(hasData()).resolves.toBe(true)
+  })
+})
+
+describe("replacing local data", () => {
+  it("is abandoned when something was written since the snapshot", async () => {
+    const { text } = await takeSnapshot(createRepositories(db))
+    const seen = await tableStamp(db)
+    await db.budgets.add(budget)
+    await expect(applySnapshot(db, text, seen)).resolves.toBe(false)
+    await expect(db.budgets.count()).resolves.toBe(1)
+
+    await expect(applySnapshot(db, text, await tableStamp(db))).resolves.toBe(true)
+    await expect(db.budgets.count()).resolves.toBe(0)
   })
 })

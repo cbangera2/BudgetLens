@@ -41,6 +41,7 @@ async function device(code: string, server: typeof fetch, data = "") {
         push: client.push,
         apply: async (text) => {
           local.data = text
+          return true
         },
         hashOf: sha256,
       },
@@ -118,6 +119,31 @@ describe("two devices", () => {
     const second = await device(code, server, "mine")
     await expect(second.sync()).resolves.toBe("conflict")
     expect(second.local.data).toBe("mine")
+  })
+
+  it("asks when a synced device was emptied and the other changed", async () => {
+    const server = serverFor(memoryStorage())
+    const mac = await device(code, server, "one")
+    const phone = await device(code, server)
+    await mac.sync()
+    await phone.sync()
+    mac.local.data = "two"
+    await mac.sync()
+    phone.local.data = ""
+    await expect(phone.sync()).resolves.toBe("conflict")
+  })
+
+  it("never reuses a revision after the cloud copy is deleted", async () => {
+    const storage = memoryStorage()
+    const server = serverFor(storage, 1)
+    const mac = await device(code, server, "old")
+    await mac.sync()
+    await mac.client.remove()
+    const phone = await device(code, server, "new")
+    await expect(phone.sync()).resolves.toBe("pushed")
+    expect(phone.local.state.revision).toBe(2)
+    mac.local.data = "stale edit"
+    await expect(mac.sync()).resolves.toBe("conflict")
   })
 
   it("does not put a deleted cloud copy back", async () => {

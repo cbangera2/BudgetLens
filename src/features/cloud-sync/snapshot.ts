@@ -2,7 +2,7 @@ import type { BudgetLensDatabase } from "@/db/database"
 import type { BudgetLensRepositories } from "@/domain/repositories"
 import { clearDemoManifest, readDemoManifest } from "@/features/demo/demo-manifest"
 import { isDemoSourceName } from "@/features/demo/demo-templates"
-import { createBackup, restoreBackup } from "@/features/settings/backup"
+import { ChangedMeanwhileError, createBackup, restoreBackup } from "@/features/settings/backup"
 
 import { sha256 } from "./crypto"
 import type { Snapshot } from "./engine"
@@ -26,8 +26,11 @@ function rowKey(row: unknown): string {
   return typeof key === "string" ? key : ""
 }
 
+// Code-unit order, so devices in different languages agree.
+const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
+
 const byKey = (rows: unknown): unknown[] =>
-  Array.isArray(rows) ? rows.toSorted((a, b) => rowKey(a).localeCompare(rowKey(b))) : []
+  Array.isArray(rows) ? rows.toSorted((a, b) => compare(rowKey(a), rowKey(b))) : []
 
 /** The same data gives the same fingerprint, whatever order it was read in. */
 export async function fingerprint(text: string): Promise<string> {
@@ -51,7 +54,7 @@ export async function fingerprint(text: string): Promise<string> {
   return sha256(
     JSON.stringify([tables, kept], (_, value: unknown) =>
       isRecord(value)
-        ? Object.fromEntries(Object.entries(value).toSorted(([a], [b]) => a.localeCompare(b)))
+        ? Object.fromEntries(Object.entries(value).toSorted(([a], [b]) => compare(a, b)))
         : value,
     ),
   )
@@ -97,8 +100,19 @@ export async function takeSnapshot(repositories: BudgetLensRepositories): Promis
   }
 }
 
-export async function applySnapshot(db: BudgetLensDatabase, text: string): Promise<void> {
-  await restoreBackup(db, JSON.parse(text))
+/** Replaces local data, unless the tables no longer match `seen`. */
+export async function applySnapshot(
+  db: BudgetLensDatabase,
+  text: string,
+  seen?: string,
+): Promise<boolean> {
+  try {
+    await restoreBackup(db, JSON.parse(text), seen)
+  } catch (error) {
+    if (error instanceof ChangedMeanwhileError) return false
+    throw error
+  }
   // Any sample rows are gone now, so nothing is left to clean up.
   clearDemoManifest()
+  return true
 }
