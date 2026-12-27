@@ -44,12 +44,14 @@ import {
   type ImportLimits,
   type ImportPreview,
 } from "@/features/imports/types"
+import { UrlImportField } from "@/features/imports/url-import-field"
 import { useTransactionRules } from "@/features/rules/store"
 import { syncEnabled } from "@/features/sync/preference"
 import { SyncCard } from "@/features/sync/sync-card"
 import { transactionsByImportBatchPath } from "@/features/transactions/links"
 import { importTrips } from "@/features/trips/store"
 import { parseTripFile, TRIP_FILE_FORMAT } from "@/features/trips/trip-file"
+import { isTauriSync } from "@/lib/isTauri"
 import { maskMoney } from "@/lib/money"
 
 function kindLabel(kind: ImportBatch["kind"]): string {
@@ -203,7 +205,9 @@ async function isTripFile(file: File): Promise<boolean> {
   }
 }
 
-export function ImportPage() {
+const NO_LINKS: readonly string[] = []
+
+export function ImportPage({ linkedUrls = NO_LINKS }: { linkedUrls?: readonly string[] }) {
   const inputId = useId()
   const demoPresent = useIsDemoData()
   const [preview, setPreview] = useState<ImportPreview | null>(null)
@@ -259,7 +263,12 @@ export function ImportPage() {
     }
   }
 
-  async function selectFiles(chosen: File[], policy = duplicatePolicy, effectiveRules = rules) {
+  async function selectFiles(
+    chosen: File[],
+    policy = duplicatePolicy,
+    effectiveRules = rules,
+    holdTrips = false,
+  ) {
     setPreview(null)
     setCollection(null)
     setCategoryOverrides({})
@@ -279,7 +288,12 @@ export function ImportPage() {
     const trips = await Promise.all(chosen.map(isTripFile))
     const files = chosen.filter((_, index) => !trips[index])
     setSelectedFiles(files)
-    if (files.length < chosen.length) {
+    if (files.length < chosen.length && holdTrips) {
+      setTripResult({
+        text: "This link includes a trip list, which saves right away. Press Load to save it.",
+        error: false,
+      })
+    } else if (files.length < chosen.length) {
       try {
         let added = 0
         let updated = 0
@@ -700,6 +714,15 @@ export function ImportPage() {
               total.
             </p>
           </div>
+          {isTauriSync() ? null : (
+            <UrlImportField
+              linked={linkedUrls}
+              disabled={busy}
+              onFiles={(files, automatic) =>
+                void selectFiles(files, duplicatePolicy, rules, automatic)
+              }
+            />
+          )}
           {importError ? (
             <div
               id={`${inputId}-error`}

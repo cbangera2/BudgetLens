@@ -25,7 +25,8 @@ export async function createBackup(
     imports,
     transactionGroups,
   ] = await Promise.all([
-    repositories.transactions.list(),
+    // As stored: the list view drops a link whose purchase is excluded or deleted for now.
+    repositories.transactions.listStored(),
     repositories.wealth.list(),
     repositories.wealthBreakdown.list(),
     repositories.wealthAccounts.list(),
@@ -38,7 +39,7 @@ export async function createBackup(
     format: "budgetlens-backup",
     version: BACKUP_VERSION,
     exportedAt,
-    transactions,
+    transactions: transactions.toSorted((left, right) => right.date.localeCompare(left.date)),
     wealth,
     wealthBreakdown,
     wealthAccounts,
@@ -88,6 +89,7 @@ const backupTransactionSchema = z.object({
   shareCount: z.number().int(),
   excluded: z.boolean().optional(),
   reimbursementId: nullableString.optional(),
+  paybackForId: nullableString.optional(),
   importBatchId: z.string().min(1),
   fingerprint: z.string().min(1),
   createdAt: z.string().min(1),

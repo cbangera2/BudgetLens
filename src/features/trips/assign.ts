@@ -9,7 +9,7 @@ import {
   type TransactionGroup,
   type TripDetails,
 } from "@/domain/models"
-import { cashFlowKind } from "@/domain/spending"
+import { cashFlowKind, spendingAmountMinor } from "@/domain/spending"
 import { normalizeTransactionAmountMinor } from "@/domain/transaction-amount"
 import { isSupersededSplitParent } from "@/features/splits/splits"
 import { detectSubscriptions, normalizeMerchant } from "@/features/subscriptions/detect"
@@ -79,6 +79,8 @@ function isReimbursed(transaction: Transaction): boolean {
 }
 
 function signedShare(transaction: Transaction): number {
+  // Linked paybacks say exactly what was yours, so they replace an even split.
+  if (transaction.paidBackMinor) return -spendingAmountMinor(transaction)
   return effectiveTransactionAmountMinor(
     normalizeTransactionAmountMinor(transaction.amountMinor, transaction.transactionType),
     transaction.shared,

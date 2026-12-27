@@ -31,7 +31,8 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (completedChoice === "import" && importRedirectArmed.current) {
       importRedirectArmed.current = false
-      void router.navigate({ to: "/imports" })
+      // Already there when a file link opened the app: navigating would drop the link.
+      if (!window.location.pathname.endsWith("/imports")) void router.navigate({ to: "/imports" })
     }
   }, [completedChoice])
 

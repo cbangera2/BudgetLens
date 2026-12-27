@@ -42,7 +42,9 @@ export function topMerchants(
       transaction.amountMinor,
       transaction.transactionType,
     )
-    const counted = measure === "income" ? amount : -amount
+    // What you were paid back is neither your spending nor your income.
+    if (transaction.paybackForId) continue
+    const counted = measure === "income" ? amount : -amount - (transaction.paidBackMinor ?? 0)
     if (counted <= 0) continue
     const merchant = transaction.description
     const total = totals.get(merchant) ?? { merchant, amountMinor: 0, count: 0 }

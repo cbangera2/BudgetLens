@@ -20,6 +20,7 @@ describe("BudgetLens backups", () => {
     const repositories: BudgetLensRepositories = {
       transactions: {
         list: async () => [buildTransaction()],
+        listStored: async () => [buildTransaction()],
         get: async () => buildTransaction(),
         add: async () => buildTransaction(),
         update: async () => buildTransaction(),
