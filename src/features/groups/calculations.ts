@@ -45,8 +45,16 @@ export function groupContributionMinor(transaction: Transaction): number {
   )
   // Money paid back already came off its purchase.
   if (transaction.paybackForId) return 0
-  if (transaction.paidBackMinor) return Math.min(0, normalized + transaction.paidBackMinor)
-  return effectiveTransactionAmountMinor(normalized, transaction.shared, transaction.shareCount)
+  const shared = effectiveTransactionAmountMinor(
+    normalized,
+    transaction.shared,
+    transaction.shareCount,
+  )
+  // Never more than your share, nor more than what nobody has paid back yet.
+  if (transaction.paidBackMinor) {
+    return Math.max(shared, Math.min(0, normalized + transaction.paidBackMinor))
+  }
+  return shared
 }
 
 function windowBounds(group: TransactionGroup, members: readonly Transaction[]) {

@@ -16,6 +16,8 @@ import type {
 
 export interface TransactionRepository {
   list(filters?: TransactionFilters): Promise<Transaction[]>
+  /** Every row exactly as saved, for backups. */
+  listStored(): Promise<Transaction[]>
   get(id: string): Promise<Transaction | undefined>
   add(draft: TransactionDraft): Promise<Transaction>
   update(id: string, draft: Partial<TransactionDraft>): Promise<Transaction>

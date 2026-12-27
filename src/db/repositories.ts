@@ -129,6 +129,9 @@ export function createRepositories(db: BudgetLensDatabase): BudgetLensRepositori
           .filter((transaction) => matchesTransaction(transaction, filters))
           .toSorted((left, right) => right.date.localeCompare(left.date))
       },
+      async listStored() {
+        return db.transactions.toArray()
+      },
       async get(id) {
         return withPaybacks(await db.transactions.toArray()).find((row) => row.id === id)
       },

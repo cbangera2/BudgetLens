@@ -67,6 +67,14 @@ describe("paybacks", () => {
     expect(linked.reduce((sum, row) => sum + groupContributionMinor(row), 0)).toBe(-6000)
   })
 
+  it("keeps the link in backups while the purchase is left out", async () => {
+    const { repositories, dinner, sam } = await setup()
+    await linkPaybacks(repositories, dinner.id, [sam.id])
+    await repositories.transactions.update(dinner.id, { excluded: true })
+    const backup = await createBackup(repositories)
+    expect(backup.transactions.find((row) => row.id === sam.id)?.paybackForId).toBe(dinner.id)
+  })
+
   it("counts the money as income again when its purchase is deleted, and relinks on undo", async () => {
     const { repositories, dinner, sam, totals } = await setup()
     await linkPaybacks(repositories, dinner.id, [sam.id])

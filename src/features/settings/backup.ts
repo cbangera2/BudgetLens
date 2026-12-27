@@ -25,7 +25,8 @@ export async function createBackup(
     imports,
     transactionGroups,
   ] = await Promise.all([
-    repositories.transactions.list(),
+    // As stored: the list view drops a link whose purchase is excluded or deleted for now.
+    repositories.transactions.listStored(),
     repositories.wealth.list(),
     repositories.wealthBreakdown.list(),
     repositories.wealthAccounts.list(),
@@ -38,8 +39,7 @@ export async function createBackup(
     format: "budgetlens-backup",
     version: BACKUP_VERSION,
     exportedAt,
-    // What was paid back is worked out again on read.
-    transactions: transactions.map(({ paidBackMinor: _derived, ...row }) => row),
+    transactions: transactions.toSorted((left, right) => right.date.localeCompare(left.date)),
     wealth,
     wealthBreakdown,
     wealthAccounts,

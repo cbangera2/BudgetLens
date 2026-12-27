@@ -427,17 +427,7 @@ export async function executeAssistantTool(
                   transaction.transactionType,
                 ) < 0,
             )
-            .reduce(
-              (sum, transaction) =>
-                sum +
-                Math.abs(
-                  normalizeTransactionAmountMinor(
-                    transaction.amountMinor,
-                    transaction.transactionType,
-                  ),
-                ),
-              0,
-            )
+            .reduce((sum, transaction) => sum + spendingAmountMinor(transaction), 0)
           return {
             category: goal.category,
             period: goal.period,
