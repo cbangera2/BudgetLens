@@ -13,6 +13,7 @@ import { ASSISTANT_OPEN_KEY } from "@/features/assistant/provider"
 import { DemoBanner } from "@/features/demo/demo-banner"
 import { ensureDemoData } from "@/features/demo/demo-seed"
 import { ASSISTANT_OPEN_EVENT } from "@/features/palette/assistant-bridge"
+import { PaycheckRunner } from "@/features/paycheck/paycheck-runner"
 import { AppLockGate } from "@/features/security/app-lock-gate"
 import { UpdateBanner } from "@/features/updates/update-banner"
 import { useApplyDensity } from "@/lib/density"
@@ -143,6 +144,7 @@ export function AppShell() {
           </div>
         </header>
         <UpdateBanner />
+        <PaycheckRunner />
         <DemoBanner />
         <div
           className={`mx-auto grid w-full max-w-(--shell-max) flex-1 content-start gap-8 px-4 pt-4 pb-24 transition-[grid-template-columns] sm:px-6 sm:pt-6 lg:gap-6 lg:py-6 ${

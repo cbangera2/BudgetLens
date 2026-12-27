@@ -13,6 +13,7 @@ import { database } from "@/db/database"
 import { repositories } from "@/db/repositories"
 import { CategorySettings } from "@/features/categories/category-settings"
 import { NotificationsSettingsCard } from "@/features/notifications/notifications-toggle"
+import { PaycheckSettings } from "@/features/paycheck/paycheck-settings"
 import { readAppLockMode, writeAppLockMode, type AppLockMode } from "@/features/security/app-lock"
 import { AboutCard } from "@/features/settings/about-card"
 import { AppearanceSettings } from "@/features/settings/appearance-settings"
@@ -204,6 +205,7 @@ export function SettingsPage({ section = "appearance" }: { section?: SettingsSec
           {section === "appearance" && <AppearanceSettings />}
           {section === "categories" && <CategorySettings />}
           {section === "rules" && <RuleSettings />}
+          {section === "paycheck" && <PaycheckSettings />}
           {section === "profiles" && <ImportProfileSettings />}
           {section === "data" && (
             <>
