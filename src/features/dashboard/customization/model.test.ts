@@ -23,9 +23,26 @@ describe("dashboard customization model", () => {
     expect(normalized.order).toContain("netWorth")
   })
 
+  it("moves an untouched version 4 layout to the new arrangement, and keeps a changed one", () => {
+    const old = {
+      version: 4,
+      order:
+        "metrics safeToSpend transactions cashflow monthlyTrends categories categoryMonths calendar spendingPace categoryChanges topMerchants largestPurchases habits recurring trips forecast insights customCharts totals budgetGoals imports netWorth yearReview".split(
+          " ",
+        ),
+      hidden: ["forecast", "insights", "customCharts", "totals", "imports", "yearReview"],
+      removed: [],
+    }
+    expect(normalizeDashboardCustomization(old)).toEqual(defaultDashboardCustomization)
+
+    const changed = normalizeDashboardCustomization({ ...old, hidden: ["calendar"] })
+    expect(changed.order).toEqual(old.order)
+    expect(changed.hidden).toEqual(["calendar"])
+  })
+
   it("moves and drag-reorders modules without losing state", () => {
-    const moved = moveDashboardModule(defaultDashboardCustomization, "transactions", -1)
-    expect(moved.order.slice(0, 3)).toEqual(["metrics", "transactions", "safeToSpend"])
+    const moved = moveDashboardModule(defaultDashboardCustomization, "budgetGoals", -1)
+    expect(moved.order.slice(0, 3)).toEqual(["metrics", "budgetGoals", "safeToSpend"])
 
     const reordered = reorderDashboardModules(moved, "netWorth", "metrics")
     expect(reordered.order[0]).toBe("netWorth")

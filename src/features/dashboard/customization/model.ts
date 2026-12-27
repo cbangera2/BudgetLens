@@ -10,7 +10,7 @@ import {
 export const DASHBOARD_CUSTOMIZATION_STORAGE_KEY = "budgetlens.dashboard.customization.v2"
 
 export interface DashboardCustomization {
-  version: 4
+  version: 5
   order: DashboardModuleId[]
   hidden: DashboardModuleId[]
   removed: DashboardModuleId[]
@@ -26,7 +26,36 @@ const HIDDEN_BY_DEFAULT: readonly DashboardModuleId[] = [
   "totals",
   "imports",
   "yearReview",
+  "largestPurchases",
 ]
+
+// Version 4's default; a layout still matching it takes the new arrangement.
+const VERSION_4_ORDER = [
+  "metrics",
+  "safeToSpend",
+  "transactions",
+  "cashflow",
+  "monthlyTrends",
+  "categories",
+  "categoryMonths",
+  "calendar",
+  "spendingPace",
+  "categoryChanges",
+  "topMerchants",
+  "largestPurchases",
+  "habits",
+  "recurring",
+  "trips",
+  "forecast",
+  "insights",
+  "customCharts",
+  "totals",
+  "budgetGoals",
+  "imports",
+  "netWorth",
+  "yearReview",
+].join()
+const VERSION_4_HIDDEN = ["customCharts", "forecast", "imports", "insights", "totals", "yearReview"]
 
 // Hidden by default in version 3; a layout still matching it was never changed.
 const PREVIOUS_HIDDEN = [
@@ -55,7 +84,7 @@ const PREVIOUS_DEFAULT_ORDER = [
 ].join()
 
 export const defaultDashboardCustomization: DashboardCustomization = {
-  version: 4,
+  version: 5,
   order: [...DASHBOARD_MODULE_IDS],
   hidden: [...HIDDEN_BY_DEFAULT],
   removed: [],
@@ -89,6 +118,15 @@ export function normalizeDashboardCustomization(value: unknown): DashboardCustom
   ) {
     return defaultDashboardCustomization
   }
+  if (
+    candidate.version === 4 &&
+    !candidate.removed?.length &&
+    !candidate.spans &&
+    candidate.order?.join() === VERSION_4_ORDER &&
+    candidate.hidden?.toSorted().join() === VERSION_4_HIDDEN.join()
+  ) {
+    return defaultDashboardCustomization
+  }
   const removed = uniqueModuleIds(candidate.removed)
   const ordered = uniqueModuleIds(candidate.order).filter((id) => !removed.includes(id))
   const order = [
@@ -119,7 +157,7 @@ export function normalizeDashboardCustomization(value: unknown): DashboardCustom
     ),
   )
   return {
-    version: 4,
+    version: 5,
     order,
     hidden,
     removed,
