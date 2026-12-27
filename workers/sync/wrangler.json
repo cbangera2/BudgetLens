@@ -1,0 +1,14 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/configuration-schema.json",
+  "name": "budgetlens-sync",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+  "durable_objects": {
+    "bindings": [{ "name": "VAULTS", "class_name": "Vaults" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Vaults"] }],
+  "vars": {
+    "ALLOWED_ORIGINS": "https://budgetlens.cbangera.com,http://localhost:*,tauri://localhost,http://tauri.localhost,capacitor://localhost,https://localhost",
+    "MAX_VAULTS": "3"
+  }
+}
