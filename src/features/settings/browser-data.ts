@@ -25,6 +25,7 @@ import { notifyPreferencesChanged } from "@/lib/preference"
 /** localStorage entries that hold choices the user made about their finances. */
 export const BACKED_UP_SETTING_KEYS = [
   "budgetlens.transaction-rules.v1",
+  "budgetlens.paycheck-plans.v1",
   "budgetlens.savedViews.v1",
   "budgetlens.net-worth-goal.v1",
   "budgetlens.transfers.v1",

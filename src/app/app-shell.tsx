@@ -14,6 +14,7 @@ import { CloudSyncRunner } from "@/features/cloud-sync/cloud-sync-runner"
 import { DemoBanner } from "@/features/demo/demo-banner"
 import { ensureDemoData } from "@/features/demo/demo-seed"
 import { ASSISTANT_OPEN_EVENT } from "@/features/palette/assistant-bridge"
+import { PaycheckRunner } from "@/features/paycheck/paycheck-runner"
 import { AppLockGate } from "@/features/security/app-lock-gate"
 import { UpdateBanner } from "@/features/updates/update-banner"
 import { useApplyDensity } from "@/lib/density"
@@ -144,6 +145,7 @@ export function AppShell() {
           </div>
         </header>
         <UpdateBanner />
+        <PaycheckRunner />
         <CloudSyncRunner />
         <DemoBanner />
         <div

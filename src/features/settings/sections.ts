@@ -2,6 +2,7 @@ export const SETTINGS_SECTIONS = [
   ["appearance", "Appearance"],
   ["categories", "Categories"],
   ["rules", "Rules"],
+  ["paycheck", "Paycheck"],
   ["profiles", "Import profiles"],
   ["data", "Data & backup"],
   ["advanced", "Advanced"],
