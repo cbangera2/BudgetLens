@@ -20,7 +20,7 @@ From the repository on the Mac:
 
 ```bash
 pnpm install
-pnpm self-hosted:install --owner <your tailscale login> --host <mac>.<tailnet>.ts.net
+pnpm self-hosted:install --owner <your tailscale login> --host <mac>.<tailnet>.ts.net:8444
 ```
 
 This creates `~/Library/Application Support/BudgetLens-Server`, builds the app into it and prints
@@ -34,10 +34,12 @@ Without `--launch-agent`, start the server yourself and leave it running:
 node server/self-hosted/main.ts serve --data "$HOME/Library/Application Support/BudgetLens-Server"
 ```
 
-Then publish it on your tailnet (tailnet only; do not use `tailscale funnel`):
+Then publish it on your tailnet (tailnet only; do not use `tailscale funnel`). Run
+`tailscale serve status` first: serving on a port that is already listed replaces that entry. The
+commands here use port 8444, which must match the port given to `--host`:
 
 ```bash
-tailscale serve --bg "unix:$HOME/Library/Application Support/BudgetLens-Server/budgetlens.sock"
+tailscale serve --bg --https=8444 "unix:$HOME/Library/Application Support/BudgetLens-Server/budgetlens.sock"
 ```
 
 The server listens only on a Unix socket that only your user can open (`0600`). If your Tailscale
@@ -45,7 +47,7 @@ client cannot open the socket (the Mac App Store build is sandboxed), use a loop
 
 ```bash
 node server/self-hosted/main.ts serve --data "$HOME/Library/Application Support/BudgetLens-Server" --tcp 127.0.0.1:8787
-tailscale serve --bg 8787
+tailscale serve --bg --https=8444 8787
 ```
 
 Other user accounts on the same Mac can then reach that port. Requests still need the right
@@ -53,7 +55,7 @@ host name, a Tailscale identity that matches `--owner`, and, for writes, the edi
 
 ## Make the Mac the editor
 
-1. On the Mac, open `https://<mac>.<tailnet>.ts.net`.
+1. On the Mac, open `https://<mac>.<tailnet>.ts.net:8444`.
 2. Go to **Settings → Server**, enter the claim code and choose **Make this device the editor**.
 3. To bring over what you already have in "This browser" mode at the same address, choose
    **Upload this browser's data**. Otherwise restore a JSON backup or start fresh.
@@ -123,5 +125,6 @@ node server/self-hosted/main.ts export --data <dir> --out backup.json   # Budget
 ## Turning it off
 
 Stop the server (`launchctl bootout gui/$(id -u)/com.budgetlens.server` if you used the launch
-agent) and run `tailscale serve reset` or remove just that serve entry. Opening the app anywhere
+agent) and remove its serve entry with `tailscale serve --https=8444 off` (`tailscale serve reset`
+would remove every entry). Opening the app anywhere
 else uses "This browser" mode as before; a browser that switches back restores its own data.

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Install the BudgetLens self-hosted server on this Mac.
 #
-#   sh scripts/self-hosted/install.sh --owner <tailscale login> --host <machine>.<tailnet>.ts.net \
+#   sh scripts/self-hosted/install.sh --owner <tailscale login> --host <machine>.<tailnet>.ts.net[:port] \
 #     [--data <dir>] [--launch-agent]
 #
 # It creates the data folder, builds the app into it and prints the claim code.
@@ -87,15 +87,22 @@ else
   echo "     node \"$MAIN\" serve --data \"$DATA\""
 fi
 
+# A host with a port gets its own HTTPS listener, leaving any other serve entry alone.
+case "$HOST" in
+  *:*) PORT=${HOST##*:} ;;
+  *) PORT=443 ;;
+esac
+
 cat <<NEXT
 
 Next steps
-- Expose it on your tailnet (HTTPS, tailnet only; never use funnel):
-    tailscale serve --bg "unix:$DATA/budgetlens.sock"
+- Expose it on your tailnet (HTTPS, tailnet only; never use funnel).
+  This replaces whatever "tailscale serve status" already lists on port $PORT:
+    tailscale serve --bg --https=$PORT "unix:$DATA/budgetlens.sock"
   If your Tailscale client cannot reach the socket, serve on loopback instead
   (any local user can then reach it; see docs/SELF_HOSTED.md):
     node "$MAIN" serve --data "$DATA" --tcp 127.0.0.1:8787
-    tailscale serve --bg 8787
+    tailscale serve --bg --https=$PORT 8787
 - Open https://$HOST on this Mac, go to Settings > Server and enter the claim
   code printed above (new code: node "$MAIN" claim-code --data "$DATA").
 - On the phone, open the same address and add it to the Home Screen.
