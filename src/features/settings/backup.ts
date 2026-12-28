@@ -2,6 +2,7 @@ import { z } from "zod"
 
 import type { BudgetLensDatabase } from "@/db/database"
 import type { BudgetLensRepositories } from "@/domain/repositories"
+import { withSyncGroup } from "@/features/self-hosted/capture"
 
 import {
   readReceiptImages,
@@ -53,6 +54,10 @@ export async function createBackup(
 }
 
 export async function clearAllData(repositories: BudgetLensRepositories) {
+  await withSyncGroup(() => clearTables(repositories))
+}
+
+async function clearTables(repositories: BudgetLensRepositories) {
   await Promise.all([
     repositories.transactions.clear(),
     repositories.wealth.clear(),
@@ -280,28 +285,31 @@ export async function restoreBackup(
   // Images first: they are addressed by content, so a failure here leaves the data as it was.
   if (data.receipts) await restoreReceiptImages(data.receipts)
 
-  await db.transaction("rw", financeTables(db), async () => {
-    await Promise.all([
-      db.transactions.clear(),
-      db.wealth.clear(),
-      db.wealthBreakdown.clear(),
-      db.wealthAccounts.clear(),
-      db.budgets.clear(),
-      db.imports.clear(),
-      db.transactionGroups.clear(),
-    ])
-    await Promise.all([
-      db.transactions.bulkPut(data.transactions),
-      db.wealth.bulkPut(data.wealth),
-      db.wealthBreakdown.bulkPut(data.wealthBreakdown),
-      db.wealthAccounts.bulkPut(data.wealthAccounts),
-      db.budgets.bulkPut(data.budgets),
-      db.imports.bulkPut(data.imports),
-      db.transactionGroups.bulkPut(data.transactionGroups),
-    ])
-  })
+  // One group: on a self-hosted viewer the rows and their settings appear together.
+  await withSyncGroup(async () => {
+    await db.transaction("rw", financeTables(db), async () => {
+      await Promise.all([
+        db.transactions.clear(),
+        db.wealth.clear(),
+        db.wealthBreakdown.clear(),
+        db.wealthAccounts.clear(),
+        db.budgets.clear(),
+        db.imports.clear(),
+        db.transactionGroups.clear(),
+      ])
+      await Promise.all([
+        db.transactions.bulkPut(data.transactions),
+        db.wealth.bulkPut(data.wealth),
+        db.wealthBreakdown.bulkPut(data.wealthBreakdown),
+        db.wealthAccounts.bulkPut(data.wealthAccounts),
+        db.budgets.bulkPut(data.budgets),
+        db.imports.bulkPut(data.imports),
+        db.transactionGroups.bulkPut(data.transactionGroups),
+      ])
+    })
 
-  if (data.settings) restoreUserSettings(data.settings)
+    if (data.settings) restoreUserSettings(data.settings)
+  })
 
   return {
     transactions: data.transactions.length,

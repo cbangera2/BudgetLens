@@ -10,6 +10,10 @@ import type {
   WealthBreakdownSnapshot,
   WealthSnapshot,
 } from "@/domain/models"
+import { captureMiddleware, installSettingsCapture } from "@/features/self-hosted/capture"
+import { isServerMode, SERVER_DATABASE_NAME } from "@/features/self-hosted/mode"
+
+import { FINANCE_STORES, SYNC_STORES } from "./schema"
 
 export const DATABASE_NAME = "budgetlens"
 export const DATABASE_SCHEMA_VERSION = 3
@@ -25,21 +29,12 @@ export class BudgetLensDatabase extends Dexie {
   budgets!: EntityTable<BudgetGoal, "id">
   transactionGroups!: EntityTable<TransactionGroup, "id">
 
-  constructor(name = DATABASE_NAME) {
+  constructor(name = DATABASE_NAME, options: { sync?: boolean } = {}) {
     super(name)
 
-    this.version(DATABASE_SCHEMA_VERSION).stores({
-      transactions:
-        "&id, date, fingerprint, importBatchId, category, transactionType, accountName, updatedAt, groupId",
-      wealth: "&id, &[series+date], series, date, fingerprint, importBatchId, createdAt",
-      wealthBreakdown:
-        "&id, &[segment+date], segment, section, date, fingerprint, importBatchId, createdAt",
-      wealthAccounts:
-        "&id, &[accountType+sourceLabel+date], accountType, sourceLabel, date, fingerprint, importBatchId, createdAt",
-      imports: "&id, sourceHash, importedAt, kind",
-      budgets: "&id, category, period, updatedAt",
-      transactionGroups: "&id, name, archived",
-    })
+    this.version(DATABASE_SCHEMA_VERSION).stores(
+      options.sync ? { ...FINANCE_STORES, ...SYNC_STORES } : FINANCE_STORES,
+    )
     this.version(CATEGORY_REFINEMENT_VERSION).upgrade(async (tx) => {
       await tx
         .table<Transaction>("transactions")
@@ -57,4 +52,13 @@ export class BudgetLensDatabase extends Dexie {
   }
 }
 
-export const database = new BudgetLensDatabase()
+function openAppDatabase(): BudgetLensDatabase {
+  if (!isServerMode()) return new BudgetLensDatabase()
+  // Server mode keeps its own copy, so browser-mode data at this origin is never touched.
+  const db = new BudgetLensDatabase(SERVER_DATABASE_NAME, { sync: true })
+  db.use(captureMiddleware())
+  installSettingsCapture(localStorage, db)
+  return db
+}
+
+export const database = openAppDatabase()
