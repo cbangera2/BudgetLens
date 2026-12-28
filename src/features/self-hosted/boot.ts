@@ -13,7 +13,15 @@ function boot(): void {
     return
   }
   const server = isServerMode()
-  switchStorageMode(storage, server ? "server" : "browser")
+  const switched = switchStorageMode(storage, server ? "server" : "browser")
+  // Server mode is off at this origin now: its offline shell must not linger.
+  if (switched && !server && "serviceWorker" in navigator) {
+    void navigator.serviceWorker.getRegistrations().then((registrations) => {
+      for (const registration of registrations) {
+        if (registration.active?.scriptURL.endsWith("/sw.js")) void registration.unregister()
+      }
+    })
+  }
   // Server mode never offers demo data: the copy belongs to the server.
   if (server && storage.getItem(ONBOARDING_KEY) === null) {
     storage.setItem(

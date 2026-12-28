@@ -22,8 +22,14 @@ export default defineConfig({
     // A real self-hosted server (production build, Unix socket, identity proxy)
     // with an editor and a viewer context. Runs once, on Chromium.
     {
+      name: "self-hosted-build",
+      testDir: "./tests/self-hosted",
+      testMatch: /build\.setup\.ts/,
+    },
+    {
       name: "self-hosted",
       testDir: "./tests/self-hosted",
+      dependencies: ["self-hosted-build"],
       timeout: 120_000,
       use: { ...devices["Desktop Chrome"] },
     },

@@ -68,6 +68,12 @@ Storage is local to the current browser profile or app install — clearing site
 keep a JSON backup somewhere private. Never commit real exports, credentials, backups, or
 screenshots with personal data.
 
+## Self-hosted mode (optional)
+
+Run a small server on your Mac so a phone can view the same data over Tailscale. The Mac stays
+the only device that edits; the phone keeps a read-only copy that works while the Mac sleeps.
+"This browser" remains the default everywhere else. See [docs/SELF_HOSTED.md](docs/SELF_HOSTED.md).
+
 ## Updating
 
 - **budgetlens.cbangera.com:** an open tab offers **Reload to update** after a new release.

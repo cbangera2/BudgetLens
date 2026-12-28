@@ -4,11 +4,11 @@
 // the client sends).
 
 import { type ChildProcess, execFileSync, spawn } from "node:child_process"
-import { existsSync, mkdtempSync, rmSync } from "node:fs"
+import { createReadStream, existsSync, mkdtempSync, rmSync, statSync } from "node:fs"
 import { createServer, request, type Server } from "node:http"
 import type { Socket } from "node:net"
 import { tmpdir } from "node:os"
-import { join, resolve } from "node:path"
+import { extname, join, normalize, resolve } from "node:path"
 
 const ROOT = resolve(import.meta.dirname, "../..")
 const MAIN = join(ROOT, "server/self-hosted/main.ts")
@@ -38,6 +38,8 @@ export class SelfHostedHarness {
   private server: ChildProcess | null = null
   private proxy: Server | null = null
   private readonly sockets = new Set<Socket>()
+  /** Cut the next full-copy download off half-way, like a dropped connection. */
+  failNextFullDownload = false
 
   constructor(port: number) {
     // Short path: Unix socket paths are limited to about 100 characters.
@@ -113,11 +115,21 @@ export class SelfHostedHarness {
         if (name.startsWith("tailscale-")) delete headers[name]
       }
       headers["tailscale-user-login"] = OWNER
+      const cut =
+        this.failNextFullDownload && /^\/api\/changes\?since=0(&|$)/.test(incoming.url ?? "")
+      if (cut) this.failNextFullDownload = false
       const upstream = request(
         { socketPath, path: incoming.url, method: incoming.method, headers },
         (response) => {
           outgoing.writeHead(response.statusCode ?? 502, response.headers)
-          response.pipe(outgoing)
+          if (!cut) {
+            response.pipe(outgoing)
+            return
+          }
+          response.once("data", (chunk: Buffer) => {
+            outgoing.write(chunk.subarray(0, Math.floor(chunk.length / 2)))
+            outgoing.socket?.destroy()
+          })
         },
       )
       upstream.on("error", () => {
@@ -141,6 +153,36 @@ export class SelfHostedHarness {
     this.proxy = null
     for (const socket of this.sockets) socket.destroy()
     await new Promise((done) => proxy.close(done))
+  }
+
+  /**
+   * The same origin serving the plain build, as a static site would: no
+   * server-mode marker, so the app runs in browser mode.
+   */
+  async startPlainSite(): Promise<void> {
+    const site = createServer((incoming, outgoing) => {
+      const path = normalize(decodeURIComponent(new URL(incoming.url ?? "/", "http://x").pathname))
+      let file = join(BUILD_DIR, path)
+      if (!file.startsWith(BUILD_DIR) || !existsSync(file) || !statSync(file).isFile()) {
+        file = join(BUILD_DIR, "index.html")
+      }
+      const types: Record<string, string> = {
+        ".html": "text/html",
+        ".js": "text/javascript",
+        ".css": "text/css",
+        ".json": "application/json",
+      }
+      outgoing.writeHead(200, {
+        "Content-Type": types[extname(file)] ?? "application/octet-stream",
+      })
+      createReadStream(file).pipe(outgoing)
+    })
+    site.on("connection", (socket) => {
+      this.sockets.add(socket)
+      socket.on("close", () => this.sockets.delete(socket))
+    })
+    this.proxy = site
+    await new Promise<void>((done) => site.listen(this.port, "127.0.0.1", done))
   }
 
   async stop(): Promise<void> {

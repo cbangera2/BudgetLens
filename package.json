@@ -19,6 +19,8 @@
     "lint": "oxlint --type-aware --report-unused-disable-directives src server/self-hosted vite.config.ts capacitor.config.ts playwright.config.ts",
     "typecheck": "tsc -b --pretty false",
     "self-hosted": "node server/self-hosted/main.ts",
+    "self-hosted:install": "sh scripts/self-hosted/install.sh",
+    "self-hosted:update": "node scripts/self-hosted/update.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
