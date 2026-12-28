@@ -11,6 +11,7 @@ import { PageHeader, PageLayout } from "@/components/ui/page-header"
 import { Select } from "@/components/ui/select"
 import { repositories } from "@/db/repositories"
 import { formatMoney } from "@/features/dashboard/format"
+import { useCanEdit } from "@/features/self-hosted/role"
 
 import { listTrips, importTrips } from "./store"
 import { summarizeTrips, tripOverview, type TripRollup, type TripSummary } from "./summary"
@@ -75,6 +76,7 @@ function RollupCard({ title, rows }: { title: string; rows: TripRollup[] }) {
 }
 
 export function TripsPageContent() {
+  const canEdit = useCanEdit()
   const data = useLiveQuery(() => Promise.all([repositories.transactions.list(), listTrips()]), [])
   const [adding, setAdding] = useState(false)
   const [year, setYear] = useState(ALL)
@@ -125,9 +127,11 @@ export function TripsPageContent() {
           </MenuItem>
         }
         primaryAction={
-          <Button onClick={() => setAdding(true)}>
-            <Plus className="size-4" aria-hidden="true" /> New trip
-          </Button>
+          canEdit ? (
+            <Button onClick={() => setAdding(true)}>
+              <Plus className="size-4" aria-hidden="true" /> New trip
+            </Button>
+          ) : null
         }
       />
       <input

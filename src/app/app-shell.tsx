@@ -15,6 +15,9 @@ import { ensureDemoData } from "@/features/demo/demo-seed"
 import { ASSISTANT_OPEN_EVENT } from "@/features/palette/assistant-bridge"
 import { PaycheckRunner } from "@/features/paycheck/paycheck-runner"
 import { AppLockGate } from "@/features/security/app-lock-gate"
+import { isServerMode } from "@/features/self-hosted/mode"
+import { useCanEdit } from "@/features/self-hosted/role"
+import { SelfHostedBanner } from "@/features/self-hosted/self-hosted-banner"
 import { UpdateBanner } from "@/features/updates/update-banner"
 import { useApplyDensity } from "@/lib/density"
 import { usePrivacy } from "@/lib/money"
@@ -48,6 +51,7 @@ export function AppShell() {
   const privacy = usePrivacy()
   useApplyDensity()
   const { preference } = useNavigationPreference()
+  const canEdit = useCanEdit()
 
   useEffect(() => {
     document.documentElement.dataset.privacy = privacy.hidden ? "on" : "off"
@@ -81,7 +85,8 @@ export function AppShell() {
   }, [assistantOpen])
 
   useEffect(() => {
-    void ensureDemoData()
+    // The server's copy is never seeded with demo data.
+    if (!isServerMode()) void ensureDemoData()
   }, [])
 
   // Command palette bridge: open the assistant (optionally with a preset
@@ -144,7 +149,9 @@ export function AppShell() {
           </div>
         </header>
         <UpdateBanner />
-        <PaycheckRunner />
+        <SelfHostedBanner />
+        {/* Background writers run only where edits are made. */}
+        {canEdit ? <PaycheckRunner /> : null}
         <DemoBanner />
         <div
           className={`mx-auto grid w-full max-w-(--shell-max) flex-1 content-start gap-8 px-4 pt-4 pb-24 transition-[grid-template-columns] sm:px-6 sm:pt-6 lg:gap-6 lg:py-6 ${

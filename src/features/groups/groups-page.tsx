@@ -12,6 +12,7 @@ import { repositories } from "@/db/repositories"
 import type { Transaction, TransactionGroup } from "@/domain/models"
 import type { TransactionGroupInput } from "@/domain/repositories"
 import { formatMoney } from "@/features/dashboard/format"
+import { useCanEdit } from "@/features/self-hosted/role"
 import { onlyActiveTransactions } from "@/features/splits/splits"
 import { notifyDeletedWithUndo, toastDeleteFailed } from "@/lib/undo-buffer"
 
@@ -19,6 +20,7 @@ import { calculateGroupSummary } from "./calculations"
 import { GroupEditorCard, groupColorHex } from "./group-form"
 
 export function GroupsPageContent() {
+  const canEdit = useCanEdit()
   const data = useLiveQuery(
     async () =>
       Promise.all([
@@ -77,9 +79,11 @@ export function GroupsPageContent() {
           ) : null
         }
         primaryAction={
-          <Button onClick={() => setEditing("new")}>
-            <Plus className="size-4" aria-hidden="true" /> New group
-          </Button>
+          canEdit ? (
+            <Button onClick={() => setEditing("new")}>
+              <Plus className="size-4" aria-hidden="true" /> New group
+            </Button>
+          ) : null
         }
       />
 
