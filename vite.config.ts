@@ -63,7 +63,11 @@ export default defineConfig(({ command }) => {
       },
     },
     test: {
-      include: ["src/**/*.{test,spec}.{ts,tsx}", "scripts/**/*.test.mjs"],
+      include: [
+        "src/**/*.{test,spec}.{ts,tsx}",
+        "scripts/**/*.test.mjs",
+        "server/self-hosted/**/*.test.ts",
+      ],
       environment: "jsdom",
       environmentOptions: {
         jsdom: { url: "http://localhost/" },
