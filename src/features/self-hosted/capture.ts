@@ -41,6 +41,16 @@ export const LOST_CHANGE_KEY = "budgetlens.selfhost.lost-change.v1"
 
 const SYNCED_TABLES = new Set<string>(FINANCE_TABLES)
 export const SYNCED_SETTING_KEYS: ReadonlySet<string> = new Set(BACKED_UP_SETTING_KEYS)
+/**
+ * Display choices a viewer may still change for itself (hide amounts on the
+ * phone, for example). They are never sent; the editor's next change to one of
+ * them wins again.
+ */
+export const VIEWER_LOCAL_KEYS: ReadonlySet<string> = new Set([
+  "budgetlens.privacy.v1",
+  "budgetlens.density.v1",
+  "budgetlens.color-theme.v1",
+])
 
 type Handling = "capture" | "block" | "pass"
 interface TransactionInfo {
@@ -250,7 +260,10 @@ function settingRecord(key: string, value: string | null): OutboxRecord {
   }
 }
 
-/** Run `fn` while the storage wrapper lets the sync engine write synced keys on a viewer. */
+/**
+ * Run `fn` while the sync engine writes the server's settings: allowed on a
+ * viewer, and not recorded on the editor.
+ */
 export function applyingServerSettings<T>(fn: () => T): T {
   applyingSettings += 1
   try {
@@ -290,26 +303,28 @@ export function installSettingsCapture(storage: Storage, db: Dexie): () => void 
   const clear = target.clear
   originalSetItem = setItem
 
-  const allowed = () => {
-    if (capturing() || applyingSettings > 0) return true
+  // The sync engine writing the server's values is not a change to send back.
+  const recording = () => capturing() && applyingSettings === 0
+  const allowed = (key: string) => {
+    if (capturing() || applyingSettings > 0 || VIEWER_LOCAL_KEYS.has(key)) return true
     notifyReadOnlyBlocked()
     return false
   }
 
   target.setItem = function (this: Storage, key: string, value: string) {
     if (this !== storage || !SYNCED_SETTING_KEYS.has(key)) return setItem.call(this, key, value)
-    if (!allowed()) return undefined
+    if (!allowed(key)) return undefined
     const before = storage.getItem(key)
     setItem.call(this, key, value)
-    if (capturing() && before !== value) appendRecords([settingRecord(key, value)])
+    if (recording() && before !== value) appendRecords([settingRecord(key, value)])
     return undefined
   }
   target.removeItem = function (this: Storage, key: string) {
     if (this !== storage || !SYNCED_SETTING_KEYS.has(key)) return removeItem.call(this, key)
-    if (!allowed()) return undefined
+    if (!allowed(key)) return undefined
     const before = storage.getItem(key)
     removeItem.call(this, key)
-    if (capturing() && before !== null) appendRecords([settingRecord(key, null)])
+    if (recording() && before !== null) appendRecords([settingRecord(key, null)])
     return undefined
   }
   target.clear = function (this: Storage) {
@@ -319,8 +334,8 @@ export function installSettingsCapture(storage: Storage, db: Dexie): () => void 
     for (const key of SYNCED_SETTING_KEYS) {
       const value = storage.getItem(key)
       if (value === null) continue
-      if (capturing()) removed.push(settingRecord(key, null))
-      else kept.set(key, value)
+      if (recording()) removed.push(settingRecord(key, null))
+      else if (!capturing() && applyingSettings === 0) kept.set(key, value)
     }
     clear.call(this)
     for (const [key, value] of kept) setItem.call(this, key, value)

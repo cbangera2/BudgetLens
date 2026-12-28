@@ -19,6 +19,14 @@ export default defineConfig({
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     { name: "mobile", use: { ...devices["iPhone 13"], browserName: "chromium" } },
+    // A real self-hosted server (production build, Unix socket, identity proxy)
+    // with an editor and a viewer context. Runs once, on Chromium.
+    {
+      name: "self-hosted",
+      testDir: "./tests/self-hosted",
+      timeout: 120_000,
+      use: { ...devices["Desktop Chrome"] },
+    },
     // Opt-in WebKit leg for local runs: `PLAYWRIGHT_WEBKIT=1 pnpm test:browser
     // --project=webkit`. Kept behind a flag (instead of always-on) because the
     // CI browser job installs only the Chromium binary; promoting this to a

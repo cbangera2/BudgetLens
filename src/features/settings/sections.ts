@@ -6,6 +6,8 @@ export const SETTINGS_SECTIONS = [
   ["profiles", "Import profiles"],
   ["data", "Data & backup"],
   ["advanced", "Advanced"],
+  // Shown only in self-hosted server mode.
+  ["server", "Server"],
   ["about", "About"],
 ] as const
 

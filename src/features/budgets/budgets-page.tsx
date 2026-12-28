@@ -18,6 +18,7 @@ import type { BudgetGoal } from "@/domain/models"
 import { CategoryName } from "@/features/categories/category-icon"
 import { calculateBudgetProgress } from "@/features/dashboard/calculations"
 import { formatMoney } from "@/features/dashboard/format"
+import { useCanEdit } from "@/features/self-hosted/role"
 import { onlyActiveTransactions } from "@/features/splits/splits"
 import { notifyDeletedWithUndo, toastDeleteFailed } from "@/lib/undo-buffer"
 
@@ -55,6 +56,7 @@ export function budgetValues(
 }
 
 export function BudgetsPageContent() {
+  const canEdit = useCanEdit()
   const data = useLiveQuery(
     async () => Promise.all([repositories.budgets.list(), repositories.transactions.list()]),
     [],
@@ -140,10 +142,12 @@ export function BudgetsPageContent() {
           </Button>
         }
         primaryAction={
-          <Button onClick={() => begin("new")}>
-            <Plus className="size-4" aria-hidden="true" />
-            <span className="sr-only sm:not-sr-only">Add goal</span>
-          </Button>
+          canEdit ? (
+            <Button onClick={() => begin("new")}>
+              <Plus className="size-4" aria-hidden="true" />
+              <span className="sr-only sm:not-sr-only">Add goal</span>
+            </Button>
+          ) : null
         }
       >
         <PeriodControl

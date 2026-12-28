@@ -164,7 +164,10 @@ release-writer` on the Mac clears the editor. If the old device ever comes
   Writes made before the database is open are queued in memory and written by
   the database's `ready` handler, before Dexie runs any queued transaction.
 - On a viewer, writes to synced keys are ignored (and a throttled toast says the
-  device only views); device-local keys still work.
+  device only views); device-local keys still work. Three display choices
+  (`privacy`, `density`, `color-theme`) stay changeable on a viewer, so the
+  phone can still hide amounts; they are never sent, and the editor's next
+  change to one of them wins again.
 - The receipt sidecar travels as its whole value, like every other key.
 
 ### Groups (multi-part operations)
@@ -179,9 +182,14 @@ group, so a viewer sees the old state or the restored state, never a mixture.
 
 ### Flush
 
-- One tab flushes at a time (Web Lock `budgetlens-sync-flush`); others wait.
+- One tab syncs at a time (Web Lock `budgetlens-sync`); others wait.
 - One batch in flight. A batch is every record with the same batch id, in
-  sequence order, sent as `{ id, epoch, baseRevision, ops }`.
+  sequence order, sent as `{ id, epoch, baseRevision, ops }`. A group runs
+  across several transactions while other tabs may keep writing, so its records
+  can interleave with other batches. The batch sent is therefore the oldest
+  batch widened to every batch whose records fall inside its sequence range;
+  this keeps the exact order of changes, still shows the group to viewers all
+  at once, and keeps the oldest batch's id so a retry sends the same id.
 - **Idempotent retries.** The server records applied batch ids. A batch id it
   has seen returns the stored result instead of applying again, so a lost
   response followed by a retry is safe. The id check comes before the revision

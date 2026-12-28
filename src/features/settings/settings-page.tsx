@@ -15,6 +15,9 @@ import { CategorySettings } from "@/features/categories/category-settings"
 import { NotificationsSettingsCard } from "@/features/notifications/notifications-toggle"
 import { PaycheckSettings } from "@/features/paycheck/paycheck-settings"
 import { readAppLockMode, writeAppLockMode, type AppLockMode } from "@/features/security/app-lock"
+import { isServerMode } from "@/features/self-hosted/mode"
+import { useCanEdit } from "@/features/self-hosted/role"
+import { downloadBackupWithNotice, ServerSettings } from "@/features/self-hosted/server-settings"
 import { AboutCard } from "@/features/settings/about-card"
 import { AppearanceSettings } from "@/features/settings/appearance-settings"
 import { readAutoBackupEnabled, writeAutoBackupEnabled } from "@/features/settings/auto-backup"
@@ -72,6 +75,8 @@ export function SettingsPage({ section = "appearance" }: { section?: SettingsSec
   const [restoreConfirmation, setRestoreConfirmation] = useState("")
   const [restoreError, setRestoreError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [serverMode] = useState(() => isServerMode())
+  const canEdit = useCanEdit()
   useEffect(() => {
     if (!isNativeShell) return () => undefined
     let cancelled = false
@@ -104,6 +109,11 @@ export function SettingsPage({ section = "appearance" }: { section?: SettingsSec
 
   async function downloadBackup() {
     setBusy(true)
+    if (serverMode) {
+      await downloadBackupWithNotice()
+      setBusy(false)
+      return
+    }
     try {
       const backup = await createBackup(repositories)
       await shareBackupFile(backupFilename(), JSON.stringify(backup, null, 2))
@@ -184,21 +194,23 @@ export function SettingsPage({ section = "appearance" }: { section?: SettingsSec
       <div className="grid gap-(--page-gap) lg:grid-cols-[11rem_minmax(0,48rem)] lg:items-start">
         <nav aria-label="Settings sections" className="min-w-0">
           <ul className="flex gap-1 overflow-x-auto lg:flex-col">
-            {SETTINGS_SECTIONS.map(([id, label]) => (
-              <li key={id} className="shrink-0">
-                <Link
-                  to="/settings"
-                  search={{ section: id }}
-                  aria-current={section === id ? "page" : undefined}
-                  className={cn(
-                    "flex min-h-9 items-center rounded-lg px-3 text-sm font-medium text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11",
-                    section === id && "bg-accent text-foreground",
-                  )}
-                >
-                  {label}
-                </Link>
-              </li>
-            ))}
+            {SETTINGS_SECTIONS.filter(([id]) => serverMode || id !== "server").map(
+              ([id, label]) => (
+                <li key={id} className="shrink-0">
+                  <Link
+                    to="/settings"
+                    search={{ section: id }}
+                    aria-current={section === id ? "page" : undefined}
+                    className={cn(
+                      "flex min-h-9 items-center rounded-lg px-3 text-sm font-medium text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11",
+                      section === id && "bg-accent text-foreground",
+                    )}
+                  >
+                    {label}
+                  </Link>
+                </li>
+              ),
+            )}
           </ul>
         </nav>
         <div className="flex min-w-0 flex-col gap-(--page-gap)">
@@ -343,7 +355,7 @@ export function SettingsPage({ section = "appearance" }: { section?: SettingsSec
                       id="restore-file"
                       type="file"
                       accept=".json,application/json"
-                      disabled={busy}
+                      disabled={busy || !canEdit}
                       aria-invalid={Boolean(restoreError)}
                       aria-describedby={`restore-file-help${restoreError ? " restore-file-error" : ""}`}
                       onChange={(event) => {
@@ -407,50 +419,72 @@ export function SettingsPage({ section = "appearance" }: { section?: SettingsSec
                 </CardContent>
               </Card>
 
-              <Card className="border-destructive/40">
-                <CardHeader>
-                  <CardTitle>Delete all local data</CardTitle>
-                  <CardDescription>
-                    This permanently removes everything BudgetLens stored on this device:
-                    transactions, wealth history, budgets, groups, import history, rules, saved
-                    views, review decisions, receipt photos, assistant chats and saved API keys.
-                    Download a backup first if you might want any of it back.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <div className="max-w-sm space-y-2">
-                    <Label htmlFor="delete-confirmation">Type DELETE to confirm</Label>
-                    <Input
-                      id="delete-confirmation"
-                      value={confirmation}
-                      autoComplete="off"
-                      onChange={(event) => setConfirmation(event.target.value)}
-                    />
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="mr-2"
-                    disabled={busy}
-                    onClick={() => void downloadBackup()}
-                  >
-                    <Download className="size-4" aria-hidden="true" />
-                    Download backup first
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    disabled={busy || confirmation !== "DELETE"}
-                    onClick={() => void deleteEverything()}
-                  >
-                    <Trash2 className="size-4" aria-hidden="true" />
-                    Delete everything
-                  </Button>
-                </CardContent>
-              </Card>
+              {serverMode ? (
+                <Card className="border-destructive/40">
+                  <CardHeader>
+                    <CardTitle>Delete data</CardTitle>
+                    <CardDescription>
+                      In server mode, wiping the server copy and resetting this device are separate
+                      actions.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <Link
+                      to="/settings"
+                      search={{ section: "server" }}
+                      className="text-sm font-medium underline"
+                    >
+                      Open server settings
+                    </Link>
+                  </CardContent>
+                </Card>
+              ) : (
+                <Card className="border-destructive/40">
+                  <CardHeader>
+                    <CardTitle>Delete all local data</CardTitle>
+                    <CardDescription>
+                      This permanently removes everything BudgetLens stored on this device:
+                      transactions, wealth history, budgets, groups, import history, rules, saved
+                      views, review decisions, receipt photos, assistant chats and saved API keys.
+                      Download a backup first if you might want any of it back.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <div className="max-w-sm space-y-2">
+                      <Label htmlFor="delete-confirmation">Type DELETE to confirm</Label>
+                      <Input
+                        id="delete-confirmation"
+                        value={confirmation}
+                        autoComplete="off"
+                        onChange={(event) => setConfirmation(event.target.value)}
+                      />
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="mr-2"
+                      disabled={busy}
+                      onClick={() => void downloadBackup()}
+                    >
+                      <Download className="size-4" aria-hidden="true" />
+                      Download backup first
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      disabled={busy || confirmation !== "DELETE"}
+                      onClick={() => void deleteEverything()}
+                    >
+                      <Trash2 className="size-4" aria-hidden="true" />
+                      Delete everything
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
             </>
           )}
           {section === "advanced" && <SyncSettings />}
+          {section === "server" && serverMode && <ServerSettings />}
           {section === "about" && (
             <>
               <DesktopUpdateCard />

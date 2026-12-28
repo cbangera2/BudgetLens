@@ -300,6 +300,8 @@ describe("viewer", () => {
     expect(localStorage.getItem(RULES)).toBeNull()
     localStorage.setItem("budgetlens.sidebar.v1", "{}")
     expect(localStorage.getItem("budgetlens.sidebar.v1")).toBe("{}")
+    localStorage.setItem("budgetlens.privacy.v1", "on")
+    expect(localStorage.getItem("budgetlens.privacy.v1")).toBe("on")
     applyingServerSettings(() => localStorage.setItem(RULES, "server"))
     expect(localStorage.getItem(RULES)).toBe("server")
     localStorage.removeItem(RULES)

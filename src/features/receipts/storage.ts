@@ -11,6 +11,8 @@
 
 import { deleteReceiptFile, isNative, readReceiptFile, writeReceiptFile } from "@/lib/native"
 
+import { sha256HexBytes } from "./hash"
+
 export const RECEIPT_BLOB_DATABASE = "budgetlens-receipt-blobs"
 export const RECEIPT_BLOB_STORE = "blobs"
 
@@ -212,6 +214,28 @@ export async function saveReceiptBlob(hash: string, blob: Blob): Promise<void> {
  * under that hash (missing is a normal outcome, not an error).
  */
 export async function loadReceiptBlob(hash: string): Promise<Blob | null> {
+  const local = await loadLocalReceiptBlob(hash)
+  if (local || !remoteLoader) return local
+  // Self-hosted mode: fetch the image the first time it is needed, and keep it.
+  const remote = await remoteLoader(hash).catch(() => null)
+  if (!remote) return null
+  const bytes = new Uint8Array(await remote.arrayBuffer())
+  if ((await sha256HexBytes(bytes)) !== hash) return null
+  const blob = new Blob([bytes], { type: remote.type })
+  await saveReceiptBlob(hash, blob).catch(() => undefined)
+  return blob
+}
+
+type RemoteLoader = (hash: string) => Promise<Blob | null>
+let remoteLoader: RemoteLoader | null = null
+
+/** Where to fetch images this device does not hold (self-hosted mode only). */
+export function setRemoteReceiptLoader(loader: RemoteLoader | null): void {
+  remoteLoader = loader
+}
+
+/** Only what this device stores, never fetched. */
+export async function loadLocalReceiptBlob(hash: string): Promise<Blob | null> {
   if (isNative()) return readReceiptFile(hash)
   if (isOpfsAvailable()) {
     try {

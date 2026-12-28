@@ -33,6 +33,7 @@ import { linkPaybacks, paybackSelection } from "@/features/paybacks/paybacks"
 import { pruneReceiptsAfterUndo } from "@/features/receipts/receipts"
 import { readReceiptSidecar } from "@/features/receipts/sidecar"
 import { linkedCounterparts, REIMBURSEMENT_LABEL } from "@/features/reimbursement/reimbursement"
+import { useCanEdit } from "@/features/self-hosted/role"
 import { SplitDialog } from "@/features/splits/split-dialog"
 import { splitTransaction } from "@/features/splits/split-operations"
 import {
@@ -152,6 +153,7 @@ function DayHeader({ columns, children }: { columns: number; children: React.Rea
 }
 
 export function TransactionsPageContent() {
+  const canEdit = useCanEdit()
   const data = useLiveQuery(
     async () =>
       Promise.all([
@@ -519,10 +521,12 @@ export function TransactionsPageContent() {
           </>
         }
         primaryAction={
-          <Button onClick={() => setEditing("new")}>
-            <Plus className="size-4" aria-hidden="true" />
-            <span className="sr-only sm:not-sr-only">Add transaction</span>
-          </Button>
+          canEdit ? (
+            <Button onClick={() => setEditing("new")}>
+              <Plus className="size-4" aria-hidden="true" />
+              <span className="sr-only sm:not-sr-only">Add transaction</span>
+            </Button>
+          ) : null
         }
       />
 

@@ -5,6 +5,7 @@ import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 
 import { App } from "@/app/app"
+import { isServerMode } from "@/features/self-hosted/mode"
 import { setupAutoBackupOnSuspend } from "@/features/settings/auto-backup"
 
 import "@/styles.css"
@@ -20,6 +21,11 @@ if (!root) {
 // Settings JSON backup stays the supported migration path.
 if (typeof navigator !== "undefined" && typeof navigator.storage?.persist === "function") {
   void navigator.storage.persist().catch(() => undefined)
+}
+
+if (isServerMode()) {
+  // The sync engine loads on its own, so browser mode never downloads it.
+  void import("@/features/self-hosted/start").then(({ startServerMode }) => startServerMode())
 }
 
 // Native-only daily auto-backup on suspend; best-effort and never blocks render.
