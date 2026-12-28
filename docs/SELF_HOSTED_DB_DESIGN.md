@@ -410,17 +410,26 @@ server; connecting them would need a device token design.
 
 ## Install and run on macOS
 
-`scripts/self-hosted/install.sh` (prints what it will do, never edits the
-Tailscale configuration or system settings unless asked):
+`pnpm self-hosted:install --owner <login> --host <machine>.<tailnet>.ts.net`
+(`scripts/self-hosted/install.sh`) never edits the Tailscale configuration or
+system settings; it prints the commands instead:
 
-1. Creates `~/Library/Application Support/BudgetLens Server` (`0700`).
-2. Builds the app into it (as in the update flow).
-3. `init --owner <login> --host <machine>.<tailnet>.ts.net` creates the database
-   and prints the claim code.
-4. Optionally writes a LaunchAgent (`--launch-agent`) that runs the server at
-   login.
-5. Prints the one command the user runs: `tailscale serve --bg
-unix:<data>/budgetlens.sock`.
+1. Checks for Node 22.18 or later (the server runs TypeScript directly with
+   `node:sqlite`, no build step).
+2. Runs `init`, which creates `~/Library/Application Support/BudgetLens-Server`
+   (`0700`), the database and `config.json` (`0600`), and prints the claim code.
+   An existing configuration is kept.
+3. Builds the app into `<data>/app` with the update flow (`--no-pull`).
+4. With `--launch-agent` only, writes `~/Library/LaunchAgents/com.budgetlens.server.plist`
+   (run at load, keep alive) and loads it. Without it, it prints the `serve`
+   command.
+5. Prints `tailscale serve --bg unix:<data>/budgetlens.sock`.
+
+The Mac App Store build of Tailscale is sandboxed and may not be able to open a
+socket under the user's Library. In that case run `serve --tcp 127.0.0.1:<port>`
+and `tailscale serve --bg <port>`; the loopback port is then reachable by any
+local user of the Mac, which the server warns about at start. Host, identity
+and the write checks still apply to every request.
 
 A sleeping Mac cannot serve; the phone then shows its replica read-only.
 

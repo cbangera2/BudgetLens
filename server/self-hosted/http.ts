@@ -13,6 +13,7 @@ import {
   type Session,
 } from "../../src/features/self-hosted/protocol.ts"
 import type { AppFiles } from "./app-files.ts"
+import { serviceWorkerSource } from "./service-worker.ts"
 import { type SelfHostedStore, StoreRejection } from "./store.ts"
 
 export interface ServerConfig {
@@ -365,6 +366,15 @@ export function createHandler(
     if (build.id !== lastBuild) {
       lastBuild = build.id
       broadcast()
+    }
+    if (url.pathname === "/sw.js") {
+      response.writeHead(200, {
+        "Content-Type": "text/javascript; charset=utf-8",
+        "Cache-Control": "no-cache",
+        "Service-Worker-Allowed": "/",
+      })
+      response.end(request.method === "HEAD" ? undefined : serviceWorkerSource(build))
+      return undefined
     }
     const path =
       url.pathname === "/" || url.pathname === "/index.html" ? null : app.resolve(url.pathname)

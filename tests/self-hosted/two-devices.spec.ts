@@ -1,6 +1,6 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test"
 
-import { buildApp, SelfHostedHarness } from "./harness"
+import { SelfHostedHarness } from "./harness"
 
 // One server for the whole file; the steps build on each other.
 test.describe.configure({ mode: "serial" })
@@ -34,8 +34,6 @@ async function allSent(page: Page) {
 }
 
 test.beforeAll(async ({ browser }) => {
-  test.setTimeout(240_000)
-  buildApp()
   harness = new SelfHostedHarness(PORT)
   await harness.start()
   editorContext = await browser.newContext({ storageState: { cookies: [], origins: [] } })

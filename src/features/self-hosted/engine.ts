@@ -119,6 +119,8 @@ export class SyncEngine {
     // A reload after a build mismatch is the cure for it.
     if (state.blocked?.reason === "build") await updateState(this.db, { blocked: null })
     setSyncStatus({ started: true, deviceId: state.deviceId })
+    // Show the saved copy's age even when the server cannot be reached.
+    await this.refreshStatus()
     if (this.options.live !== false) this.listen()
     await this.sync()
   }
@@ -439,6 +441,7 @@ export class SyncEngine {
       }
     })
     await this.sync()
+    setSyncStatus({ browserDataAvailable: await this.browserDataAvailable() })
   }
 
   /** Stop editing on this device, after sending everything. */
@@ -566,6 +569,7 @@ export class SyncEngine {
         if (SYNCED_SETTING_KEYS.has(key)) this.storage.setItem(key, value)
       }
     })
+    setSyncStatus({ browserDataAvailable: false })
     await this.sync()
   }
 }
