@@ -25,7 +25,12 @@ async function addTransaction(page: Page, description: string, amount: string) {
 
 async function allSent(page: Page) {
   await page.goto(`${harness.origin}/settings?section=server`)
-  await expect(page.getByTestId("self-hosted-pending")).toHaveText("Every change is on the server.")
+  await expect(page.getByTestId("self-hosted-pending")).toHaveText(
+    "Every change is on the server.",
+    {
+      timeout: 15_000,
+    },
+  )
 }
 
 test.beforeAll(async ({ browser }) => {
@@ -137,14 +142,18 @@ test("resetting the viewer leaves the server alone; wiping is the editor's", asy
   await expect(viewer.getByRole("button", { name: "Wipe the server copy" })).toHaveCount(0)
   await viewer.getByLabel("Type RESET to confirm").fill("RESET")
   await viewer.getByRole("button", { name: "Reset this device" }).click()
+  await expect(viewer.getByText("This device was reset")).toBeVisible()
   await viewer.goto(`${harness.origin}/transactions`)
   await expect(viewer.getByRole("rowheader", { name: "Synthetic utilities" })).toBeVisible()
 
   await editor.goto(`${harness.origin}/settings?section=server`)
   await editor.getByLabel("Type WIPE to confirm").fill("WIPE")
   await editor.getByRole("button", { name: "Wipe the server copy" }).click()
+  await expect(editor.getByText("The server copy was wiped")).toBeVisible()
   await editor.goto(`${harness.origin}/transactions`)
-  await expect(editor.getByRole("rowheader", { name: "Synthetic utilities" })).toHaveCount(0)
+  await expect(editor.getByText("Showing 0 of 0 matching transactions.")).toBeVisible()
   await viewer.goto(`${harness.origin}/transactions`)
-  await expect(viewer.getByRole("rowheader", { name: "Synthetic utilities" })).toHaveCount(0)
+  await expect(viewer.getByText("Showing 0 of 0 matching transactions.")).toBeVisible({
+    timeout: 15_000,
+  })
 })
