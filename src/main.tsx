@@ -1,3 +1,5 @@
+// Must stay first: it swaps settings to this page's storage mode before other modules read them.
+import "@/features/self-hosted/boot"
 import "@/features/transfers/store"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
